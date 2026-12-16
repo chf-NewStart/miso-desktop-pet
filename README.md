@@ -1,6 +1,6 @@
 # Miso for Linux
 
-[**Download Miso for Linux · Cute and Real (ZIP, 14.7 MB)**](https://github.com/chf-NewStart/miso-desktop-pet/releases/download/v1.1.0/Miso-Linux-Cute-and-Real.zip)
+[**Download Miso for Linux · Cute and Real (ZIP, 14.2 MB)**](https://github.com/chf-NewStart/miso-desktop-pet/releases/download/v1.1.0/Miso-Linux-Cute-and-Real.zip)
 
 Miso chases your pointer, looks up when you hover, and curls up on a yoga mat when you choose Sleep Mode. The download includes an offline cartoon maker and six choices.
 
@@ -12,6 +12,8 @@ Miso chases your pointer, looks up when you hover, and curls up on a yoga mat wh
 | Sardaar | Cute · Real |
 
 **Requires a composited X11 (Xorg) desktop.** Check with `echo "$XDG_SESSION_TYPE"` in a desktop terminal. If it prints `wayland`, choose an Xorg session at sign-in if your system offers one. Wayland is unsupported.
+
+Cute Sardaar adjusts his glasses before he smiles. Real Ittisak looks up from his phone and flashes a peace sign when he catches the pointer. Both Real styles are illustrated.
 
 ## Start Miso
 
