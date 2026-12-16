@@ -119,5 +119,21 @@
     return result;
   }
 
-  window.MisoSample = {locate, colors};
+  // Use the median for each channel to limit the effect of a single
+  // badly lit photo. With two samples, use their midpoint.
+  function combine(samples) {
+    const palette = {};
+    for (const key of ['skin','hair','top','pants']) {
+      const values = samples.map(sample => sample[key]).filter(Boolean);
+      if (!values.length) continue;
+      palette[key] = '#' + [1,3,5].map(i => {
+        const channel = values.map(value => parseInt(value.slice(i,i+2),16)).sort((a,b)=>a-b);
+        const mid = (channel.length-1)/2;
+        const value = Math.round((channel[Math.floor(mid)]+channel[Math.ceil(mid)])/2);
+        return value.toString(16).padStart(2,'0');
+      }).join('');
+    }
+    return palette;
+  }
+  window.MisoSample = {locate, colors, combine};
 })();

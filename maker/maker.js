@@ -11,7 +11,8 @@
   bed.src = bridge ? 'bed.png' : '../bed.png';
   const saveLabel = bridge ? 'Add to Miso' : 'Export PNG';
   $('save').textContent = saveLabel;
-  if (bridge) $('guide').textContent = 'Pick up colors from a JPG, PNG or HEIC.';
+  if (bridge) $('guide').textContent = 'Choose up to 6 JPG, PNG or HEIC photos of the same person for one cartoon.';
+  const manualColors = new Set();
 
   function message(text, error = false) {
     $('status').textContent = text;
@@ -102,12 +103,18 @@
     $('editor').appendChild(group);
     return group;
   }
+  function setColor(key,value) {
+    manualColors.add(key);
+    model[key]=value;
+    showColorReset();
+    refresh();
+  }
   function colors(key,title) {
     const palette = document.createElement('div');
     palette.className = 'palette';
     field(title).appendChild(palette);
     const swatches = palettes[key].map(color => {
-      const el = button('',palette,()=>{model[key]=color;refresh();});
+      const el = button('',palette,()=>setColor(key,color));
       el.setAttribute('aria-label',title+' '+color);
       el.style.backgroundColor = color;
       return el;
@@ -117,7 +124,7 @@
     const input = document.createElement('input');
     input.type = 'color';
     input.setAttribute('aria-label','Custom '+title.toLowerCase());
-    input.oninput = () => {model[key]=input.value;refresh();};
+    input.oninput = () => setColor(key,input.value);
     picker.appendChild(input);
     palette.appendChild(picker);
     refreshers.push(()=>{
@@ -198,86 +205,170 @@
   // Save takes an independent drawing of the model, without the reference.
   const photo=$('photo'), pen=photo.getContext('2d');
   const originalGuide=$('guide').textContent;
-  let source, box, imageRect, maxWidth;
+  const limit = 6;
+  const photos = [];
+  let active = null;
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
-  function sampleAt(cx,cy,width) {
-    const w=clamp(width,.01,maxWidth), h=w*source.width*1.25/source.height;
-    box={w,h,x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h)};
-    const {x,y,sw,sh}=imageRect;
+  function setBox(ref,cx,cy,width) {
+    const w=clamp(width,.01,ref.maxWidth), h=w*ref.source.width*1.25/ref.source.height;
+    ref.box={w,h,x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h)};
+    ref.samples=MisoSample.colors(ref.source,ref.box);
+    if (ref.thumb) drawThumb(ref);
+  }
+  function showColorReset() {
+    $('resample').hidden=!manualColors.size;
+    $('references').hidden=!photos.length || (photos.length===1 && !manualColors.size);
+    $('photos').hidden=photos.length<2;
+  }
+  function applyPhotos() {
+    const sampled=MisoSample.combine(photos.map(ref=>ref.samples));
+    for (const key of Object.keys(palettes)) {
+      if (!manualColors.has(key)) model[key]=sampled[key] || character.initial[key];
+    }
+    showColorReset();
+    refresh();
+  }
+  $('resample').onclick=()=>{
+    manualColors.clear();
+    applyPhotos();
+  };
+  function drawThumb({source,box,thumb}) {
+    const size=Math.min(source.width,source.height,box.h*source.height*1.65);
+    const x=clamp((box.x+box.w/2)*source.width-size/2,0,source.width-size);
+    const y=clamp((box.y+box.h/2)*source.height-size/2,0,source.height-size);
+    const c=thumb.getContext('2d');
+    c.clearRect(0,0,thumb.width,thumb.height);
+    c.drawImage(source,x,y,size,size,0,0,thumb.width,thumb.height);
+  }
+  function drawGuide() {
+    const {source,box,rect:{x,y,sw,sh}}=active;
     pen.clearRect(0,0,photo.width,photo.height);
     pen.drawImage(source,x,y,sw,sh);
-    const guide = new Path2D();
-    guide.ellipse(x+(box.x+w/2)*sw,y+(box.y+h/2)*sh,w*sw/2,h*sh/2,0,0,2*Math.PI);
-    const shade = new Path2D(guide);
+    const guide=new Path2D();
+    guide.ellipse(x+(box.x+box.w/2)*sw,y+(box.y+box.h/2)*sh,box.w*sw/2,box.h*sh/2,0,0,2*Math.PI);
+    const shade=new Path2D(guide);
     shade.rect(x,y,sw,sh);
     pen.fillStyle='#081e2166';pen.fill(shade,'evenodd');
     pen.strokeStyle='white';pen.lineWidth=4;pen.stroke(guide);
-    const suggestions = MisoSample.colors(source,box);
-    Object.assign(model,suggestions);
-    $('guide').textContent=Object.keys(suggestions).length ? 'Drag the oval to sample colors.' : 'Center the oval on a face or set colors by hand.';
-    refresh();
+    $('size').value=Math.round(box.w*100/active.maxWidth);
+    $('guide').textContent=!Object.keys(active.samples).length ?
+      'No colors found here. Adjust the oval or choose colors by hand.' :
+      photos.length>1 ? 'Center each oval on the face. All photos contribute to one palette.' :
+      'Drag the oval onto the face to sample colors.';
   }
-  function photoMode(loaded) {
-    photo.hidden=$('resize').hidden=$('clear').hidden=!loaded;
-    $('photoIcon').hidden=loaded;
-    $('photoTitle').textContent=loaded?'Match the face':'Start from a photo';
-    $('choose').textContent=loaded?'Change photo':'Choose photo';
-    if(!loaded) $('guide').textContent=originalGuide;
+  function selectPhoto(ref) {
+    active=ref;
+    select($('photos'),ref.button);
+    $('photoTitle').textContent='Photo '+(photos.indexOf(ref)+1)+' of '+photos.length;
+    drawGuide();
+  }
+  function renderPhotos(index) {
+    $('photos').replaceChildren();
+    $('photo').hidden=$('resize').hidden=$('clear').hidden=!photos.length;
+    $('photoIcon').hidden=!!photos.length;
+    $('choose').textContent=photos.length?'Add photos':'Choose photos';
+    $('choose').hidden=photos.length===limit;
+    showColorReset();
+    if (!photos.length) {
+      active=null;
+      pen.clearRect(0,0,photo.width,photo.height);
+      $('photoTitle').textContent='Reference photos';
+      $('guide').textContent=originalGuide;
+      return;
+    }
+    photos.forEach((ref,i)=>{
+      ref.button=button('', $('photos'), ()=>selectPhoto(ref));
+      ref.button.setAttribute('aria-label','Photo '+(i+1));
+      ref.thumb=document.createElement('canvas');
+      ref.thumb.width=ref.thumb.height=92;
+      ref.button.appendChild(ref.thumb);
+      drawThumb(ref);
+    });
+    selectPhoto(photos[index]);
+    applyPhotos();
   }
   function busy(flag) {
-    $('save').disabled=$('choose').disabled=flag;
+    $('save').disabled=$('choose').disabled=$('clear').disabled=$('resample').disabled=$('size').disabled=flag;
+    for (const child of $('photos').children) child.disabled=flag;
   }
   window.misoError = text => {
     busy(false);
     $('save').textContent=saveLabel;
     message(text,true);
   };
-  window.misoPhoto = async (uri,face) => {
+  // Decode sequentially and keep just bounded canvases, so full-resolution
+  // originals and their object URLs can be released after each import.
+  window.misoPhoto=async (uri,face)=>{
+    if (photos.length>=limit) return false;
     try {
       const image=new Image();
       image.src=uri;
       await image.decode();
-      const scale=Math.min(photo.width/image.width,photo.height/image.height);
-      const sw=image.width*scale,sh=image.height*scale;
-      imageRect={x:(photo.width-sw)/2,y:(photo.height-sh)/2,sw,sh};
-      source=image;
-      const f=face || MisoSample.locate(image);
-      maxWidth=Math.min(1,.8*image.height/image.width);
-      const w=Math.min(maxWidth,(f.w+.8*f.h*image.height/image.width)/2);
-      $('size').value=Math.round(w*100/maxWidth);
-      photoMode(true);
-      sampleAt(f.x+f.w/2,f.y+f.h/2,w);
-      message('');
+      const source=document.createElement('canvas');
+      const ratio=Math.min(1,960/Math.max(image.naturalWidth,image.naturalHeight));
+      source.width=Math.max(1,Math.round(image.naturalWidth*ratio));
+      source.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+      source.getContext('2d').drawImage(image,0,0,source.width,source.height);
+      const scale=Math.min(photo.width/source.width,photo.height/source.height);
+      const sw=source.width*scale,sh=source.height*scale;
+      const ref={source,maxWidth:Math.min(1,.8*source.height/source.width),
+        rect:{x:(photo.width-sw)/2,y:(photo.height-sh)/2,sw,sh}};
+      const f=face || MisoSample.locate(source);
+      setBox(ref,f.x+f.w/2,f.y+f.h/2,(f.w+.8*f.h*source.height/source.width)/2);
+      photos.push(ref);
+      return true;
     } catch {
-      window.misoError('Couldn’t read the photo. Choose another JPG or PNG.');
-    } finally {busy(false);}
+      return false;
+    }
+  };
+  window.misoPhotosDone=skipped=>{
+    const firstNew=$('photos').children.length;
+    if(photos.length>firstNew) renderPhotos(firstNew);
+    busy(false);
+    message(skipped ? 'Couldn’t read '+skipped+(skipped===1?' photo.':' photos.')+' Please check the file format.' : '',!!skipped);
   };
   $('choose').onclick=()=>{
-    if (bridge) {busy(true);bridge.postMessage({action:'photo'});}
-    else $('file').click();
+    if (bridge) {
+      busy(true);
+      bridge.postMessage({action:'photo',remaining:limit-photos.length});
+    } else $('file').click();
   };
   $('file').onchange=async()=>{
-    const file=$('file').files[0];
-    if(!file) return;
+    const files=Array.from($('file').files);
     $('file').value='';
-    if (!/^(image\/(jpeg|png))$/.test(file.type)) {
-      window.misoError('Choose a JPEG or PNG photo.');
+    if(!files.length) return;
+    if(files.length>limit-photos.length) {
+      window.misoError('Choose up to 6 photos in total. You can add '+(limit-photos.length)+' more.');
       return;
     }
     busy(true);
-    const url=URL.createObjectURL(file);
-    try {await window.misoPhoto(url,null);} finally {URL.revokeObjectURL(url);}
+    let skipped=0;
+    for (const file of files) {
+      if (!/^image\/(jpeg|png)$/.test(file.type)) {skipped++;continue;}
+      const url=URL.createObjectURL(file);
+      try {if(!await window.misoPhoto(url,null)) skipped++;}
+      finally {URL.revokeObjectURL(url);}
+    }
+    window.misoPhotosDone(skipped);
   };
   $('clear').onclick=()=>{
-    source=box=imageRect=null;
-    pen.clearRect(0,0,photo.width,photo.height);
-    photoMode(false);
-    $('choose').focus();
+    const index=photos.indexOf(active);
+    if(index<0) return;
+    photos.splice(index,1);
+    renderPhotos(Math.min(index,photos.length-1));
+    message('');
+    if(active) photo.focus();
+    else $('choose').focus();
   };
+  function sampleAt(cx,cy,width) {
+    setBox(active,cx,cy,width);
+    drawGuide();
+    applyPhotos();
+  }
   function moveBox(event) {
-    const r=photo.getBoundingClientRect();
-    sampleAt(((event.clientX-r.left)*photo.width/r.width-imageRect.x)/imageRect.sw,
-             ((event.clientY-r.top)*photo.height/r.height-imageRect.y)/imageRect.sh,box.w);
+    const r=photo.getBoundingClientRect(), {rect,box}=active;
+    sampleAt(((event.clientX-r.left)*photo.width/r.width-rect.x)/rect.sw,
+             ((event.clientY-r.top)*photo.height/r.height-rect.y)/rect.sh,box.w);
   }
   photo.onpointerdown=e=>{photo.setPointerCapture(e.pointerId);moveBox(e);};
   photo.onpointermove=e=>{if(photo.hasPointerCapture(e.pointerId)) moveBox(e);};
@@ -285,9 +376,13 @@
     const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
     if(!direction) return;
     e.preventDefault();
+    const {box}=active;
     sampleAt(box.x+box.w/2+direction[0]*.02,box.y+box.h/2+direction[1]*.02,box.w);
   };
-  $('size').oninput=()=>sampleAt(box.x+box.w/2,box.y+box.h/2,maxWidth*Number($('size').value)/100);
+  $('size').oninput=()=>{
+    const {box,maxWidth}=active;
+    sampleAt(box.x+box.w/2,box.y+box.h/2,maxWidth*Number($('size').value)/100);
+  };
 
   $('save').onclick=()=>{
     const name=$('name').value.trim().replace(/\.png$/i,'').trim();

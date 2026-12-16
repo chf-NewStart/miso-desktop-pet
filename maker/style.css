@@ -39,7 +39,7 @@ main {display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(20px,3.8vw,52px); 
 #moves button {border-color:transparent;font-size:13px; padding:6px 0;min-height:34px;background:transparent}
 #moves button:hover {color:var(--teal);background:var(--light)}
 #moves button[aria-pressed=true] {color:white;background:var(--teal);box-shadow:none}
-#reference {gap:17px;padding:19px 20px;border:1px solid var(--line);background:white;border-radius:19px}
+#reference {flex-wrap:wrap;gap:14px 17px;padding:17px 18px;border:1px solid var(--line);background:white;border-radius:19px}
 #photoIcon {display:grid;place-items:center;width:48px;height:48px;color:var(--teal);background:var(--light);border-radius:14px;flex-shrink:0}
 #photoIcon svg {width:25px;height:25px}
 h2 {font-size:16px;letter-spacing:-.25px}
@@ -47,11 +47,17 @@ p {font-size:13px;color:var(--muted);margin:4px 0 10px}
 #choose {color:var(--teal);background:var(--pale);border:1px solid #c6d9d0}
 #choose:hover {background:var(--light)}
 #clear {color:var(--muted)}
-.actions {gap:3px;font-size:13px}
+.actions {gap:3px;font-size:13px;flex-wrap:wrap}
 #photo {width:40%;border-radius:10px;background:#eff3f0;cursor:crosshair;touch-action:none}
 #resize {gap:8px;font-size:12px;white-space:nowrap;margin:8px 0 10px}
 #resize input {min-width:0;width:100%}
-.details {min-width:0}
+.details {min-width:0;flex:1}
+#references {display:flex;flex:0 0 100%;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#photos {display:flex;gap:7px;max-width:100%}
+#photos button {padding:2px;border:2px solid transparent;min-height:0;min-width:0}
+#photos button[aria-pressed=true] {border-color:var(--teal)}
+#photos canvas {display:block;width:37px;max-width:100%;height:auto;border-radius:6px;background:var(--pale)}
+#resample {font-size:12px;font-weight:600;color:var(--teal);min-height:26px;padding:4px 5px}
 .custom {min-width:0}
 label,legend {display:block;font-size:14px;font-weight:640;letter-spacing:-.12px;padding:0}
 #name {width:100%;margin:7px 0 16px;background:white;padding:11px 13px;border:1px solid #d2dbd7;border-radius:11px;font-size:16px}

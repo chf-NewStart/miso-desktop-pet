@@ -4,6 +4,7 @@
 #define GLIB_VERSION_MIN_REQUIRED GLIB_VERSION_2_50
 #include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 #include <unistd.h>
 #include <gtk/gtk.h>
 #include <gio/gunixoutputstream.h>
@@ -11,17 +12,32 @@
 #include <gdk/gdkx.h>
 #endif
 #include "../pet.h"
+#include "../companions.h"
+#include "../wheel.h"
 #include "screenshots.h"
 
 enum { CELL_W = 2 * PET_WIDTH, CELL_H = 2 * PET_HEIGHT };
-static GtkWidget *window, *menu, *picker, *history, *bear;
-static GtkWidget *pause_item, *sleep_item;
+typedef struct PetView {
+    GtkWidget *window;
+    cairo_surface_t *atlas;
+    cairo_region_t *silhouette;
+    char *filename;
+    GPtrArray *pictures;
+    Pet pet;
+    PetFrame frame;
+    struct PetView *partner;
+} PetView;
+
+// Slot zero is the main pet. The wheel and its menu belong to the clicked window.
+static PetView *group[PET_LIMIT], *target;
+static int count;
+static double group_clock;
+static GtkWidget *menu, *picker, *history, *bear;
+static GtkWidget *pause_item, *sleep_item, *work_item, *break_item;
+static GtkWidget *wheel, *pets, *sizes;
 static GtkStatusIcon *tray;
-static cairo_surface_t *atlas, *bed;
-static cairo_region_t *silhouette;
-static GPtrArray *pictures;
-static Pet pet;
-static PetFrame frame;
+static cairo_surface_t *bed, *desk, *wheel_art;
+static int sector;
 static double scale = 1;
 static bool paused, edge, ignore_clicks;
 static gint64 last_tick;
@@ -29,7 +45,23 @@ static guint timer;
 static const char *executable;
 static int startup_error;
 
-static void paint_sprite(cairo_t *cr) {
+static void make_window(PetView *view, GtkApplication *app);
+
+static int active_rows(const PetView *view) {
+    return view->atlas ? cairo_image_surface_get_height(view->atlas) / CELL_H : 0;
+}
+
+static void paint_cell(cairo_t *cr, cairo_surface_t *sheet, int row, int col) {
+    cairo_save(cr);
+    cairo_scale(cr, 0.5, 0.5);
+    cairo_set_source_surface(cr, sheet, -col * CELL_W, -row * CELL_H);
+    cairo_rectangle(cr, 0, 0, CELL_W, CELL_H);
+    cairo_fill(cr);
+    cairo_restore(cr);
+}
+
+static void paint_sprite(cairo_t *cr, const PetView *view) {
+    PetFrame frame = view->frame;
     cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
     cairo_set_source_rgba(cr, 0, 0, 0, 0);
     cairo_paint(cr);
@@ -40,15 +72,16 @@ static void paint_sprite(cairo_t *cr) {
         cairo_scale(cr, -1, 1);
     }
     if (frame.bed) {
-        cairo_save(cr);
-        cairo_scale(cr, 0.5, 0.5);
-        cairo_set_source_surface(cr, bed, 0, 0);
-        cairo_paint(cr);
-        cairo_restore(cr);
+        paint_cell(cr, bed, 0, 0);
         cairo_translate(cr, 0, -9);
     }
-    if (pictures) {
-        GdkPixbuf *picture = g_ptr_array_index(pictures, pet_picture_index(frame, pictures->len));
+    // Full scenes start at row seven. Older pets and ordinary pictures
+    // share a foreground strip, including its hit region.
+    bool overlay = frame.desk && active_rows(view) < PET_WORK_ROWS;
+    if (view->pictures) {
+        cairo_save(cr);
+        int index = pet_picture_index(frame, view->pictures->len);
+        GdkPixbuf *picture = g_ptr_array_index(view->pictures, index);
         int w = gdk_pixbuf_get_width(picture), h = gdk_pixbuf_get_height(picture);
         double fit = MIN(132.0 / w, (frame.bed ? 110.0 : 116.0) / h);
         cairo_translate(cr, (PET_WIDTH - w * fit) / 2,
@@ -56,35 +89,81 @@ static void paint_sprite(cairo_t *cr) {
         cairo_scale(cr, fit, fit);
         gdk_cairo_set_source_pixbuf(cr, picture, 0, 0);
         cairo_paint(cr);
+        cairo_restore(cr);
     } else {
-        cairo_scale(cr, 0.5, 0.5);
-        cairo_set_source_surface(cr, atlas, -frame.col * CELL_W, -frame.row * CELL_H);
-        cairo_rectangle(cr, 0, 0, CELL_W, CELL_H);
-        cairo_fill(cr);
+        paint_cell(cr, view->atlas, overlay ? PET_IDLE : frame.row, frame.col);
     }
+    if (overlay) paint_cell(cr, desk, 0, frame.col);
 }
 
 static gboolean draw(GtkWidget *widget, cairo_t *cr, gpointer data) {
-    paint_sprite(cr);
+    PetView *view = data;
+    paint_sprite(cr, view);
     // Render the same silhouette at logical resolution, even on HiDPI screens.
-    g_clear_pointer(&silhouette, cairo_region_destroy);
+    g_clear_pointer(&view->silhouette, cairo_region_destroy);
     if (ignore_clicks) {
-        silhouette = cairo_region_create();
+        view->silhouette = cairo_region_create();
     } else {
         cairo_surface_t *mask = cairo_image_surface_create(CAIRO_FORMAT_A8,
             PET_WIDTH * scale, PET_HEIGHT * scale);
         cairo_t *alpha = cairo_create(mask);
-        paint_sprite(alpha);
+        paint_sprite(alpha, view);
         cairo_destroy(alpha);
-        silhouette = gdk_cairo_region_create_from_surface(mask);
+        view->silhouette = gdk_cairo_region_create_from_surface(mask);
         cairo_surface_destroy(mask);
     }
-    gtk_widget_input_shape_combine_region(widget, silhouette);
+    gtk_widget_input_shape_combine_region(widget, view->silhouette);
     return TRUE;
 }
 
 static bool controls_visible(void) {
-    return picker || gtk_widget_get_mapped(menu) || gtk_widget_get_mapped(history);
+    return picker || wheel_art || gtk_widget_get_mapped(menu) || gtk_widget_get_mapped(history) ||
+           gtk_widget_get_mapped(pets) || gtk_widget_get_mapped(sizes);
+}
+
+// Both actors' sheets contain the same two-person scene. Compare only its
+// first cell when adding a pet or replacing a sheet.
+static bool same_scene(cairo_surface_t *a, cairo_surface_t *b) {
+    cairo_surface_flush(a);
+    cairo_surface_flush(b);
+    int sa = cairo_image_surface_get_stride(a), sb = cairo_image_surface_get_stride(b);
+    unsigned char *pa = cairo_image_surface_get_data(a), *pb = cairo_image_surface_get_data(b);
+    for (int y = PET_SNACK * CELL_H; y < (PET_SNACK + 1) * CELL_H; ++y)
+        if (memcmp(pa + y * sa, pb + y * sb, CELL_W * 4)) return false;
+    return true;
+}
+
+static void unpair_view(PetView *view) {
+    PetView *other = view->partner;
+    if (!other) return;
+    // The clock may be paused while a character is removed or replaced.
+    view->pet.scene = other->pet.scene = 0;
+    view->pet.together = other->pet.together = 0;
+    view->partner = other->partner = NULL;
+}
+
+static void pair_view(PetView *view) {
+    unpair_view(view);
+    if (active_rows(view) != PET_SOCIAL_ROWS) return;
+    for (int i = 0; i < count; ++i) {
+        PetView *other = group[i];
+        if (other == view || other->partner || active_rows(other) != PET_SOCIAL_ROWS) continue;
+        if (same_scene(view->atlas, other->atlas)) {
+            view->partner = other;
+            other->partner = view;
+            break;
+        }
+    }
+}
+
+static Pet *partner_pet(const PetView *view) {
+    return view->partner ? &view->partner->pet : NULL;
+}
+
+static bool can_pause(void) {
+    for (int i = 0; i < count; ++i)
+        if (pet_parked(&group[i]->pet)) return false;
+    return true;
 }
 
 static gboolean tick(gpointer data) {
@@ -94,7 +173,7 @@ static gboolean tick(gpointer data) {
     }
     int x, y;
     GdkRectangle work;
-    GdkDisplay *display = gtk_widget_get_display(window);
+    GdkDisplay *display = gtk_widget_get_display(group[0]->window);
     GdkSeat *seat = gdk_display_get_default_seat(display);
     GdkDevice *pointer = seat ? gdk_seat_get_pointer(seat) : NULL;
     if (!pointer) return G_SOURCE_CONTINUE;
@@ -105,19 +184,41 @@ static gboolean tick(gpointer data) {
 
     gint64 now = g_get_monotonic_time();
     double dt = last_tick ? (now - last_tick) / 1e6 : 0;
-    PetFrame prev = frame;
-    // Keep an easy click target under the pointer, with idle animation.
-    bool hover = silhouette && cairo_region_contains_point(silhouette, x - frame.x, y - frame.y);
-    frame = pet_tick(&pet, dt, hover ? pet.x : x, hover ? pet.y - 10 * scale : y,
-                     work.x, work.y, work.width, work.height,
-                     scale, edge, paused, pictures && pictures->len == 1);
-    bool tracking = !pictures && cairo_image_surface_get_height(atlas) == CELL_H * PET_TRACKING_ROWS;
-    frame = pet_look(&pet, frame, dt, x, y, scale, paused, tracking);
-    if (!last_tick || prev.x != frame.x || prev.y != frame.y)
-        gtk_window_move(GTK_WINDOW(window), frame.x, frame.y);
-    if (!last_tick || prev.left != frame.left || prev.lift != frame.lift || prev.bed != frame.bed ||
-        prev.col != frame.col || prev.row != frame.row)
-        gtk_widget_queue_draw(window);
+    if (!paused) group_clock += pet_clamp(dt, 0, 0.08);
+    PetGroup active = {.count = count};
+    for (int i = 0; i < count; ++i) {
+        active.pets[i] = &group[i]->pet;
+        active.partners[i] = partner_pet(group[i]);
+        active.skip_aim[i] = ignore_clicks || !gtk_widget_get_visible(group[i]->window);
+    }
+    for (int i = 0; i < count; ++i) {
+        PetView *view = group[i];
+        PetFrame prev = view->frame;
+        bool hover = gtk_widget_get_visible(view->window) && view->silhouette &&
+            cairo_region_contains_point(view->silhouette, x - prev.x, y - prev.y);
+        bool single = view->pictures && view->pictures->len == 1;
+        int rows = active_rows(view);
+        PetFrame frame = pet_group_tick(&active, i, group_clock, dt,
+            x, y, work.x, work.y, work.width, work.height, scale, edge, paused, single, hover);
+        frame = pet_look(&view->pet, frame, dt, x, y, scale, paused, rows >= PET_TRACKING_ROWS);
+        if (frame.desk && frame.row >= PET_SNACK && rows < PET_SOCIAL_ROWS) {
+            frame.row = PET_WORK;
+            frame.col = pet_work_col(&view->pet);
+        }
+        view->frame = frame;
+        if (!last_tick || prev.x != frame.x || prev.y != frame.y)
+            gtk_window_move(GTK_WINDOW(view->window), frame.x, frame.y);
+        if (!last_tick || prev.left != frame.left || prev.lift != frame.lift || prev.bed != frame.bed ||
+            prev.desk != frame.desk || prev.col != frame.col || prev.row != frame.row)
+            gtk_widget_queue_draw(view->window);
+    }
+    // Resolve both sides after ticking, regardless of which pet started a break.
+    for (int i = 0; !picker && i < count; ++i) {
+        PetView *view = group[i];
+        bool hidden = view->pet.scene < 0;
+        if (gtk_widget_get_visible(view->window) == hidden)
+            gtk_widget_set_visible(view->window, !hidden);
+    }
     last_tick = now;
     return G_SOURCE_CONTINUE;
 }
@@ -136,22 +237,44 @@ static void refresh(void) {
 static void set_size(GtkCheckMenuItem *item, gpointer percent) {
     if (!gtk_check_menu_item_get_active(item)) return;
     scale = GPOINTER_TO_INT(percent) / 100.0;
-    gtk_window_resize(GTK_WINDOW(window), PET_WIDTH * scale, PET_HEIGHT * scale);
+    for (int i = 0; i < count; ++i)
+        gtk_window_resize(GTK_WINDOW(group[i]->window), PET_WIDTH * scale, PET_HEIGHT * scale);
     refresh();
 }
 
 static void toggle_pause(GtkMenuItem *item, gpointer data) {
+    if (!can_pause()) return;
     paused = !paused;
     gtk_menu_item_set_label(item, paused ? "Resume Chasing" : "Pause Chasing");
     refresh();
 }
 
-static void toggle_sleep(GtkMenuItem *item, gpointer data) {
-    pet_sleep(&pet, !pet.sleeping);
+static void update_modes(void) {
+    Pet *pet = &target->pet;
+    gtk_widget_set_sensitive(pause_item, can_pause());
+    gtk_menu_item_set_label(GTK_MENU_ITEM(sleep_item), pet->sleeping ? "Wake Up" : "Sleep Mode");
+    gtk_menu_item_set_label(GTK_MENU_ITEM(work_item), pet->working ? "Stop Working" : "Working Mode");
+}
+
+static void toggle_mode(GtkMenuItem *item, gpointer data) {
+    Pet *pet = &target->pet;
+    if (GTK_WIDGET(item) == work_item) pet_work(pet, !pet->working);
+    else pet_sleep(pet, !pet->sleeping);
     paused = false;
     gtk_menu_item_set_label(GTK_MENU_ITEM(pause_item), "Pause Chasing");
-    gtk_widget_set_sensitive(pause_item, !pet.sleeping);
-    gtk_menu_item_set_label(item, pet.sleeping ? "Wake Up" : "Sleep Mode");
+    update_modes();
+    refresh();
+}
+
+static bool can_break(void) {
+    return active_rows(target) == PET_SOCIAL_ROWS && pet_can_break(&target->pet, partner_pet(target));
+}
+
+static void take_break(GtkMenuItem *item, gpointer data) {
+    if (!can_break()) return;
+    pet_request_break(&target->pet, partner_pet(target));
+    paused = false;
+    gtk_menu_item_set_label(GTK_MENU_ITEM(pause_item), "Pause Chasing");
     refresh();
 }
 
@@ -161,7 +284,7 @@ static void toggle_edge(GtkCheckMenuItem *item, gpointer data) {
 
 static void toggle_clicks(GtkCheckMenuItem *item, gpointer data) {
     ignore_clicks = gtk_check_menu_item_get_active(item);
-    gtk_widget_queue_draw(window);
+    for (int i = 0; i < count; ++i) gtk_widget_queue_draw(group[i]->window);
 }
 
 static void report_error(const char *message) {
@@ -180,7 +303,8 @@ static char *asset_path(const char *filename) {
 
 static bool sheet_size(int width, int height) {
     return width == CELL_W * PET_COLS &&
-           (height == CELL_H * PET_ROWS || height == CELL_H * PET_TRACKING_ROWS);
+           (height == CELL_H * PET_ROWS || height == CELL_H * PET_TRACKING_ROWS ||
+            height == CELL_H * PET_WORK_ROWS || height == CELL_H * PET_SOCIAL_ROWS);
 }
 
 static gboolean valid_sheet(const char *file) {
@@ -193,28 +317,99 @@ static gboolean valid_sheet(const char *file) {
     return g_str_equal(type, "png");
 }
 
-static void select_sheet(cairo_surface_t *sheet) {
-    if (atlas) cairo_surface_destroy(atlas);
-    atlas = sheet;
-    g_clear_pointer(&pictures, g_ptr_array_unref);
+static int find_pet(const char *filename) {
+    for (int i = 0; i < count; ++i)
+        if (!g_strcmp0(group[i]->filename, filename)) return i;
+    return -1;
 }
 
-static gboolean load_atlas(const char *filename) {
+static void remove_view(int index) {
+    PetView *view = group[index];
+    unpair_view(view);
+    if (target == view) target = index ? group[0] : NULL;
+    if (view->window) gtk_widget_destroy(view->window);
+    g_clear_pointer(&view->silhouette, cairo_region_destroy);
+    g_clear_pointer(&view->atlas, cairo_surface_destroy);
+    g_clear_pointer(&view->pictures, g_ptr_array_unref);
+    g_free(view->filename);
+    g_free(view);
+    for (int i = index + 1; i < count; ++i) group[i - 1] = group[i];
+    group[--count] = NULL;
+}
+
+static void select_sheet(cairo_surface_t *sheet, const char *filename) {
+    PetView *primary = group[0];
+    int index = find_pet(filename);
+    if (index > 0) remove_view(index);
+    g_clear_pointer(&primary->atlas, cairo_surface_destroy);
+    g_clear_pointer(&primary->pictures, g_ptr_array_unref);
+    primary->atlas = sheet;
+    g_free(primary->filename);
+    primary->filename = g_strdup(filename);
+    pair_view(primary);
+}
+
+static cairo_surface_t *load_atlas(const char *filename) {
     g_autofree char *file = asset_path(filename);
     cairo_surface_t *sheet = cairo_image_surface_create_from_png(file);
     if (!sheet_size(cairo_image_surface_get_width(sheet), cairo_image_surface_get_height(sheet))) {
         g_autofree char *message = g_strdup_printf("Missing or invalid sprite sheet at %s", file);
-        if (window) report_error(message);
+        if (group[0]->window) report_error(message);
         else g_printerr("%s\n", message);
         cairo_surface_destroy(sheet);
-        return FALSE;
+        return NULL;
     }
-    select_sheet(sheet);
-    return TRUE;
+    return sheet;
 }
 
 static void choose_pet(GtkMenuItem *item, gpointer filename) {
-    if (load_atlas(filename)) refresh();
+    int index = find_pet(filename);
+    if (index == 0) return;
+    if (index > 0) {
+        // Promote the existing window. Its motion, mode and artwork travel together.
+        PetView *previous = group[0];
+        group[0] = group[index];
+        group[index] = previous;
+    } else {
+        if (!filename) return;
+        cairo_surface_t *sheet = load_atlas(filename);
+        if (!sheet) return;
+        select_sheet(sheet, filename);
+    }
+    refresh();
+}
+
+static void add_companion(const char *filename) {
+    if (!filename || count >= PET_LIMIT || find_pet(filename) >= 0) return;
+    cairo_surface_t *sheet = load_atlas(filename);
+    if (!sheet) return;
+    PetView *extra = g_new0(PetView, 1);
+    extra->atlas = sheet;
+    extra->filename = g_strdup(filename);
+    pair_view(extra);
+    make_window(extra, gtk_window_get_application(GTK_WINDOW(group[0]->window)));
+    group[count++] = extra;
+}
+
+static void toggle_companion(GtkCheckMenuItem *item, gpointer filename) {
+    int index = find_pet(filename);
+    if (gtk_check_menu_item_get_active(item)) add_companion(filename);
+    else if (index > 0) remove_view(index);
+    refresh();
+}
+
+static void all_pets(GtkMenuItem *item, gpointer data) {
+    g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
+    for (GList *i = items; i; i = i->next) {
+        const char *file = g_object_get_data(i->data, "sheet");
+        if (file) add_companion(file);
+    }
+    refresh();
+}
+
+static void just_one(GtkMenuItem *item, gpointer data) {
+    while (count > 1) remove_view(count - 1);
+    refresh();
 }
 
 static gint compare_names(gconstpointer a, gconstpointer b) {
@@ -225,7 +420,15 @@ static gint compare_names(gconstpointer a, gconstpointer b) {
     return g_strcmp0(key_a, key_b);
 }
 
-// Recheck optional presets when the controls open so new sheets work immediately.
+static GtkWidget *preset(const char *label, char *filename, int position) {
+    GtkWidget *item = gtk_menu_item_new_with_label(label);
+    g_object_set_data_full(G_OBJECT(item), "sheet", filename, g_free);
+    g_signal_connect(item, "activate", G_CALLBACK(choose_pet), filename);
+    gtk_menu_shell_insert(GTK_MENU_SHELL(menu), item, position);
+    gtk_widget_show(item);
+    return item;
+}
+
 static void refresh_presets(void) {
     g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
     int pos = g_list_index(items, bear) + 1;
@@ -248,14 +451,62 @@ static void refresh_presets(void) {
     for (GSList *i = names; i; i = i->next) {
         g_autofree char *label = g_filename_display_name(i->data);
         *strrchr(label, '.') = '\0';
-        GtkWidget *item = gtk_menu_item_new_with_label(label);
-        char *file = g_build_filename("pets", i->data, NULL);
-        g_object_set_data_full(G_OBJECT(item), "sheet", file, g_free);
-        g_signal_connect(item, "activate", G_CALLBACK(choose_pet), file);
-        gtk_menu_shell_insert(GTK_MENU_SHELL(menu), item, pos++);
-        gtk_widget_show(item);
+        preset(label, g_build_filename("pets", i->data, NULL), pos++);
     }
     g_slist_free_full(names, g_free);
+}
+
+static void companion_item(GtkWidget *main_menu, const char *label, const char *filename) {
+    int index = find_pet(filename);
+    GtkWidget *item = gtk_check_menu_item_new_with_label(label);
+    gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(item), index >= 0);
+    gtk_widget_set_sensitive(item, index != 0 && (count < PET_LIMIT || index > 0));
+    char *file = g_strdup(filename);
+    g_object_set_data_full(G_OBJECT(item), "sheet", file, g_free);
+    g_signal_connect(item, "toggled", G_CALLBACK(toggle_companion), file);
+    gtk_menu_shell_append(GTK_MENU_SHELL(pets), item);
+
+    GtkWidget *choice = gtk_check_menu_item_new_with_label(label);
+    gtk_check_menu_item_set_draw_as_radio(GTK_CHECK_MENU_ITEM(choice), TRUE);
+    gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(choice), index == 0);
+    gtk_widget_set_sensitive(choice, index != 0);
+    char *name = g_strdup(filename);
+    g_object_set_data_full(G_OBJECT(choice), "sheet", name, g_free);
+    g_signal_connect(choice, "activate", G_CALLBACK(choose_pet), name);
+    gtk_menu_shell_append(GTK_MENU_SHELL(main_menu), choice);
+}
+
+// The controls and the wheel share a single, freshly scanned checklist.
+static void refresh_pets(void) {
+    refresh_presets();
+    g_autoptr(GList) old = gtk_container_get_children(GTK_CONTAINER(pets));
+    for (GList *i = old; i; i = i->next) gtk_widget_destroy(i->data);
+    GtkWidget *main_menu = gtk_menu_new();
+    GtkWidget *promote = gtk_menu_item_new_with_label("Main Pet");
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(promote), main_menu);
+    gtk_menu_shell_append(GTK_MENU_SHELL(pets), promote);
+    gtk_menu_shell_append(GTK_MENU_SHELL(pets), gtk_separator_menu_item_new());
+    int available = count;
+    if (find_pet(NULL) >= 0) companion_item(main_menu, "My Pictures", NULL);
+    g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
+    for (GList *i = items; i; i = i->next) {
+        const char *file = g_object_get_data(i->data, "sheet");
+        if (!file) continue;
+        if (find_pet(file) < 0) ++available;
+        companion_item(main_menu, gtk_menu_item_get_label(i->data), file);
+    }
+    gtk_menu_shell_append(GTK_MENU_SHELL(pets), gtk_separator_menu_item_new());
+    if (available <= PET_LIMIT) {
+        GtkWidget *all = gtk_menu_item_new_with_label("All Pets");
+        gtk_widget_set_sensitive(all, count < available);
+        g_signal_connect(all, "activate", G_CALLBACK(all_pets), NULL);
+        gtk_menu_shell_append(GTK_MENU_SHELL(pets), all);
+    }
+    GtkWidget *one = gtk_menu_item_new_with_label("Just One Pet");
+    gtk_widget_set_sensitive(one, count > 1);
+    g_signal_connect(one, "activate", G_CALLBACK(just_one), NULL);
+    gtk_menu_shell_append(GTK_MENU_SHELL(pets), one);
+    gtk_widget_show_all(pets);
 }
 
 static char *cartoon_name(const char *path) {
@@ -272,7 +523,7 @@ static char *cartoon_name(const char *path) {
     return g_strchomp(g_string_free(name, FALSE));
 }
 
-static gboolean save_cartoon(const char *source, GMappedFile *bytes, GError **error) {
+static gboolean save_cartoon(const char *source, GMappedFile *bytes, char **file, GError **error) {
     g_autofree char *path = asset_path("pets");
     g_autofree char *base = cartoon_name(source);
     g_autofree char *name = NULL;
@@ -298,7 +549,8 @@ static gboolean save_cartoon(const char *source, GMappedFile *bytes, GError **er
     gboolean ok = g_output_stream_write_all(out, g_mapped_file_get_contents(bytes),
         g_mapped_file_get_length(bytes), NULL, NULL, error) && g_output_stream_close(out, NULL, error);
     g_object_unref(out);
-    if (!ok) unlinkat(dir, name, 0);
+    if (ok) *file = g_build_filename("pets", name, NULL);
+    else unlinkat(dir, name, 0);
     close(dir);
     return ok;
 failed:
@@ -318,7 +570,7 @@ static gboolean import_cartoon(const char *path, GError **error) {
     int fd = valid_sheet(path) ? open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK) : -1;
     if (fd < 0) {
         g_set_error_literal(error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
-            "Choose a local 5120 × 1536 or 5120 × 1280 PNG sprite sheet from Make a Cartoon.");
+            "Choose a PNG sprite sheet 5120 pixels wide and 2304, 1792, 1536 or 1280 pixels tall.");
         return FALSE;
     }
     g_autoptr(GMappedFile) bytes = g_mapped_file_new_from_fd(fd, FALSE, error);
@@ -327,10 +579,11 @@ static gboolean import_cartoon(const char *path, GError **error) {
     g_autoptr(GInputStream) source = g_memory_input_stream_new_from_data(
         g_mapped_file_get_contents(bytes), g_mapped_file_get_length(bytes), NULL);
     cairo_surface_t *sheet = cairo_image_surface_create_from_png_stream(read_png, source);
+    g_autofree char *filename = NULL;
     if (!sheet_size(cairo_image_surface_get_width(sheet), cairo_image_surface_get_height(sheet))) {
         g_set_error_literal(error, G_FILE_ERROR, G_FILE_ERROR_INVAL, "This cartoon PNG is damaged.");
-    } else if (save_cartoon(path, bytes, error)) {
-        select_sheet(sheet);
+    } else if (save_cartoon(path, bytes, &filename, error)) {
+        select_sheet(sheet, filename);
         return TRUE;
     }
     cairo_surface_destroy(sheet);
@@ -353,8 +606,8 @@ static void load_pictures(GSList *paths) {
         }
         g_ptr_array_add(frames, gdk_pixbuf_apply_embedded_orientation(image));
     }
-    g_clear_pointer(&pictures, g_ptr_array_unref);
-    pictures = g_steal_pointer(&frames);
+    select_sheet(NULL, NULL);
+    group[0]->pictures = g_steal_pointer(&frames);
     refresh();
 }
 
@@ -372,7 +625,7 @@ static void picker_response(GtkDialog *dialog, gint response, gpointer cartoon) 
     }
     gtk_widget_destroy(picker);
     picker = NULL;
-    gtk_widget_show(window);
+    refresh();
 }
 
 static void choose_pictures(GtkMenuItem *item, gpointer cartoon) {
@@ -388,9 +641,9 @@ static void choose_pictures(GtkMenuItem *item, gpointer cartoon) {
     if (!cartoon) gtk_file_filter_add_mime_type(filter, "image/jpeg");
     gtk_file_chooser_add_filter(chooser, filter);
     gtk_file_chooser_set_extra_widget(chooser, gtk_label_new(cartoon ?
-        "Choose a 5120 × 1536 or 5120 × 1280 PNG saved from Make a Cartoon." :
+        "Choose a PNG character sheet with 5, 6, 7 or 9 rows." :
         "Pick one PNG or JPG, or up to 16 right-facing frames in filename order."));
-    gtk_widget_hide(window);
+    for (int i = 0; i < count; ++i) gtk_widget_hide(group[i]->window);
     g_signal_connect(picker, "response", G_CALLBACK(picker_response), cartoon);
     gtk_widget_show(picker);
 }
@@ -447,13 +700,18 @@ static GtkWidget *append(GtkWidget *item) {
     return item;
 }
 
+#include "updates.h"
+
 // GtkStatusIcon works with classic XEmbed trays. Launching Miso again calls
 // the same menu through GtkApplication, including on desktops without a tray.
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
 static void open_menu(GtkStatusIcon *icon, guint button, guint time, gpointer data) {
     if (picker) gtk_window_present(GTK_WINDOW(picker));
     else if (!controls_visible()) {
-        refresh_presets();
+        target = data ? data : group[0];
+        update_modes();
+        refresh_pets();
+        gtk_widget_set_visible(break_item, can_break());
         gtk_menu_popup(GTK_MENU(menu), NULL, NULL, NULL, NULL, button, time);
     }
 }
@@ -462,45 +720,142 @@ static void tray_clicked(GtkStatusIcon *icon, gpointer data) {
     open_menu(icon, 0, gtk_get_current_event_time(), NULL);
 }
 
+static gboolean draw_wheel(GtkWidget *widget, cairo_t *cr, gpointer data) {
+    if (!wheel_art) return FALSE;
+    int row = wheel_tile(target->pet.working, target->pet.sleeping, can_break());
+    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+    cairo_scale(cr, 0.5, 0.5);
+    cairo_set_source_surface(cr, wheel_art, -2 * WHEEL_SIZE * (sector + 1), -2 * WHEEL_SIZE * row);
+    cairo_paint(cr);
+    return TRUE;
+}
+
+static void dismiss_wheel(void) {
+    if (!wheel_art) return;
+    g_clear_pointer(&wheel_art, cairo_surface_destroy);
+    if (gtk_widget_has_grab(wheel)) {
+        gtk_grab_remove(wheel);
+        gdk_seat_ungrab(gdk_display_get_default_seat(gtk_widget_get_display(wheel)));
+    }
+    gtk_widget_hide(wheel);
+}
+
+static gboolean wheel_event(GtkWidget *widget, GdkEvent *event, gpointer data) {
+    if (!wheel_art) return FALSE;
+    if (event->type == GDK_MOTION_NOTIFY) {
+        int hit = wheel_hit(event->motion.x, event->motion.y);
+        if (sector != hit) {
+            sector = hit;
+            gtk_widget_queue_draw(wheel);
+        }
+    } else if (event->type == GDK_BUTTON_PRESS) {
+        GdkEventButton *button = &event->button;
+        int hit = button->button == GDK_BUTTON_PRIMARY ? wheel_hit(button->x, button->y) : -1;
+        // Release both grabs before a native menu takes over.
+        dismiss_wheel();
+        switch (hit) {
+            case WHEEL_WORK: toggle_mode(GTK_MENU_ITEM(work_item), NULL); break;
+            case WHEEL_SLEEP: toggle_mode(GTK_MENU_ITEM(sleep_item), NULL); break;
+            case WHEEL_SHOTS: show_history(NULL, NULL); break;
+            case WHEEL_MORE: open_menu(NULL, button->button, button->time, target); break;
+            case WHEEL_PETS:
+                refresh_pets();
+                gtk_menu_popup_at_pointer(GTK_MENU(pets), event);
+                break;
+            case WHEEL_EXTRA:
+                if (can_break()) take_break(NULL, NULL);
+                else gtk_menu_popup_at_pointer(GTK_MENU(sizes), event);
+                break;
+        }
+    } else if ((event->type == GDK_KEY_PRESS && event->key.keyval == GDK_KEY_Escape) ||
+               (event->type == GDK_FOCUS_CHANGE && !event->focus_change.in) ||
+               event->type == GDK_GRAB_BROKEN) {
+        dismiss_wheel();
+    } else return FALSE;
+    return TRUE;
+}
+
+static void open_wheel(PetView *view, GdkEventButton *event) {
+    if (controls_visible()) return;
+    target = view;
+    GdkDisplay *display = gtk_widget_get_display(target->window);
+    GdkMonitor *monitor = gdk_display_get_monitor_at_point(display, event->x_root, event->y_root);
+    GdkSeat *seat = gdk_display_get_default_seat(display);
+    if (!monitor || !seat) return;
+    g_autofree char *file = asset_path("wheel.png");
+    wheel_art = cairo_image_surface_create_from_png(file);
+    if (cairo_image_surface_get_width(wheel_art) != 7 * 2 * WHEEL_SIZE ||
+        cairo_image_surface_get_height(wheel_art) != WHEEL_ROWS * 2 * WHEEL_SIZE) {
+        g_clear_pointer(&wheel_art, cairo_surface_destroy);
+        g_printerr("Missing or invalid wheel at %s\n", file);
+        open_menu(NULL, event->button, event->time, target);
+        return;
+    }
+    GdkRectangle area;
+    gdk_monitor_get_workarea(monitor, &area);
+    int x = area.x + CLAMP((int)event->x_root - area.x - WHEEL_SIZE / 2, 0, MAX(0, area.width - WHEEL_SIZE));
+    int y = area.y + CLAMP((int)event->y_root - area.y - WHEEL_SIZE / 2, 0, MAX(0, area.height - WHEEL_SIZE));
+    sector = wheel_hit(event->x_root - x, event->y_root - y);
+    gtk_window_move(GTK_WINDOW(wheel), x, y);
+    gtk_widget_show(wheel);
+    // Owner events off routes outside clicks and Escape to the popup.
+    if (gdk_seat_grab(seat, gtk_widget_get_window(wheel),
+                      GDK_SEAT_CAPABILITY_POINTER | GDK_SEAT_CAPABILITY_KEYBOARD,
+                      FALSE, NULL, (GdkEvent *)event, NULL, NULL) == GDK_GRAB_SUCCESS)
+        gtk_grab_add(wheel);
+    else dismiss_wheel();
+}
+
 static gboolean pet_clicked(GtkWidget *widget, GdkEventButton *event, gpointer data) {
-    if (ignore_clicks) return FALSE;
-    if (event->button == GDK_BUTTON_PRIMARY) {
-        if (pet.sleeping) toggle_sleep(GTK_MENU_ITEM(sleep_item), NULL);
-        else show_history(NULL, NULL);
-    } else if (event->button == GDK_BUTTON_SECONDARY) open_menu(NULL, event->button, event->time, NULL);
+    if (ignore_clicks || event->type != GDK_BUTTON_PRESS) return FALSE;
+    if (event->button == GDK_BUTTON_PRIMARY) open_wheel(data, event);
+    else if (event->button == GDK_BUTTON_SECONDARY) open_menu(NULL, event->button, event->time, data);
     return TRUE;
 }
 
 static void make_controls(GtkApplication *app) {
+    wheel = gtk_window_new(GTK_WINDOW_POPUP);
+    gtk_window_set_default_size(GTK_WINDOW(wheel), WHEEL_SIZE, WHEEL_SIZE);
+    gtk_widget_set_visual(wheel, gtk_widget_get_visual(group[0]->window));
+    gtk_widget_set_app_paintable(wheel, TRUE);
+    gtk_widget_add_events(wheel, GDK_BUTTON_PRESS_MASK | GDK_POINTER_MOTION_MASK |
+                                GDK_KEY_PRESS_MASK | GDK_FOCUS_CHANGE_MASK);
+    g_signal_connect(wheel, "draw", G_CALLBACK(draw_wheel), NULL);
+    g_signal_connect(wheel, "event", G_CALLBACK(wheel_event), NULL);
+    pets = gtk_menu_new();
     history = gtk_menu_new();
     menu = gtk_menu_new();
     pause_item = append(gtk_menu_item_new_with_label("Pause Chasing"));
     g_signal_connect(pause_item, "activate", G_CALLBACK(toggle_pause), NULL);
     sleep_item = append(gtk_menu_item_new_with_label("Sleep Mode"));
-    g_signal_connect(sleep_item, "activate", G_CALLBACK(toggle_sleep), NULL);
+    g_signal_connect(sleep_item, "activate", G_CALLBACK(toggle_mode), NULL);
+    work_item = append(gtk_menu_item_new_with_label("Working Mode"));
+    g_signal_connect(work_item, "activate", G_CALLBACK(toggle_mode), NULL);
+    break_item = append(gtk_menu_item_new_with_label("Take a Break Together"));
+    g_signal_connect(break_item, "activate", G_CALLBACK(take_break), NULL);
     GtkWidget *bottom = append(gtk_check_menu_item_new_with_label("Stay Along Bottom Edge"));
     g_signal_connect(bottom, "toggled", G_CALLBACK(toggle_edge), NULL);
     GtkWidget *ignore = append(gtk_check_menu_item_new_with_label("Ignore Pet Clicks"));
     g_signal_connect(ignore, "toggled", G_CALLBACK(toggle_clicks), NULL);
     GtkWidget *size = append(gtk_menu_item_new_with_label("Size"));
-    GtkWidget *options = gtk_menu_new();
-    gtk_menu_item_set_submenu(GTK_MENU_ITEM(size), options);
-    GSList *group = NULL;
-    const int sizes[] = {75, 100, 150};
-    for (guint i = 0; i < G_N_ELEMENTS(sizes); ++i) {
-        int percent = sizes[i];
+    sizes = gtk_menu_new();
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(size), sizes);
+    GSList *radios = NULL;
+    const int percents[] = {75, 100, 150};
+    for (guint i = 0; i < G_N_ELEMENTS(percents); ++i) {
+        int percent = percents[i];
         g_autofree char *label = g_strdup_printf("%d%%", percent);
-        GtkWidget *item = gtk_radio_menu_item_new_with_label(group, label);
-        gtk_menu_shell_append(GTK_MENU_SHELL(options), item);
-        group = gtk_radio_menu_item_get_group(GTK_RADIO_MENU_ITEM(item));
+        GtkWidget *item = gtk_radio_menu_item_new_with_label(radios, label);
+        gtk_menu_shell_append(GTK_MENU_SHELL(sizes), item);
+        radios = gtk_radio_menu_item_get_group(GTK_RADIO_MENU_ITEM(item));
         gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(item), percent == 100);
         g_signal_connect(item, "toggled", G_CALLBACK(set_size), GINT_TO_POINTER(percent));
     }
     append(gtk_separator_menu_item_new());
-    GtkWidget *cat = append(gtk_menu_item_new_with_label("Miso the Cat"));
-    g_signal_connect(cat, "activate", G_CALLBACK(choose_pet), "miso.png");
-    bear = append(gtk_menu_item_new_with_label("Maple the Bear"));
-    g_signal_connect(bear, "activate", G_CALLBACK(choose_pet), "bear.png");
+    GtkWidget *companions = append(gtk_menu_item_new_with_label("Companions"));
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(companions), pets);
+    preset("Miso the Cat", g_strdup("miso.png"), -1);
+    bear = preset("Maple the Bear", g_strdup("bear.png"), -1);
     GtkWidget *choose = append(gtk_menu_item_new_with_label("Choose Pictures…"));
     g_signal_connect(choose, "activate", G_CALLBACK(choose_pictures), NULL);
     GtkWidget *maker = append(gtk_menu_item_new_with_label("Make a Cartoon…"));
@@ -512,11 +867,13 @@ static void make_controls(GtkApplication *app) {
     GtkWidget *recent = append(gtk_menu_item_new_with_label("Recent Screenshots…"));
     g_signal_connect(recent, "activate", G_CALLBACK(show_history), NULL);
     append(gtk_separator_menu_item_new());
+    setup_updates();
+    append(gtk_separator_menu_item_new());
     GtkWidget *quit = append(gtk_menu_item_new_with_label("Quit Miso"));
     g_signal_connect_swapped(quit, "activate", G_CALLBACK(g_application_quit), app);
     gtk_widget_show_all(menu);
 
-    g_autoptr(GdkPixbuf) icon = gdk_pixbuf_get_from_surface(atlas, 0, 0, CELL_W, CELL_H);
+    g_autoptr(GdkPixbuf) icon = gdk_pixbuf_get_from_surface(group[0]->atlas, 0, 0, CELL_W, CELL_H);
     tray = gtk_status_icon_new_from_pixbuf(icon);
     gtk_status_icon_set_tooltip_text(tray, "Miso");
     g_signal_connect(tray, "activate", G_CALLBACK(tray_clicked), NULL);
@@ -530,15 +887,40 @@ G_GNUC_END_IGNORE_DEPRECATIONS
 static GdkFilterReturn on_root_event(GdkXEvent *event, GdkEvent *translated, gpointer data) {
     XEvent *x = event;
     if (x->type == PropertyNotify &&
-        x->xproperty.atom == gdk_x11_get_xatom_by_name("_NET_ACTIVE_WINDOW") &&
-        gtk_widget_get_mapped(window) && !controls_visible())
-        gdk_window_raise(gtk_widget_get_window(window));
+        x->xproperty.atom == gdk_x11_get_xatom_by_name("_NET_ACTIVE_WINDOW")) {
+        dismiss_wheel();
+        if (!controls_visible()) {
+            for (int i = 0; i < count; ++i)
+                if (gtk_widget_get_mapped(group[i]->window))
+                    gdk_window_raise(gtk_widget_get_window(group[i]->window));
+        }
+    }
     return GDK_FILTER_CONTINUE;
 }
 #endif
 
+static void make_window(PetView *view, GtkApplication *app) {
+    // A managed, borderless window still gets a frame on some X11 desktops.
+    // That frame eats clicks even when its child has an empty input region.
+    GtkWidget *window = view->window = gtk_window_new(GTK_WINDOW_POPUP);
+    gtk_window_set_application(GTK_WINDOW(window), app);
+    gtk_window_set_type_hint(GTK_WINDOW(window), GDK_WINDOW_TYPE_HINT_DND);
+    gtk_window_set_accept_focus(GTK_WINDOW(window), FALSE);
+    gtk_window_set_focus_on_map(GTK_WINDOW(window), FALSE);
+    gtk_window_set_default_size(GTK_WINDOW(window), PET_WIDTH * scale, PET_HEIGHT * scale);
+    gtk_widget_set_visual(window, gdk_screen_get_rgba_visual(gdk_screen_get_default()));
+    gtk_widget_set_app_paintable(window, TRUE);
+    gtk_widget_add_events(window, GDK_BUTTON_PRESS_MASK);
+    gtk_widget_realize(window);
+    cairo_region_t *empty = cairo_region_create();
+    gtk_widget_input_shape_combine_region(window, empty);
+    cairo_region_destroy(empty);
+    g_signal_connect(window, "draw", G_CALLBACK(draw), view);
+    g_signal_connect(window, "button-press-event", G_CALLBACK(pet_clicked), view);
+}
+
 static void activate(GtkApplication *app, gpointer data) {
-    if (window) {
+    if (count) {
         open_menu(NULL, 0, GDK_CURRENT_TIME, NULL);
         return;
     }
@@ -550,10 +932,13 @@ static void activate(GtkApplication *app, gpointer data) {
         startup_error = 1;
         return;
     }
-    if (!load_atlas("miso.png")) {
+    target = group[count++] = g_new0(PetView, 1);
+    target->atlas = load_atlas("miso.png");
+    if (!target->atlas) {
         startup_error = 1;
         return;
     }
+    target->filename = g_strdup("miso.png");
     g_autofree char *bed_file = asset_path("bed.png");
     bed = cairo_image_surface_create_from_png(bed_file);
     if (cairo_image_surface_get_width(bed) != CELL_W || cairo_image_surface_get_height(bed) != CELL_H) {
@@ -561,24 +946,16 @@ static void activate(GtkApplication *app, gpointer data) {
         startup_error = 1;
         return;
     }
+    g_autofree char *work_file = asset_path("work.png");
+    desk = cairo_image_surface_create_from_png(work_file);
+    if (cairo_image_surface_get_width(desk) != CELL_W * PET_COLS ||
+        cairo_image_surface_get_height(desk) != CELL_H) {
+        g_printerr("Missing or invalid desk at %s\n", work_file);
+        startup_error = 1;
+        return;
+    }
 
-    // A managed, borderless window still gets a frame on some X11 desktops.
-    // That frame eats clicks even when its child has an empty input region.
-    window = gtk_window_new(GTK_WINDOW_POPUP);
-    gtk_window_set_application(GTK_WINDOW(window), app);
-    gtk_window_set_type_hint(GTK_WINDOW(window), GDK_WINDOW_TYPE_HINT_DND);
-    gtk_window_set_accept_focus(GTK_WINDOW(window), FALSE);
-    gtk_window_set_focus_on_map(GTK_WINDOW(window), FALSE);
-    gtk_window_set_default_size(GTK_WINDOW(window), PET_WIDTH, PET_HEIGHT);
-    gtk_widget_set_visual(window, rgba);
-    gtk_widget_set_app_paintable(window, TRUE);
-    gtk_widget_add_events(window, GDK_BUTTON_PRESS_MASK);
-    gtk_widget_realize(window);
-    cairo_region_t *empty = cairo_region_create();
-    gtk_widget_input_shape_combine_region(window, empty);
-    cairo_region_destroy(empty);
-    g_signal_connect(window, "draw", G_CALLBACK(draw), NULL);
-    g_signal_connect(window, "button-press-event", G_CALLBACK(pet_clicked), NULL);
+    make_window(target, app);
     make_controls(app);
 #ifdef GDK_WINDOWING_X11
     GdkWindow *root = gdk_get_default_root_window();
@@ -586,7 +963,6 @@ static void activate(GtkApplication *app, gpointer data) {
     gdk_window_add_filter(root, on_root_event, NULL);
 #endif
     refresh();
-    gtk_widget_show(window);
 }
 
 int main(int argc, char **argv) {
@@ -601,10 +977,11 @@ int main(int argc, char **argv) {
     g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
     int status = g_application_run(G_APPLICATION(app), argc, argv);
     if (timer) g_source_remove(timer);
+    stop_updates();
+    dismiss_wheel();
     g_clear_object(&tray);
-    g_clear_pointer(&pictures, g_ptr_array_unref);
-    g_clear_pointer(&silhouette, cairo_region_destroy);
-    if (atlas) cairo_surface_destroy(atlas);
+    while (count) remove_view(count - 1);
     if (bed) cairo_surface_destroy(bed);
+    if (desk) cairo_surface_destroy(desk);
     return startup_error ? startup_error : status;
 }
