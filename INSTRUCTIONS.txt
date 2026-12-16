@@ -1,0 +1,56 @@
+Miso for Linux
+
+The release ZIP includes four characters. Source builds include the cat and bear.
+Right-click the pet to switch characters. Quit an older copy before launching.
+
+Extract the whole ZIP to a writable folder. In the extracted Miso folder,
+open a terminal and run
+
+    sh run.sh
+
+Move pointer → chase → catch → rest → nap
+Right-click  → controls → switch pets, change size or quit
+Left-click   → recent screenshots, or wake a pet in bed
+
+Hover to hold the pet still and watch its eyes follow the pointer.
+Right-click for Miso the Cat, Maple the Bear, Pause Chasing, Stay Along
+Bottom Edge or Quit Miso. Sleep Mode ends a pause and sends the pet to
+bed in a lower corner. Click the pet or bed, or choose Wake Up.
+
+Ignore Pet Clicks lets all clicks pass through. Use the tray to restore
+clicks, or run sh run.sh in another terminal in the same D-Bus session.
+
+Make a cartoon
+
+1. Choose Make a Cartoon… to open the local editor in your browser.
+2. Pick a JPG or PNG. Adjust the face box so the editor samples colors
+   from the right person. Edit the face, hair, outfit and accessories,
+   preview the animation and export the PNG.
+3. Right-click the pet, choose Import Cartoon… and select that PNG.
+   Miso switches to your cartoon and saves a copy in pets/ for next time.
+
+The PNG holds only the drawn poses. To add a pack manually, put its pets
+folder next to miso.png and reopen the controls. Miso accepts 5120 × 1536
+sheets with gaze tracking and older 5120 × 1280 sheets.
+
+Choose Pictures… uses a PNG or JPG for one session. Transparent PNGs make
+cutouts. JPGs keep their backgrounds. For a walk cycle, select 2–16 frames
+together. Face right, align the feet on equal-sized canvases and number
+the files in order. The first frame appears at rest.
+
+Recent screenshots
+
+Choose Recent Screenshots… for up to five local screenshots, newest first.
+Open a thumbnail or press Esc to dismiss. Miso checks Pictures/Screenshots
+and common screenshot names in Pictures, Desktop and Home when the menu
+opens. It does not capture your screen or upload photos. The full release includes
+two extra animated characters without their source photos.
+
+Requirements
+
+Use a composited X11 session. Wayland is unsupported. The bundled x86_64
+and aarch64 binaries need GTK 3.22+ and glibc 2.35+. Keep the extracted
+files together. To build locally on Debian or Ubuntu, run
+
+    sudo apt install build-essential pkg-config libgtk-3-dev
+    sh run.sh --build
