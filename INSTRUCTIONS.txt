@@ -1,9 +1,14 @@
 Miso for Linux
 
-The release ZIP includes four characters. Source builds include the cat and bear.
+The release ZIP includes six choices. Source builds include the cat and bear.
+
+    Miso the Cat        Maple the Bear
+    Ittisak (Cute)      Ittisak (Real)
+    Sardaar (Cute)      Sardaar (Real)
+
 Right-click the pet to switch characters. Quit an older copy before launching.
 
-Extract the whole ZIP to a writable folder. In the extracted Miso folder,
+Extract the whole ZIP to a fresh, writable folder. In the extracted Miso folder,
 open a terminal and run
 
     sh run.sh
@@ -44,7 +49,7 @@ Choose Recent Screenshots… for up to five local screenshots, newest first.
 Open a thumbnail or press Esc to dismiss. Miso checks Pictures/Screenshots
 and common screenshot names in Pictures, Desktop and Home when the menu
 opens. It does not capture your screen or upload photos. The full release includes
-two extra animated characters without their source photos.
+four animated portraits without their source photos.
 
 Requirements
 
