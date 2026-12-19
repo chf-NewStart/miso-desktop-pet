@@ -26,6 +26,7 @@ static void showShots(void) {
 @property(weak) NSMenu *controls;
 @property(strong) NSImage *bed;
 @property(strong) NSArray<NSImage *> *workStrip;
+@property(strong) NSArray<NSImage *> *effects;
 @property(weak) id<SpriteActions> actions;
 @property(weak) SpriteView *partner;
 @property BOOL hiddenForBreak;
@@ -33,6 +34,7 @@ static void showShots(void) {
 
 @implementation SpriteView {
     PetFrame _pose;
+    NSImage *_effect;
 }
 
 - (void)showFrame:(PetFrame)pose {
@@ -40,10 +42,13 @@ static void showShots(void) {
         pose.row = PET_WORK;
         pose.col = pet_work_col(&motion);
     }
-    if (pose.left != _pose.left || pose.bed != _pose.bed || pose.desk != _pose.desk || pose.row != _pose.row ||
+    int index = pet_effect(&motion);
+    NSImage *effect = index >= 0 && (NSUInteger)index < _effects.count ? _effects[index] : nil;
+    if (effect != _effect || pose.left != _pose.left || pose.bed != _pose.bed || pose.desk != _pose.desk || pose.row != _pose.row ||
         pose.col != _pose.col || pose.lift != _pose.lift) {
         self.needsDisplay = YES;
     }
+    _effect = effect;
     _pose = pose;
 }
 
@@ -52,7 +57,7 @@ static void showShots(void) {
 }
 
 - (BOOL)supportsBreaks {
-    return _frames.count == PET_COLS * PET_SOCIAL_ROWS;
+    return _frames.count >= PET_COLS * PET_SOCIAL_ROWS;
 }
 
 - (Pet *)partnerMotion {
@@ -65,13 +70,13 @@ static void showShots(void) {
 }
 
 - (BOOL)onBreak {
-    return _pose.row >= PET_SNACK;
+    return _pose.row == PET_SNACK || _pose.row == PET_SHOULDERS;
 }
 
 // Paired atlases contain the same two-character break animation. Compare
 // just one cutout when selecting a pet, never in the animation loop.
 - (BOOL)sharesBreakWith:(SpriteView *)other {
-    if (_frames.count != PET_COLS * PET_SOCIAL_ROWS || other.frames.count != _frames.count) return NO;
+    if (!self.supportsBreaks || !other.supportsBreaks) return NO;
     NSUInteger snack = PET_COLS * PET_SNACK;
     return [_frames[snack].TIFFRepresentation isEqualToData:other.frames[snack].TIFFRepresentation];
 }
@@ -100,7 +105,11 @@ static void showShots(void) {
         dest = NSMakeRect((dest.size.width - size.width * fit) / 2, 6 * scale + _pose.lift,
                           size.width * fit, size.height * fit);
     }
-    if (_pose.bed) dest.origin.y += 9 * scale;
+    if (_pose.bed) {
+        CGFloat snuggle = pet_snuggle(&motion);
+        dest.origin.x += .6 * snuggle * scale;
+        dest.origin.y += (9 - snuggle) * scale;
+    }
     return dest;
 }
 
@@ -123,14 +132,14 @@ static void showShots(void) {
 - (BOOL)isAccessibilityElement { return YES; }
 - (NSString *)accessibilityRole { return NSAccessibilityButtonRole; }
 - (NSString *)accessibilityLabel { return @"Pet, open action wheel"; }
-- (NSString *)accessibilityHelp { return @"Show the menu to switch pets, pause or quit Miso."; }
+- (NSString *)accessibilityHelp { return @"Click to pet, drag to move, or hold to open the action wheel."; }
 
-- (void)primaryClick {
+- (void)showWheel {
     [_actions openWheelFor:self];
 }
 
 - (BOOL)accessibilityPerformPress {
-    dispatch_async(dispatch_get_main_queue(), ^{ [self primaryClick]; });
+    dispatch_async(dispatch_get_main_queue(), ^{ [self showWheel]; });
     return YES;
 }
 
@@ -142,10 +151,45 @@ static void showShots(void) {
 }
 
 - (void)mouseDown:(NSEvent *)event {
-    if ([self overPet:[self convertPoint:event.locationInWindow fromView:nil]]) [self primaryClick];
+    if (_hiddenForBreak || ![self overPet:[self convertPoint:event.locationInWindow fromView:nil]]) return;
+    NSPoint point = [self.window convertPointToScreen:event.locationInWindow];
+    pet_press_begin(&motion, event.timestamp, point.x, -point.y);
+}
+
+// Track in desktop coordinates. The window itself moves under a drag, so
+// distances measured in its local coordinates would reset on every frame.
+- (void)updatePressAt:(NSPoint)point time:(double)now released:(BOOL)released {
+    int action = pet_press_update(&motion, now, point.x, -point.y, released);
+    if (action == PET_HOLD) {
+        [self showWheel];
+    } else if (action == PET_DRAG || action == PET_DROP) {
+        NSRect work = workAreaAt(point);
+        pet_drag_to(&motion, point.x, -point.y, NSMinX(work), -NSMaxY(work),
+                    NSWidth(work), NSHeight(work), NSWidth(self.bounds) / PET_WIDTH);
+    }
+}
+
+- (void)mouseDragged:(NSEvent *)event {
+    [self updatePressAt:[self.window convertPointToScreen:event.locationInWindow] time:event.timestamp released:NO];
+}
+
+- (void)mouseUp:(NSEvent *)event {
+    [self updatePressAt:[self.window convertPointToScreen:event.locationInWindow] time:event.timestamp released:YES];
+}
+
+- (void)checkHoldAt:(NSPoint)point time:(double)now down:(BOOL)down {
+    if (motion.touch.state == PET_NONE) return;
+    if (down) {
+        [self updatePressAt:point time:now released:NO];
+    } else if (now > motion.touch.since + PET_HOLD_SECONDS + .1) {
+        // If macOS intercepted the release, never synthesize a tap or open a
+        // wheel. Allow queued mouse-up events to arrive with their timestamps.
+        pet_press_cancel(&motion);
+    }
 }
 
 - (void)rightMouseDown:(NSEvent *)event {
+    if (motion.touch.state != PET_NONE) pet_press_cancel(&motion);
     if ([self overPet:[self convertPoint:event.locationInWindow fromView:nil]]) {
         [self.actions showControlsFor:self];
     }
@@ -154,6 +198,7 @@ static void showShots(void) {
 - (void)drawRect:(NSRect)dirty {
     NSRectFillUsingOperation(dirty, NSCompositingOperationClear);
     if (_pose.left) {
+        [NSGraphicsContext saveGraphicsState];
         CGContextRef ctx = NSGraphicsContext.currentContext.CGContext;
         CGContextTranslateCTM(ctx, self.bounds.size.width, 0);
         CGContextScaleCTM(ctx, -1, 1);
@@ -162,6 +207,9 @@ static void showShots(void) {
     [self.currentImage drawInRect:self.imageRect fromRect:NSZeroRect
                        operation:NSCompositingOperationSourceOver fraction:1];
     [self.deskOverlay drawInRect:self.bounds];
+    if (_pose.left) [NSGraphicsContext restoreGraphicsState];
+    // Reactions stay upright and never enlarge the clickable silhouette.
+    [_effect drawInRect:self.bounds];
 }
 @end
 
@@ -240,11 +288,13 @@ static NSArray<NSImage *> *spriteCells(CGImageRef png, int w, int h) {
     return frames.count == count ? frames : nil;
 }
 
-static NSArray<NSImage *> *readSprites(NSURL *url, BOOL strip) {
+// A zero row count accepts any supported pet sheet. Shared artwork has
+// a fixed row count and uses the same 16-column cell layout.
+static NSArray<NSImage *> *readSprites(NSURL *url, int rows) {
     if (!url) return nil;
     CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
     if (!source) return nil;
-    BOOL valid = strip ? spriteRows(source) == 1 : isPetSheet(source);
+    BOOL valid = rows ? spriteRows(source) == rows : isPetSheet(source);
     CGImageRef png = valid ? CGImageSourceCreateImageAtIndex(source, 0, NULL) : NULL;
     CFRelease(source);
     if (!png) return nil;
@@ -262,8 +312,8 @@ static NSArray<NSImage *> *wheelTiles(NSURL *url, int row) {
     if (!atlas) return nil;
     const int side = WHEEL_SIZE * 2;
     CGImageRef strip = NULL;
-    if (CGImageGetWidth(atlas) == 7 * side && CGImageGetHeight(atlas) == WHEEL_ROWS * side)
-        strip = CGImageCreateWithImageInRect(atlas, CGRectMake(0, row * side, 7 * side, side));
+    if (CGImageGetWidth(atlas) == WHEEL_COLS * side && CGImageGetHeight(atlas) == WHEEL_ROWS * side)
+        strip = CGImageCreateWithImageInRect(atlas, CGRectMake(0, row * side, WHEEL_COLS * side, side));
     CGImageRelease(atlas);
     if (!strip) return nil;
     NSArray *tiles = spriteCells(strip, side, side);
@@ -272,7 +322,7 @@ static NSArray<NSImage *> *wheelTiles(NSURL *url, int row) {
 }
 
 static NSArray<NSImage *> *readFrames(NSURL *url) {
-    return readSprites(url, NO);
+    return readSprites(url, 0);
 }
 
 // Keep just a small, orientation-correct copy in memory for this session.
@@ -564,6 +614,7 @@ static NSImage *menuIcon(void) {
 }
 
 - (void)removeCompanion:(Companion *)pet {
+    pet_press_cancel(&pet.view->motion);
     [pet.panel close];
     [_companions removeObject:pet];
     [self pairBreaks];
@@ -580,6 +631,7 @@ static NSImage *menuIcon(void) {
     view.actions = self;
     view.bed = _sprite.bed;
     view.workStrip = _sprite.workStrip;
+    view.effects = _sprite.effects;
     Companion *pet = [Companion new];
     pet.url = url;
     pet.panel = petPanel(view);
@@ -626,6 +678,7 @@ static NSImage *menuIcon(void) {
         case WHEEL_SLEEP: [self changeMode:action forSprite:sprite]; break;
         case WHEEL_SHOTS: showShots(); break;
         case WHEEL_MORE: menu = [self controlsFor:sprite]; break;
+        case WHEEL_QUIT: _wheel = nil; [NSApp terminate:self]; return;
         case WHEEL_PETS: menu = [self companionMenu]; break;
         case WHEEL_EXTRA:
             if (sprite.canTakeBreak) [self changeMode:action forSprite:sprite];
@@ -654,6 +707,7 @@ static NSImage *menuIcon(void) {
 
 - (void)toggleClicks:(NSMenuItem *)sender {
     _ignoreClicks = !_ignoreClicks;
+    if (_ignoreClicks) [self cancelPresses];
     _clicksItem.state = _ignoreClicks;
     [self refresh];
 }
@@ -751,8 +805,14 @@ static NSImage *menuIcon(void) {
     return !_editor || item.action == @selector(makeCartoon:);
 }
 
+- (void)cancelPresses {
+    pet_press_cancel(&_sprite->motion);
+    for (Companion *pet in _companions) pet_press_cancel(&pet.view->motion);
+}
+
 - (void)hidePets {
     _updates.deferred = YES;
+    [self cancelPresses];
     [_timer invalidate];
     [_panel orderOut:nil];
     for (Companion *pet in _companions) [pet.panel orderOut:nil];
@@ -846,12 +906,14 @@ static NSImage *menuIcon(void) {
     // Gaze follows the actual pointer even when hovering holds the pet still.
     BOOL tracking = sprite.frames.count >= PET_COLS * PET_TRACKING_ROWS && !sprite.pictures.count;
     frame = pet_look(pet, frame, dt, mouse.x, -mouse.y, _scale, _paused, tracking);
+    frame = pet_reaction_frame(pet, frame, (int)sprite.frames.count / PET_COLS);
     NSRect bounds = NSMakeRect(round(frame.x), round(-frame.y - PET_HEIGHT * _scale),
                                PET_WIDTH * _scale, PET_HEIGHT * _scale);
     if (!NSEqualRects(bounds, panel.frame)) [panel setFrame:bounds display:NO];
     if (slot == 0) [self displayFrame:frame];
     else [sprite showFrame:frame];
-    BOOL ignore = _ignoreClicks || sprite.hiddenForBreak || ![sprite overPet:[panel convertPointFromScreen:mouse]];
+    BOOL ignore = _ignoreClicks || sprite.hiddenForBreak ||
+        (pet->touch.state == PET_NONE && ![sprite overPet:[panel convertPointFromScreen:mouse]]);
     if (panel.ignoresMouseEvents != ignore) panel.ignoresMouseEvents = ignore;
 }
 
@@ -893,9 +955,22 @@ static NSImage *menuIcon(void) {
     NSPoint mouse = NSEvent.mouseLocation;
     double now = NSProcessInfo.processInfo.systemUptime, dt = now - _lastTick;
     _lastTick = now;
+    // A stationary hold generates no mouse-dragged events. Poll it on
+    // the animation clock, including when chasing is paused.
+    SpriteView *pressed = _sprite->motion.touch.state == PET_NONE ? nil : _sprite;
+    BOOL reacting = _sprite->motion.touch.remaining > 0;
+    for (Companion *pet in _companions) {
+        SpriteView *view = pet.view;
+        if (view->motion.touch.state != PET_NONE) pressed = view;
+        reacting |= view->motion.touch.remaining > 0;
+    }
+    if (pressed) {
+        [pressed checkHoldAt:mouse time:now down:(NSEvent.pressedMouseButtons & 1) != 0];
+        if (_wheel) return;
+    }
     BOOL moving = [self advanceGroupAt:mouse work:workAreaAt(mouse) dt:dt];
-    if (!_paused || !_ignoreClicks) {
-        double interval = (!_paused && moving) ? 1.0 / 60 : 1.0 / 24;
+    if (!_paused || !_ignoreClicks || reacting) {
+        double interval = pressed || (!_paused && moving) ? 1.0 / 60 : 1.0 / 24;
         _timer = [NSTimer scheduledTimerWithTimeInterval:interval target:self
                                 selector:@selector(tick:) userInfo:nil repeats:NO];
     }
@@ -906,7 +981,8 @@ static NSImage *menuIcon(void) {
     _sprite = [[SpriteView alloc] initWithFrame:NSMakeRect(0, 0, PET_WIDTH, PET_HEIGHT)];
     _sprite.actions = self;
     _sprite.bed = [[NSImage alloc] initWithContentsOfURL:[NSBundle.mainBundle URLForResource:@"bed" withExtension:@"png"]];
-    _sprite.workStrip = readSprites([NSBundle.mainBundle URLForResource:@"work" withExtension:@"png"], YES);
+    _sprite.workStrip = readSprites([NSBundle.mainBundle URLForResource:@"work" withExtension:@"png"], 1);
+    _sprite.effects = readSprites([NSBundle.mainBundle URLForResource:@"affection" withExtension:@"png"], PET_EFFECT_ROWS);
     [self makeMenu];
     // Optional one-launch preset, matched by menu title. No file paths or
     // picture choices are persisted to preferences.

@@ -8,7 +8,7 @@ trap 'rm -rf "$stage"' EXIT
 dest="$stage/Miso"
 mkdir -p "$dest/linux" "$dest/maker"
 # Explicit list so personal PNGs, test fixtures and diagnostics cannot get in.
-cp miso.png bear.png bed.png work.png wheel.png pet.h wheel.h companions.h install.sh run.sh "$dest/"
+cp miso.png bear.png bed.png work.png wheel.png affection.png pet.h wheel.h companions.h gesture.h install.sh run.sh "$dest/"
 cp linux/Makefile linux/miso.c linux/screenshots.h linux/updates.h linux/updates.py "$dest/linux/"
 cp maker/index.html maker/style.css maker/maker.js maker/character.js maker/sample.js "$dest/maker/"
 cp linux/README.txt "$dest/README.txt"
@@ -21,11 +21,7 @@ if [ "$#" -gt 0 ]; then
 fi
 if [ -n "${2:-}" ]; then
     mkdir "$dest/pets"
-    for who in Ittisak Sardaar; do
-        for style in Cute Real; do
-            cp "$2/$who ($style).png" "$dest/pets/"
-        done
-    done
+    cp "$2/Ittisak (Cute).png" "$2/Sardaar (Real).png" "$dest/pets/"
     chmod 644 "$dest/pets/"*.png
 fi
 (cd "$stage" && zip -X -q -r Miso-Linux.zip Miso)

@@ -1,9 +1,10 @@
-// Generate the wheel once. Both hosts hit-test the same six sectors in wheel.h.
+// Generate the wheel once. Both hosts hit-test the same sectors in wheel.h.
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 function render() {
   const canvas=document.createElement('canvas');
-  canvas.width=4200;canvas.height=3000;
+  const sectors=7;
+  canvas.width=600*(sectors+1);canvas.height=3000;
   const c=canvas.getContext('2d');
   c.lineJoin=c.lineCap='round';
   const ink='#223641',paper='#fffdf4',pink='#ff8681',yellow='#ffbf53',mint='#70d6bd';
@@ -87,8 +88,13 @@ function render() {
     rect(-14,-13,28,26,5,'#89c5ea',ink,2);
     line('M-8 2V7H-3M8 -2V-7H3M-8 7L8 -7',ink,2.3);
   }
+  function power(){
+    circle(0,1,15,'#fff6ed',ink,1.9);
+    line('M-6 -6A9 9 0 1 0 6 -6','#bb3d4a',2.8);
+    line('M0 -10V0','#bb3d4a',2.8);
+  }
   function wedge(a,fill){
-    const lo=a-PI/6,hi=a+PI/6;
+    const lo=a-PI/sectors,hi=a+PI/sectors;
     const at=(r,angle)=>[r*cos(angle),r*sin(angle)];
     const w=new Path2D();
     w.arc(0,0,140,lo+.05,hi-.05);
@@ -101,21 +107,21 @@ function render() {
     w.quadraticCurveTo(...at(140,lo+.01),...at(140,lo+.05));w.closePath();
     paint(w,fill);
   }
-  const colors=['#ffe4a7','#e2dcfb','#c3efe2','#e3eced','#ffcfb7','#cbe7fa'];
-  for(let row=0;row<5;row++)for(let col=0;col<=6;col++){
+  const colors=['#ffe4a7','#e2dcfb','#c3efe2','#e3eced','#ffd3d6','#ffcfb7','#cbe7fa'];
+  for(let row=0;row<5;row++)for(let col=0;col<=sectors;col++){
     const working=row===2||row===3,sleep=row===1,rest=row===3||row===4;
-    const labels=[working?'Stop work':'Work',sleep?'Wake up':'Sleep','Shots','More','Pets',rest?'Break':'Size'];
-    const icons=[()=>laptop(working),()=>moon(sleep),camera,dots,pets,rest?coffee:resize];
+    const labels=[working?'Stop work':'Work',sleep?'Wake up':'Sleep','Shots','More','Quit','Pets',rest?'Break':'Size'];
+    const icons=[()=>laptop(working),()=>moon(sleep),camera,dots,power,pets,rest?coffee:resize];
     local(col*600+300,row*600+300,0,()=>{
       c.scale(2,2);
       for(let i=6;i>0;i--)circle(0,1,142+i,'#1223310c');
       circle(0,0,143,paper,ink,1.7);
-      for(let i=0;i<6;i++){
-        const a=i*PI/3-PI/2,h=col===i+1;
-        wedge(a,h?'#225858':colors[i]);
+      for(let i=0;i<sectors;i++){
+        const a=i*2*PI/sectors-PI/2,h=col===i+1;
+        wedge(a,h?(i===4?'#ac3544':'#225858'):colors[i]);
         local(Math.round(99*cos(a)),Math.round(99*sin(a)),0,()=>{
           local(0,-9,0,()=>{if(h)c.scale(1.1,1.1); icons[i]();});
-          text(labels[i],0,17,14.5,h?paper:ink);
+          text(labels[i],0,i===0?14:17,labels[i]==='Stop work'?12.5:14.5,h?paper:ink);
         });
       }
       circle(0,0,43.5,paper,'#d8d9d2',1);

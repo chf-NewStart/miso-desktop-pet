@@ -2,6 +2,7 @@
 #define MISO_COMPANIONS_H
 
 #include "pet.h"
+#include "gesture.h"
 
 enum { PET_LIMIT = 6 };
 typedef struct {
@@ -58,6 +59,7 @@ static inline void pet_pair_tick(Pet *a, Pet *b, double dt, double scale, bool m
     bool nearby = a->wx == b->wx && a->wy == b->wy &&
                   fabs(a->x-b->x) <= PET_WIDTH*1.25*scale &&
                   fabs(a->y-b->y) <= PET_HEIGHT*1.1*scale;
+    if (a->touch.remaining > 0 || b->touch.remaining > 0) return;
     if (!a->started || !b->started || !pet_can_break(a,b) ||
         (!desk && (moved || a->moving || b->moving || !nearby ||
                    a->rest >= 12 || b->rest >= 12))) {
@@ -174,13 +176,30 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
                                       double scale, bool edge, bool paused,
                                       bool single_picture, bool hover) {
     Pet *p = group->pets[slot];
-    if (slot == 0 && !paused) {
-        bool moved = p->group_pointer.sampled &&
-            hypot(px - p->group_pointer.x, py - p->group_pointer.y) >= 4*scale;
-        pet_group_input(group, clock, px, py, scale);
-        pet_group_scenes(group, dt, scale, moved);
+    p->touch.remaining = fmax(0, p->touch.remaining - pet_clamp(dt, 0, .08));
+    if (slot == 0) {
+        // Consume a drag's final sample too, so dropping a companion
+        // never launches a new chase.
+        bool held = false, dropped = false;
+        for (int i = 0; i < group->count; ++i) {
+            PetTouch *touch = &group->pets[i]->touch;
+            held |= touch->state != PET_NONE;
+            dropped |= touch->dropped;
+            touch->dropped = false;
+        }
+        if (held || dropped) {
+            p->group_pointer = (PetPointer){.sampled=true, .x=px, .y=py, .count=group->count,
+                                            .held=held, .aiming=true};
+        } else if (!paused) {
+            p->group_pointer.held = false;
+            bool moved = p->group_pointer.sampled &&
+                hypot(px - p->group_pointer.x, py - p->group_pointer.y) >= 4*scale;
+            pet_group_input(group, clock, px, py, scale);
+            pet_group_scenes(group, dt, scale, moved);
+        } else p->group_pointer.held = false;
     }
     if (slot != 0) p->group_pointer = group->pets[0]->group_pointer;
+    if (p->group_pointer.held && p->started) paused = true;
 
     if (p->scene && group->partners[slot]) {
         return (PetFrame){.x=round(p->x - PET_WIDTH*scale/2), .y=round(p->y - PET_HEIGHT*scale/2),
@@ -193,7 +212,7 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
     // crossing under an already stationary pointer should keep going.
     bool aimed = !p->moving || clock - input.last_move < .15;
     bool hold = p->started && !paused && !pet_parked(p) && !group->skip_aim[slot] &&
-                (input.aiming || (hover && (group->count == 1 || aimed)));
+                (input.aiming || p->touch.remaining > 0 || (hover && (group->count == 1 || aimed)));
     if (pet_parked(p)) pet_assign_berth(group, p);
     if (group->count == 1 || pet_parked(p)) {
         PetFrame f = pet_tick(p, dt, hold ? p->x : px, hold ? p->y - 10*scale : py,

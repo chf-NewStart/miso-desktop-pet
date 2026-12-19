@@ -15,18 +15,14 @@ xcrun clang -fobjc-arc -O2 -Wall -Wextra -mmacosx-version-min=11.0 \
     -framework UniformTypeIdentifiers -framework Vision -framework WebKit \
     mac/Miso.m -o "$contents/MacOS/Miso"
 cp -X mac/Info.plist "$contents/"
-cp -X miso.png bear.png bed.png work.png wheel.png "$contents/Resources/"
+cp -X miso.png bear.png bed.png work.png wheel.png affection.png "$contents/Resources/"
 cp -X maker/index.html maker/style.css maker/maker.js maker/character.js maker/sample.js bed.png "$contents/Resources/maker/"
 if [ -f mac/Miso.icns ]; then
     cp -X mac/Miso.icns "$contents/Resources/"
 fi
 if [ -n "${1:-}" ]; then
     mkdir "$contents/Resources/pets"
-    for who in Ittisak Sardaar; do
-        for style in Cute Real; do
-            cp -X "$1/$who ($style).png" "$contents/Resources/pets/"
-        done
-    done
+    cp -X "$1/Ittisak (Cute).png" "$1/Sardaar (Real).png" "$contents/Resources/pets/"
     chmod 644 "$contents/Resources/pets/"*.png
 fi
 if [ -n "${MISO_SIGN_IDENTITY:-}" ]; then

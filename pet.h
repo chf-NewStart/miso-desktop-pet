@@ -9,6 +9,7 @@ enum { PET_IDLE, PET_WALK, PET_RUN, PET_SWAT, PET_NAP, PET_ROWS };
 enum { PET_LOOK = PET_ROWS, PET_TRACKING_ROWS };
 enum { PET_WORK = PET_TRACKING_ROWS, PET_WORK_ROWS };
 enum { PET_SNACK = PET_WORK_ROWS, PET_SHOULDERS, PET_SOCIAL_ROWS };
+enum { PET_DESK_HELLO = PET_SOCIAL_ROWS, PET_GREETING_ROWS };
 enum { PET_WORK_SECONDS = 10, PET_BREAK_SECONDS = 4,
        PET_WORK_CYCLE = PET_WORK_SECONDS + PET_BREAK_SECONDS };
 
@@ -24,8 +25,15 @@ typedef struct {
     double x, y, since, last_move;
     double dx, dy;               // last meaningful pointer movement
     int count;
-    bool sampled, active, aiming;
+    bool sampled, active, aiming, held;
 } PetPointer;
+
+typedef struct {
+    int state, taps, effect_row;
+    double since, x, y, offset_x, offset_y;
+    double last_tap, remaining;
+    bool placed, dropped;
+} PetTouch;
 
 typedef struct {
     double x, y;                 // centre in desktop points, positive Y down
@@ -40,10 +48,12 @@ typedef struct {
     double together, scene_time;
     bool shoulders_next, manual_scene;
     PetPointer group_pointer;
+    PetTouch touch;
 } Pet;
 
 // Keep the chosen corner when switching directly between the bed and desk.
 static inline void pet_corner_mode(Pet *p, int mode) {
+    p->touch = (PetTouch){0};
     p->scene = 0;
     p->together = 0;
     if (!p->sleeping && !p->working) {
@@ -181,6 +191,7 @@ static inline PetFrame pet_move(Pet *p, double dt, double px, double py,
                 tx = cell % 2 ? xmax - (cell / 2)*2*hw : xmin + (cell / 2)*2*hw;
                 ty = fmax(ymin, ymax - ((p->berth - 1) / columns)*2*hh);
             }
+            if (p->touch.placed) { tx = p->x; ty = p->y; }
             p->left = p->corner_left;
         }
         double dx = tx - p->x, dy = ty - p->y, d = hypot(dx, dy);

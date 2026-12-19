@@ -31,10 +31,12 @@ static void checkHitTesting(SpriteView *view, NSString *name) {
 @interface OfflineMiso : Miso
 @property NSUInteger wheelCount;
 @property(weak) SpriteView *wheelTarget;
+@property(weak) SpriteView *menuTarget;
 @end
 @implementation OfflineMiso
 - (void)refresh {}
 - (void)openWheelFor:(SpriteView *)sprite { self.wheelCount++; self.wheelTarget = sprite; }
+- (void)showControlsFor:(SpriteView *)sprite { self.menuTarget = sprite; }
 - (void)showSprite:(SpriteView *)sprite {}
 @end
 
@@ -42,14 +44,14 @@ static void checkHitTesting(SpriteView *view, NSString *name) {
 static NSString *mockUpdate(NSDictionary *release) {
     BOOL checked;
     NSData *data = [NSJSONSerialization dataWithJSONObject:release options:0 error:nil];
-    NSString *tag = misoMacUpdate(data, @"1.2.0", &checked);
+    NSString *tag = misoMacUpdate(data, @"1.3.0", &checked);
     assert(checked);
     return tag;
 }
 
 static void checkUpdates(void) {
     NSDictionary *info = [NSDictionary dictionaryWithContentsOfURL:[NSURL fileURLWithPath:@"mac/Info.plist"] error:nil];
-    assert([info[@"CFBundleShortVersionString"] isEqual:@"1.2.0"] && [info[@"CFBundleVersion"] isEqual:@"12"]);
+    assert([info[@"CFBundleShortVersionString"] isEqual:@"1.3.0"] && [info[@"CFBundleVersion"] isEqual:@"13"]);
     NSMutableDictionary *asset = [@{@"name": @"Miso-Mac.zip", @"state": @"uploaded"} mutableCopy];
     NSMutableDictionary *release = [@{@"tag_name": @"v1.10.0", @"draft": @NO, @"prerelease": @NO,
         @"html_url": @"https://example.invalid/", @"assets": @[NSNull.null, asset]} mutableCopy];
@@ -69,7 +71,7 @@ static void checkUpdates(void) {
     asset[@"state"] = @"starter";
     assert(!mockUpdate(release));
     asset[@"state"] = @"uploaded";
-    for (NSString *version in @[@"v1.2.0", @"v1.1.99", @"v0.99.99", @"v2.1.0-rc", @"v2.0", @"2.0.0",
+    for (NSString *version in @[@"v1.3.0", @"v1.2.0", @"v1.1.99", @"v0.99.99", @"v2.1.0-rc", @"v2.0", @"2.0.0",
                                 @"v2.00.0", @"v2.0.0/next", @"v2.0.0?x", @"v2.0.0\n"]) {
         release[@"tag_name"] = version;
         assert(!mockUpdate(release));
@@ -118,9 +120,17 @@ static void checkBundlePresets(NSURL *folder) {
 - (BOOL)isVisible { return _simulateVisible || [super isVisible]; }
 @end
 
+static NSEvent *petMouse(NSPanel *panel, NSEventType type, NSPoint screen, double time, NSInteger clicks) {
+    return [NSEvent mouseEventWithType:type location:[panel convertPointFromScreen:screen]
+        modifierFlags:0 timestamp:time windowNumber:panel.windowNumber context:nil eventNumber:1
+        clickCount:clicks pressure:type == NSEventTypeLeftMouseUp ? 0 : 1];
+}
+
 static void checkPetClicks(NSArray *cat, NSArray *bear, CGFloat scale) {
     NSRect work = NSMakeRect(0, 25, 1440, 860);
     NSPoint middle = NSMakePoint(720, 460);
+    NSArray *effects = readSprites([NSURL fileURLWithPath:@"affection.png"], PET_EFFECT_ROWS);
+    assert(effects.count == PET_EFFECT_ROWS * PET_EFFECT_COLS);
     for (int target = 0; target < 2; ++target) @autoreleasepool {
         OfflineMiso *app = [OfflineMiso new];
         SpriteView *pets[2];
@@ -129,6 +139,7 @@ static void checkPetClicks(NSArray *cat, NSArray *bear, CGFloat scale) {
             NSRect rect = NSMakeRect(0, 0, PET_WIDTH, PET_HEIGHT);
             pets[i] = [[SpriteView alloc] initWithFrame:rect];
             pets[i].frames = i ? bear : cat;
+            pets[i].effects = effects;
             pets[i].actions = app;
             panels[i] = [[ClickPanel alloc] initWithContentRect:rect styleMask:NSWindowStyleMaskBorderless
                 backing:NSBackingStoreBuffered defer:NO];
@@ -161,13 +172,68 @@ static void checkPetClicks(NSArray *cat, NSArray *bear, CGFloat scale) {
         }
         assert(!panel.ignoresMouseEvents && panels[1-target].ignoresMouseEvents);
         assert([pets[target] hoveredAt:aim]);
-        [pets[target] mouseDown:[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
-            location:[panel convertPointFromScreen:aim] modifierFlags:0 timestamp:0
-            windowNumber:panel.windowNumber context:nil eventNumber:1 clickCount:1 pressure:1]];
-        assert(app.wheelCount == 1 && app.wheelTarget == pets[target]);
+        SpriteView *pet = pets[target];
+        NSPoint empty = [panel convertPointToScreen:NSMakePoint(2 * scale, 122 * scale)];
+        [pet mouseDown:petMouse(panel, NSEventTypeLeftMouseDown, empty, 1, 1)];
+        [pet mouseUp:petMouse(panel, NSEventTypeLeftMouseUp, empty, 1.1, 1)];
+        assert(!app.wheelCount && pet_effect(&pet->motion) == -1);
+
+        // Pat immediately on release, even for AppKit's double/triple
+        // clicks. Only the touched pet reacts, and never opens the wheel.
+        for (int i = 0; i < 3; ++i) {
+            double t = 2 + .2 * i;
+            [pet mouseDown:petMouse(panel, NSEventTypeLeftMouseDown, aim, t, i + 1)];
+            assert(pet->motion.touch.state == PET_WAIT && !app.wheelCount);
+            NSPoint jitter = NSMakePoint(aim.x + 2, aim.y - 2);
+            [pet mouseUp:petMouse(panel, NSEventTypeLeftMouseUp, jitter, t + .1, i + 1)];
+            [app advanceGroupAt:aim work:work dt:1./60];
+            assert(!app.wheelCount && pet->motion.touch.state == PET_NONE);
+            assert([pet valueForKey:@"effect"] == effects[i * PET_EFFECT_COLS]);
+            assert(pet_effect(&pets[1-target]->motion) == -1 && NSEqualRects(panel.frame, original));
+        }
+        for (int i = 0; i < 35; ++i) [app advanceGroupAt:aim work:work dt:1./24];
+        assert(![pet valueForKey:@"effect"]);
+
+        // The timer must detect a stationary hold before mouse-up. Its
+        // eventual release must neither pet the character nor reopen it.
+        [app pause:nil];
+        [pet mouseDown:petMouse(panel, NSEventTypeLeftMouseDown, aim, 5, 1)];
+        [pet checkHoldAt:aim time:5.39 down:YES];
+        assert(!app.wheelCount);
+        [pet checkHoldAt:aim time:5.41 down:YES];
+        assert(app.wheelCount == 1 && app.wheelTarget == pet);
+        [pet mouseUp:petMouse(panel, NSEventTypeLeftMouseUp, aim, 5.6, 1)];
+        assert(app.wheelCount == 1 && pet_effect(&pet->motion) == -1);
+        [app pause:nil];
+
+        // If another app consumes the release, clear the pending press.
+        [pet mouseDown:petMouse(panel, NSEventTypeLeftMouseDown, aim, 6, 1)];
+        [pet checkHoldAt:aim time:6.6 down:NO];
+        assert(pet->motion.touch.state == PET_NONE && app.wheelCount == 1);
+        [pet rightMouseDown:petMouse(panel, NSEventTypeRightMouseDown, aim, 7, 1)];
+        assert(app.menuTarget == pet && app.wheelCount == 1);
+
+        // Preserve where the pet was picked up through movement of the
+        // window itself, including a drag longer than the hold threshold.
+        int direction = target ? 1 : -1;
+        NSRect neighbor = panels[1-target].frame;
+        [pet mouseDown:petMouse(panel, NSEventTypeLeftMouseDown, aim, 8, 1)];
+        for (int i = 1; i <= 7; ++i) {
+            NSPoint to = NSMakePoint(aim.x + i * 10 * direction, aim.y + i * 3);
+            [pet mouseDragged:petMouse(panel, NSEventTypeLeftMouseDragged, to, 8 + i * .1, 1)];
+            [app advanceGroupAt:to work:work dt:1./60];
+            assert(pet->motion.touch.state == PET_DRAG && !panel.ignoresMouseEvents);
+            assert(NSEqualRects(panel.frame, NSOffsetRect(original, i * 10 * direction, i * 3)));
+            assert(NSEqualRects(panels[1-target].frame, neighbor));
+        }
+        aim = NSMakePoint(aim.x + 70 * direction, aim.y + 21);
+        [pet mouseUp:petMouse(panel, NSEventTypeLeftMouseUp, aim, 8.8, 1)];
+        for (int i = 0; i < 30; ++i) [app advanceGroupAt:aim work:work dt:1./24];
+        assert(NSEqualRects(panel.frame, NSOffsetRect(original, 70 * direction, 21)));
+        assert(NSEqualRects(panels[1-target].frame, neighbor));
+        assert(pet->motion.touch.state == PET_NONE && app.wheelCount == 1 && pet_effect(&pet->motion) == -1);
 
         // Moving well beyond the pet should restart the chase.
-        int direction = target ? 1 : -1;
         for (int i = 1; i <= 60; ++i) {
             NSPoint away = NSMakePoint(aim.x + 7 * direction * i, aim.y);
             [app advanceGroupAt:away work:work dt:1./60];
@@ -194,13 +260,17 @@ static void checkWheel(void) {
     NSURL *url = [NSURL fileURLWithPath:@"wheel.png"];
     for (int row = 0; row < WHEEL_ROWS; row++) @autoreleasepool {
         NSArray<NSImage *> *tiles = wheelTiles(url, row);
-        assert(tiles.count == 7 && NSEqualSizes(tiles[0].size, NSMakeSize(600, 600)));
+        assert(tiles.count == WHEEL_COLS && NSEqualSizes(tiles[0].size, NSMakeSize(600, 600)));
         OfflineWheel *wheel = [[OfflineWheel alloc] initAt:NSMakePoint(400,400) tiles:tiles];
         assert(!wheel.isVisible && (wheel.styleMask & NSWindowStyleMaskNonactivatingPanel));
         NSImageView *face = (NSImageView *)wheel.contentView;
-        NSPoint points[] = {{150,250}, {235,200}, {235,100}, {150,50}, {65,100}, {65,200}, {150,150}};
-        for (int i = 0; i <= 6; i++) {
-            int action = i == 6 ? -1 : i;
+        NSPoint points[] = {{150,250}, {228,212}, {247,128}, {193,60}, {107,60}, {53,128}, {72,212}, {150,150}};
+        for (int i = 0; i < WHEEL_COLS; i++) {
+            int action = i == WHEEL_SECTORS ? -1 : i;
+            [wheel sendEvent:[NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:points[i]
+                modifierFlags:0 timestamp:0 windowNumber:wheel.windowNumber context:nil
+                eventNumber:i clickCount:1 pressure:0]];
+            assert(wheel.action == (i ? i - 1 : 0));
             [wheel mouseMoved:[NSEvent mouseEventWithType:NSEventTypeMouseMoved location:points[i]
                 modifierFlags:0 timestamp:0 windowNumber:wheel.windowNumber context:nil
                 eventNumber:i clickCount:0 pressure:0]];
@@ -236,7 +306,7 @@ static void checkWork(SpriteView *view, NSURL *folder) {
     assert(![app validateMenuItem:pause]);
     [app toggleSleep:sleep];
     assert([work.title isEqual:@"Working Mode"] && [sleep.title isEqual:@"Wake Up"]);
-    [view primaryClick];
+    [view showWheel];
     assert(app.wheelCount == 1 && [sleep.title isEqual:@"Wake Up"]);
     [app performWheelAction:WHEEL_SLEEP forSprite:view];
     assert([sleep.title isEqual:@"Sleep Mode"] && [app validateMenuItem:pause]);
@@ -245,10 +315,10 @@ static void checkWork(SpriteView *view, NSURL *folder) {
     assert([work.title isEqual:@"Stop Working"] && [sleep.title isEqual:@"Sleep Mode"]);
 
     NSURL *strip = [NSURL fileURLWithPath:@"work.png"];
-    view.workStrip = readSprites(strip, YES);
+    view.workStrip = readSprites(strip, 1);
     assert(view.workStrip.count == PET_COLS && !readFrames(strip));
     NSArray *original = view.frames;
-    for (int rows = PET_ROWS; rows <= PET_SOCIAL_ROWS; ++rows) @autoreleasepool {
+    for (int rows = PET_ROWS; rows <= PET_GREETING_ROWS; ++rows) @autoreleasepool {
         // Lightweight blank fixtures let us distinguish the overlay's hit
         // region from a work scene already drawn by a newer character.
         NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
@@ -264,12 +334,20 @@ static void checkWork(SpriteView *view, NSURL *folder) {
         if (rows == 8) { assert(error && !saved); continue; }
         assert(!error && [app loadSheet:saved]);
         assert(view.frames.count == (NSUInteger)rows * PET_COLS);
-        BOOL overlay = rows < PET_WORK_ROWS, social = rows == PET_SOCIAL_ROWS;
+        pet_work(&view->motion, true);
+        BOOL overlay = rows < PET_WORK_ROWS, social = rows >= PET_SOCIAL_ROWS;
         [app displayFrame:(PetFrame){.row=PET_WORK, .col=7, .desk=true}];
         assert(view.currentImage == view.frames[(overlay ? PET_IDLE : PET_WORK) * PET_COLS + 7]);
         assert(view.deskOverlay == (overlay ? view.workStrip[7] : nil));
         assert([view overPet:NSMakePoint(13,23)] == overlay);
         assert(rest.hidden == !social && [app validateMenuItem:rest] == social);
+        if (rows == PET_GREETING_ROWS) {
+            pet_press_begin(&view->motion, 1, 0, 0);
+            assert(pet_press_update(&view->motion, 1.1, 0, 0, true) == PET_TAP);
+            [app displayFrame:pet_reaction_frame(&view->motion, (PetFrame){.row=PET_WORK, .desk=true}, rows)];
+            assert(view.currentImage == view.frames[PET_DESK_HELLO * PET_COLS]);
+            assert(view.supportsBreaks && !view.onBreak && view->motion.working);
+        }
         if (social) [app performWheelAction:WHEEL_EXTRA forSprite:view];
         for (int row = PET_SNACK; row <= PET_SHOULDERS; ++row) {
             [app displayFrame:(PetFrame){.row=row, .col=13, .desk=true}];
@@ -278,9 +356,9 @@ static void checkWork(SpriteView *view, NSURL *folder) {
             assert(![app validateMenuItem:rest]);
         }
     }
-    assert(petAtlases(folder).count == 4);
+    assert(petAtlases(folder).count == 5);
     view.frames = original;
-    [view primaryClick];
+    [view showWheel];
     assert(app.wheelCount == 2 && [work.title isEqual:@"Stop Working"]);
     [app performWheelAction:WHEEL_WORK forSprite:view];
     [app displayFrame:(PetFrame){0}];
@@ -359,7 +437,7 @@ static void checkCompanions(NSURL *folder) {
     OfflineMiso *app = [OfflineMiso new];
     SpriteView *view = [[SpriteView alloc] initWithFrame:NSMakeRect(0, 0, PET_WIDTH, PET_HEIGHT)];
     view.actions = app;
-    view.workStrip = readSprites([NSURL fileURLWithPath:@"work.png"], YES);
+    view.workStrip = readSprites([NSURL fileURLWithPath:@"work.png"], 1);
     view.bed = [[NSImage alloc] initWithContentsOfFile:@"bed.png"];
     NSPanel *main = petPanel(view);
     [app setValue:main forKey:@"panel"];
@@ -403,7 +481,7 @@ static void checkCompanions(NSURL *folder) {
     assert(other.bed && other.bed == view.bed && other.workStrip == view.workStrip);
     [app advanceGroupAt:NSMakePoint(30, 50) work:work dt:.04];
     assert(NSEqualRects(buddy.panel.frame, paused));
-    [other primaryClick];
+    [other showWheel];
     assert(app.wheelCount == 1 && app.wheelTarget == other);
     [group.submenu performActionForItemAtIndex:[group.submenu indexOfItemWithTitle:@"All Pets"]];
     NSArray *companions = [app valueForKey:@"companions"];
@@ -439,6 +517,15 @@ static void checkCompanions(NSURL *folder) {
     for (int i = 0; i < 90; ++i) [app advanceGroupAt:mouse work:work dt:.04];
     assert(view.deskOverlay && other->motion.sleeping && other.imageRect.origin.y == 6.75);
     assert(!NSIntersectsRect(main.frame, buddy.panel.frame));
+    NSRect bedFrame = buddy.panel.frame;
+    NSPoint pillow = [buddy.panel convertPointToScreen:NSMakePoint(60, 35)];
+    [other mouseDown:petMouse(buddy.panel, NSEventTypeLeftMouseDown, pillow, 1, 1)];
+    [other mouseUp:petMouse(buddy.panel, NSEventTypeLeftMouseUp, pillow, 1.1, 1)];
+    for (int i = 0; i < 15; ++i) [app advanceGroupAt:mouse work:work dt:.04];
+    assert(other.imageRect.origin.x > 1 && other.imageRect.origin.y < 5);
+    assert(other->motion.sleeping && NSEqualRects(bedFrame, buddy.panel.frame));
+    for (int i = 0; i < 20; ++i) [app advanceGroupAt:mouse work:work dt:.04];
+    assert(other.imageRect.origin.y == 6.75 && other->motion.sleeping && view->motion.working);
     local = [app controlsFor:other];
     assert([local itemWithTitle:@"Wake Up"].representedObject == other && [menu itemWithTitle:@"Sleep Mode"]);
     [local performActionForItemAtIndex:[local indexOfItemWithTitle:@"Wake Up"]];
@@ -551,9 +638,8 @@ static void checkCompanions(NSURL *folder) {
 static void checkRelease(NSString *bundle) {
     NSURL *resources = [[NSURL fileURLWithPath:bundle] URLByAppendingPathComponent:@"Contents/Resources"];
     NSURL *folder = [resources URLByAppendingPathComponent:@"pets"];
-    assert(petAtlases(folder).count == 4);
-    NSData *previous = nil;
-    for (NSString *style in @[@"Cute", @"Real"]) @autoreleasepool {
+    assert(petAtlases(folder).count == 2);
+    @autoreleasepool {
         OfflineMiso *app = [OfflineMiso new];
         SpriteView *main = [[SpriteView alloc] initWithFrame:NSMakeRect(0, 0, PET_WIDTH, PET_HEIGHT)];
         NSPanel *panel = petPanel(main);
@@ -563,14 +649,14 @@ static void checkRelease(NSString *bundle) {
         NSMenu *menu = [NSMenu new];
         main.controls = menu;
         [app addModeItems:menu];
-        NSURL *a = [folder URLByAppendingPathComponent:[NSString stringWithFormat:@"Ittisak (%@).png", style]];
-        NSURL *b = [folder URLByAppendingPathComponent:[NSString stringWithFormat:@"Sardaar (%@).png", style]];
+        NSURL *a = [folder URLByAppendingPathComponent:@"Ittisak (Cute).png"];
+        NSURL *b = [folder URLByAppendingPathComponent:@"Sardaar (Real).png"];
         assert([app loadSheet:a] && [app addCompanion:b]);
         SpriteView *other = [app companionForURL:b].view;
         assert(main.partner == other && other.partner == main && main.supportsBreaks);
-        NSData *sample = main.frames[PET_SNACK * PET_COLS].TIFFRepresentation;
-        assert(sample && ![sample isEqual:previous]);
-        previous = sample;
+        assert(main.frames.count == PET_GREETING_ROWS * PET_COLS && other.frames.count == main.frames.count);
+        for (int i = PET_SNACK * PET_COLS; i < PET_DESK_HELLO * PET_COLS; i++)
+            assert([main.frames[i].TIFFRepresentation isEqual:other.frames[i].TIFFRepresentation]);
         NSRect area = NSMakeRect(0, 0, 1440, 900);
         NSPoint pointer = NSMakePoint(720, 450);
         for (int i = 0; i < 135; ++i) [app advanceGroupAt:pointer work:area dt:.04];
@@ -591,7 +677,7 @@ static void checkRelease(NSString *bundle) {
         [app advanceGroupAt:pointer work:area dt:.04];
         assert(main->motion.scene == PET_SHOULDERS && other.hiddenForBreak);
         [app applicationWillTerminate:[NSNotification notificationWithName:NSApplicationWillTerminateNotification object:NSApp]];
-        printf("Release pair %s passed.\n", style.UTF8String);
+        puts("Ittisak (Cute) and Sardaar (Real) passed.");
     }
 }
 

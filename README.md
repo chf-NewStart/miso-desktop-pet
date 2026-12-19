@@ -4,30 +4,33 @@
  · [**Download for Linux**](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux.zip)
  · [Release notes](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest)
 
-Bring up to six little companions onto your desktop. The downloads include
-Miso the Cat, Maple the Bear, Ittisak (Cute and Real) and Sardaar (Cute and
-Real). Both portrait styles are illustrated. Move your pointer to lead
+Meet Miso the Cat, Maple the Bear, Ittisak (Cute) and Sardaar (Real).
+Add your own cartoons to bring up to six companions onto your desktop.
+Move your pointer to lead
 the group or aim at a pet to hold it still for a click. Empty space around
 the artwork lets clicks through.
 
 ```text
-Left-click   → wheel → Pets → Main Pet → choose a character
+Quick click  → give a pat → click again for more hearts
+Drag         → move a pet, its desk or its bed
+Hold 0.4 s   → wheel → Pets → Main Pet → choose a character
                             → check names to add companions
                      → Work or Sleep → send this pet to a desk or bed
                      → Break → start the next shared scene
                      → Shots → recent screenshots
                      → More → full menu
+                     → Quit → exit Miso
 Right-click  → full menu → Quit Miso
 ```
 
 ## Start and stop
 
-Quit any previous copy first. Use the download links above for all six
+Quit any previous copy first. Use the download links above for all four
 characters. GitHub's automatic source archives include the cat and bear.
 
 - **Mac** — Unzip `Miso-Mac.zip`, move `Miso.app` into Applications and
   open it. Requires macOS 11 or later on Apple silicon or Intel. Version
-  1.2.0 is signed with Developer ID and lacks Apple notarization.
+  1.3.0 is signed with Developer ID and lacks Apple notarization.
   Gatekeeper may block the downloaded app.
 - **Linux** — Extract `Miso-Linux.zip` to a fresh writable folder. Open a
   terminal in the extracted `Miso` folder and run `sh run.sh`. Use a
@@ -43,7 +46,18 @@ same controls. If the icon is hidden, reopen the app. On Linux, run
 
 ## The wheel and companions
 
-**Left-click any pet** and move to a wedge, then click to use it. Press
+**Click to give a pat.** Pets greet you with hearts. Ittisak and Sardaar
+look up and smile at their desks. Sleeping pets snuggle into their pillows
+and stay asleep. Quick repeated clicks add more hearts, up to three.
+
+**Drag to move a pet.** Start moving before the wheel opens. A free pet
+resumes chasing when you move the pointer away. A desk or bed stays where
+you put it until you switch modes. Bottom-edge mode keeps free pets on
+the bottom edge.
+
+**Hold the left button for 0.4 seconds** over a pet, desk or bed. Release
+when the wheel appears, then click a wedge. Releasing alone never selects
+an action. **Quit** exits Miso and **Close** dismisses the wheel. Press
 Escape, click outside or choose **Close** in the middle to cancel. The
 wheel stays inside the display even when the pet is in a corner.
 
@@ -66,7 +80,7 @@ Once the pets catch up, they stay put until you move the pointer again.
 An automatic nap ends with pointer movement. If you chose **Sleep** on
 the wheel, choose **Wake up** to get that pet moving again.
 
-**Work** and **Sleep** apply to the pet you clicked. Click
+**Work** and **Sleep** apply to the pet you selected. Hold on
 its desk to stop work or its bed to wake it up. Menu bar and tray
 controls target the main pet. Size, pause, bottom edge and click-through
 settings affect the group.
@@ -83,8 +97,7 @@ settings affect the group.
 ### Share a break
 
 Try **Pets → Main Pet → Ittisak (Cute)**, then open **Pets** and check
-**Sardaar (Cute)**. The two Real portraits also work as a pair. Each
-style has its own two-person animation, so use the same style for both.
+**Sardaar (Real)**. Their shared animations work in either main pet order.
 
 ```text
 Rest side by side for 5 seconds ─┐
@@ -150,7 +163,7 @@ checks. No photos, cartoon files or screenshot names are sent.
 Quit the old copy before upgrading. On Mac, replace the app and keep
 your local cartoons in Application Support. On Linux, extract into a
 fresh folder and copy only your own cartoons from the old `pets/` folder.
-Keep the four new Ittisak and Sardaar sheets for the latest animations.
+Keep the two new Ittisak and Sardaar sheets for the latest animations.
 
 ## Development
 
@@ -169,13 +182,14 @@ From this directory, use the following commands.
 - `node art/bed.cjs` regenerates the mat and pillow with the same tools.
 - `node art/work.cjs` regenerates the shared desk and laptop strip.
 - `node art/wheel.cjs` regenerates the action wheel and hover states.
+- `node art/affection.cjs` regenerates the animated hearts and sparkles.
 - `./linux/package.sh` creates a source ZIP. Pass a directory containing
   `miso-x86_64` and `miso-aarch64` to bundle executables.
 
 For an illustrated build, pass the directory of approved sheets as the
 first argument to `./mac/build.sh` or the second argument to
 `./linux/package.sh`. Run `MISO_TEST_APP=build/Miso.app ./tests/run.sh`
-on Mac to exercise both pairs. Keep original reference photos private.
+on Mac to exercise the pair. Keep original reference photos private.
 
 For future releases, increment the version in `mac/Info.plist` and
 `linux/updates.py`, update the version fixtures in the tests and publish
@@ -187,6 +201,7 @@ facing right. The first five rows show idle, slow movement, fast movement,
 catching the pointer and sleep. The sixth adds 16 gaze directions clockwise
 from the right. The seventh shows a complete desk scene at eight frames
 per second. Rows eight and nine form a pair of shared break scenes at four
-frames per second. Supported heights are 1280, 1536, 1792 and 2304 pixels,
+frames per second. Row ten adds a greeting at the desk.
+Supported heights are 1280, 1536, 1792, 2304 and 2560 pixels,
 all 5120 pixels wide. Pets with five or six rows and ordinary pictures
 use the shared laptop desk.

@@ -11,23 +11,29 @@ checks for missing packages, shows the proposed install command and asks
 before making changes. Run it as your regular user.
 
 If upgrading, copy your own cartoon PNGs from the previous pets/ folder
-into the new pets/ folder. Keep the four new Ittisak and Sardaar files
+into the new pets/ folder. Keep the two new Ittisak and Sardaar files
 so the desk and break animations stay up to date.
 
 Move pointer → chase → catch → rest → nap
 Right-click  → controls → switch pets, change size or quit
-Left-click   → action wheel → click a wedge
+Quick click  → give a pat → repeat for more hearts
+Drag         → move a pet, desk or bed
+Hold 0.4 s   → action wheel → release → click a wedge
 
                   Work
      Size or Break      Sleep
-                    ×
-              Pets      Shots
-                  More
+              Pets  ×   Shots
+               Quit   More
 
-Left-click any pet, desk or bed to open the wheel. Everyone holds still
+Hold the left button over a pet, desk or bed. Everyone holds still
 while you choose. Pets opens the companion list, Shots shows recent
 screenshots and More opens all controls. To close the wheel, press Esc,
-click the ×, click outside or right-click.
+click the ×, click outside or right-click. Quit exits Miso. Releasing
+the hold by itself never selects a wedge.
+
+Quick pats make pets greet you, look up at work or cuddle their pillow.
+Start dragging before the wheel opens. Free pets resume chasing when
+you move away. A desk or bed stays where you drop it until you switch modes.
 
 Choosing pets
 
@@ -54,14 +60,14 @@ group. Pause Chasing is available when everyone is free.
 Work and Sleep
 
 Work and Sleep apply only to the pet you click. Each pet gets its
-own desk or bed at the bottom of the screen. Click one desk and choose
+own desk or bed at the bottom of the screen. Hold on a desk and choose
 Stop work to let that pet resume chasing. Others keep working. Choose
 Wake up for a sleeping pet, or switch directly between modes. Work and
 Sleep end a group pause. Tray controls and reopening Miso target the
 main pet.
 
-For a shared break, select Ittisak and Sardaar in the same style.
-Pair Cute with Cute or Real with Real. Try any of these options.
+For a shared break, select Ittisak (Cute) and Sardaar (Real).
+Try any of these options.
 
     Rest side by side for 5 seconds ─┐
     Work at desks for 10 seconds ───┼→ snack or shoulder rub → return
@@ -93,6 +99,7 @@ folder next to miso.png and reopen the controls. Character sheets are
     1536 px → eyes follow the pointer
     1792 px → custom work animation
     2304 px → both break scenes
+    2560 px → a greeting at the desk
 
 Choose Pictures… uses a PNG or JPG for one session. Transparent PNGs make
 cutouts. JPGs keep their backgrounds. For a walk cycle, select 2–16 frames

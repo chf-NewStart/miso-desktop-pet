@@ -22,6 +22,16 @@ echo "$cmd $*" >> "$TEST_ROOT/log"
 case "$cmd" in
     uname) if [ "${1:-}" = -m ]; then echo x86_64; else echo Linux; fi ;;
     id) echo 1000 ;;
+    dpkg) echo arm64 ;;
+    dpkg-query)
+        case "$3" in
+            librsvg2-common:arm64)
+                if [ "$RUNTIME" = foreign ] && ! [ -f "$TEST_ROOT/installed" ]; then exit 1; fi
+                echo installed ;;
+            librsvg2-common) printf 'installedinstalled' ;;
+            ca-certificates) echo installed ;;
+            *) exit 1 ;;
+        esac ;;
     python3) exit 0 ;;
     ldd)
         [ "${LC_ALL:-}" = C ] || echo 'ldd needs LC_ALL=C' >> "$TEST_ROOT/unexpected"
@@ -64,7 +74,7 @@ case "$cmd" in
 esac
 MOCK
 chmod +x "$tmp/mock"
-for tool in uname id ldd apt-cache sudo apt-get chmod python3; do
+for tool in uname id ldd apt-cache sudo apt-get chmod python3 dpkg dpkg-query; do
     ln -s "$tmp/mock" "$tools/$tool"
 done
 binary="$app/bin/miso-x86_64"
@@ -103,6 +113,11 @@ expect_no_changes
 run_case ok '' run.sh --check
 expect_no_changes
 run_case ok '' install.sh
+expect_no_changes
+expect_command 'librsvg2-common:arm64'
+runtime=foreign
+run_case error y install.sh --check
+expect_output 'librsvg2-common'
 expect_no_changes
 
 runtime=missing

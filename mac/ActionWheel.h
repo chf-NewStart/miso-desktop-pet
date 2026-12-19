@@ -34,7 +34,7 @@ static int wheelAction(NSPoint local) {
 }
 
 - (instancetype)initAt:(NSPoint)point tiles:(NSArray<NSImage *> *)tiles {
-    if (tiles.count != 7) return nil;
+    if (tiles.count != WHEEL_COLS) return nil;
     self = [super initWithContentRect:wheelRect(point, workAreaAt(point))
         styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
         backing:NSBackingStoreBuffered defer:NO];
@@ -100,6 +100,9 @@ static int wheelAction(NSPoint local) {
 
 - (void)sendEvent:(NSEvent *)event {
     switch (event.type) {
+        // Lifting the finger that opened the wheel must never choose a
+        // sector, especially when screen edges shift the wheel's center.
+        case NSEventTypeLeftMouseUp: return;
         case NSEventTypeLeftMouseDown: [self dismiss:wheelAction(event.locationInWindow)]; return;
         case NSEventTypeRightMouseDown: [self dismiss:WHEEL_MORE]; return;
         case NSEventTypeOtherMouseDown: [self dismiss:-1]; return;

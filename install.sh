@@ -90,7 +90,13 @@ find_missing() {
     # checkmarks and the trust store needed for HTTPS release checks.
     if [ "$manager" = apt-get ] && have dpkg-query; then
         for package in librsvg2-common ca-certificates; do
-            if [ "$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || :)" != installed ]; then
+            # Multiarch systems can have a separate SVG loader for each CPU.
+            # Ask for the native library only. Certificates are shared.
+            query=$package
+            if [ "$package" = librsvg2-common ] && have dpkg; then
+                query="$package:$(dpkg --print-architecture)"
+            fi
+            if ! dpkg-query -W -f='${db:Status-Status}\n' "$query" 2>/dev/null | grep -qx installed; then
                 missing="$missing $package"
             fi
         done

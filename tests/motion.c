@@ -4,6 +4,7 @@
 #include "../wheel.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static PetFrame tick(Pet *pet, double x, double y, bool paused) {
     PetFrame f = pet_tick(pet, 1.0/60, x, y, 0, 0, 1280, 800, 1, false, paused, false);
@@ -211,14 +212,16 @@ static void action_wheel(void) {
     assert(wheel_hit(150, 150) == -1 && wheel_hit(0, 0) == -1);
     assert(wheel_hit(150, 104.01) == -1 && wheel_hit(150, 7.99) == -1);
     assert(wheel_hit(150, 104) == WHEEL_WORK && wheel_hit(150, 8) == WHEEL_WORK);
-    assert(wheel_hit(150, 196) == WHEEL_MORE && wheel_hit(150, 292) == WHEEL_MORE);
+    assert(wheel_hit(150, 196) == -1 && wheel_hit(150, 292) == -1);
     const int actions[] = {WHEEL_WORK, WHEEL_SLEEP, WHEEL_SHOTS, WHEEL_MORE,
-                           WHEEL_PETS, WHEEL_EXTRA};
-    for (int degrees = 0; degrees < 360; degrees++) {
-        double angle = (degrees + .5) * 6.283185307179586 / 360;
-        int hit = wheel_hit(150 + 100*sin(angle), 150 - 100*cos(angle));
-        assert(hit == actions[((degrees + 30) / 60) % 6]);
-    }
+                           WHEEL_QUIT, WHEEL_PETS, WHEEL_EXTRA};
+    assert(WHEEL_COLS == 8);
+    for (int i = 0; i < WHEEL_SECTORS; i++)
+        for (int offset = -24; offset <= 24; ++offset) {
+            double angle = (i/7. + offset/360.) * 6.283185307179586;
+            int hit = wheel_hit(150 + 100*sin(angle), 150 - 100*cos(angle));
+            assert(hit == (i == WHEEL_QUIT && abs(offset) == 24 ? -1 : actions[i]));
+        }
     assert(wheel_tile(false, false, false) == 0 && wheel_tile(false, false, true) == 4);
     assert(wheel_tile(false, true, true) == 1);
     assert(wheel_tile(true, false, false) == 2 && wheel_tile(true, false, true) == 3);
@@ -500,7 +503,65 @@ static void separate_modes(void) {
     }
 }
 
+static void gestures(void) {
+    Pet pets[2] = {0};
+    PetGroup actors = roster(pets,2);
+    for (int j = 0; j < 2; ++j)
+        pet_group_tick(&actors,j,0,.01,500,400,0,0,1280,720,1,false,false,false,false);
+    Pet *p = pets+1;
+    assert(pet_effect(p) == -1);
+    for (int i = 0; i < 4; ++i) {
+        pet_press_begin(p, i*.5, 500, 400);
+        assert(pet_press_update(p,i*.5+.35,503,404,false) == PET_WAIT);
+        assert(pet_press_update(p,i*.5+.399,503,404,true) == PET_TAP);
+        assert(pet_effect(p) == (i>2?2:i)*PET_EFFECT_COLS && pet_effect(pets) == -1);
+        assert(pet_reaction_frame(p,(PetFrame){0},6).row == PET_SWAT);
+    }
+    for (int i = 0; i < 35; i++)
+        pet_group_tick(&actors,1,2,.04,500,400,0,0,1280,720,1,false,true,false,true);
+    assert(pet_effect(p)==-1);
+    pet_press_begin(p,3,500,400);
+    assert(pet_press_update(p,3.4,500,400,false)==PET_HOLD);
+    assert(pet_press_update(p,4,500,400,true)==PET_NONE && pet_effect(p)==-1);
+    pet_press_begin(p,4,500,400);
+    assert(pet_press_update(p,4.5,500,400,true)==PET_HOLD);
+    pet_press_begin(p,5,500,400);
+    pet_press_cancel(p);
+    assert(pet_press_update(p,5.1,500,400,true)==PET_NONE);
+
+    double originalX=pets->x, originalY=pets->y;
+    pet_press_begin(p,6,p->x-10,p->y-12);
+    assert(pet_press_update(p,6.15,600,230,false)==PET_DRAG);
+    assert(pet_press_update(p,7,600,230,false)==PET_DRAG);
+    pet_drag_to(p,600,230,0,0,1280,720,1);
+    for(int j=0;j<2;j++)
+        pet_group_tick(&actors,j,7,.04,600,230,0,0,1280,720,1,false,false,false,false);
+    assert(p->x==610 && p->y==242 && pets->x==originalX && pets->y==originalY);
+    assert(pet_press_update(p,7.1,910,600,true)==PET_DROP);
+    pet_drag_to(p,910,600,0,0,1280,720,1);
+    for(int i=0;i<100;i++) for(int j=0;j<2;j++)
+        pet_group_tick(&actors,j,7.1+i*.04,.04,910,600,0,0,1280,720,1,false,false,false,false);
+    assert(p->x==920 && p->y==612 && pets->x==originalX && pets->y==originalY);
+    assert(pet_effect(p)==-1);
+    for (int i=0;i<2;i++) {
+        pet_corner_mode(p,i?PET_WORK:PET_NAP);
+        pet_press_begin(p,12,p->x,p->y);
+        assert(pet_press_update(p,12.1,-2,-1,true)==PET_DROP);
+        pet_drag_to(p,-2,-1,-1280,-720,1280,720,1.5);
+        assert(p->x==-120 && p->y==-96);
+        pet_press_begin(p,13,p->x,p->y);
+        assert(pet_press_update(p,13.09,p->x,p->y,true)==PET_TAP);
+        assert(p->touch.taps==1 && pet_effect(p)==(i?3:6)*PET_EFFECT_COLS);
+        PetFrame f=pet_group_tick(&actors,1,13.1,.04,-110,-120,-1280,-720,1280,720,1.5,false,false,false,true);
+        assert(!p->moving && p->x==-120 && p->y==-96);
+        assert(pet_reaction_frame(p,f,PET_GREETING_ROWS).row==(i?PET_DESK_HELLO:PET_NAP));
+        assert(pet_reaction_frame(p,f,PET_TRACKING_ROWS).row==(i?PET_SWAT:PET_NAP));
+        assert(pet_reaction_frame(p,f,PET_SOCIAL_ROWS).row==(i?PET_WORK:PET_NAP));
+    }
+}
+
 int main(void) {
+    gestures();
     for (int target = 0; target < 2; ++target) {
         const double scale[] = {.75, 1, 1.5};
         for (int i = 0; i < 3; ++i) {

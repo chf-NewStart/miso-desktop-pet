@@ -21,7 +21,8 @@ static int spriteRows(CGImageSourceRef source) {
 
 static BOOL isPetSheet(CGImageSourceRef source) {
     int rows = spriteRows(source);
-    return rows == PET_ROWS || rows == PET_TRACKING_ROWS || rows == PET_WORK_ROWS || rows == PET_SOCIAL_ROWS;
+    return rows == PET_ROWS || rows == PET_TRACKING_ROWS || rows == PET_WORK_ROWS ||
+           rows == PET_SOCIAL_ROWS || rows == PET_GREETING_ROWS;
 }
 
 // Vision's origin is bottom left. The editor uses normalized top-left coordinates.
