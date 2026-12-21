@@ -501,6 +501,34 @@ nav :is(select,button):disabled{opacity:.84;-webkit-text-fill-color:#f9f6ff}
 @media(max-width:380px){#controls.dual .metric small{letter-spacing:.025em}}
 @media(orientation:landscape) and (max-height:560px){#controls.dual .metric #charge i{height:6px}}
 
+/* One recessed instrument panel spans both metric rows between the pads. */
+#controls.dual:before{
+  content:'';grid-column:2;grid-row:1/3;z-index:-1;width:min(100%,104px);
+  justify-self:center;align-self:center;height:clamp(92px,12dvh,127px);
+  border:2px solid #242038;border-radius:10px;
+  background:linear-gradient(135deg,#ffffff10,transparent 40%),linear-gradient(#10131d,#202635);
+  box-shadow:0 -2px 1px #362960,0 2px 1px #b6ace7,inset 0 4px 5px #070817,inset 1px 0 1px #030415;
+}
+#controls.dual .metric{width:100%;position:relative;z-index:1}
+#controls.dual .metric:first-child{margin-bottom:-4px}
+#controls.dual .metric:last-child{margin-top:10px}
+#controls.dual .metric small{color:#c3d1da;font:800 10px/1.2 ui-monospace,monospace;letter-spacing:.08em;text-shadow:none}
+#controls.dual .metric #combo,#controls.dual .metric #charge{background:none;border:0;box-shadow:none;padding:0}
+#controls.dual .metric #combo{margin-top:4px}
+#controls.dual .metric #charge{width:78%;margin:4px auto 0}
+#controls.dual .metric #charge i{height:9px}
+#controls.dual #combo svg{height:clamp(21px,3.25dvh,34px)}
+#controls.dual:after{display:none}
+@media(max-width:650px){#controls.dual .metric small{font-size:9px;letter-spacing:0}#controls.dual:before{height:min(104px,24vw)}}
+@media(max-width:365px){#controls.dual{grid-template-columns:1fr 58px 1fr}#controls.dual .metric small{font-size:8px}#controls.dual #combo svg{height:19px}}
+@media(orientation:landscape) and (max-height:560px){
+ #controls.dual:before{height:clamp(43px,14dvh,70px);border-radius:7px}
+ #controls.dual .metric:first-child{margin-bottom:-7px}#controls.dual .metric:last-child{margin-top:10px}
+ #controls.dual .metric #combo{margin-top:0}#controls.dual .metric #charge{margin-top:2px}
+ #controls.dual .metric small{font-size:7px}#controls.dual #combo svg{height:14px}
+ #controls.dual #power{display:none}#controls.dual .metric #charge i{height:5px}
+}
+
 </style>
 </head>
 <body>
