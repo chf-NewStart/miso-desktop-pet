@@ -6,11 +6,25 @@
 
 enum { PET_LIMIT = 6 };
 typedef struct {
+    bool set, hold;
+    double x, y;
+    bool anchor; // keep this pet's place in a group call
+    bool finish; // complete a trick at its previous destination
+} PetTarget;
+
+typedef struct {
     int count;
     Pet *pets[PET_LIMIT];
     bool skip_aim[PET_LIMIT];  // hidden or click-through windows
     Pet *partners[PET_LIMIT];  // matching two-person artwork, if present
+    double corner_spacing;     // positive for Corner Peek, zero for Follow Pointer
+    PetTarget target[PET_LIMIT];  // explicit call to a point, or a local bounce
+    bool pause_follow[PET_LIMIT]; // hold just this follower while the group clock continues
 } PetGroup;
+
+static inline double pet_peek_delay(int slot) {
+    return 6.0 + .26 * slot;
+}
 
 static inline bool pet_parked(const Pet *p) {
     return p->working || p->sleeping;
@@ -82,8 +96,15 @@ static inline void pet_group_scenes(const PetGroup *group, double dt, double sca
             continue;
         }
         for (int j = i+1; j < group->count; ++j) {
-            if (group->pets[j] == partner)
+            if (group->pets[j] != partner) continue;
+            // While tucked in, only a deliberate break or two working pets
+            // should start a shared scene. Always let a scene finish.
+            if (group->corner_spacing && !p->scene && !partner->scene &&
+                !(p->working && partner->working)) {
+                p->together = partner->together = 0;
+            } else {
                 pet_pair_tick(p, partner, pet_clamp(dt, 0, .08), scale, moved);
+            }
         }
     }
 }
@@ -168,6 +189,57 @@ static inline void pet_assign_berth(const PetGroup *group, Pet *p) {
     }
 }
 
+// Corner Peek keeps the display chosen on launch or by a deliberate drag.
+// Only the art slides below the edge. The actual window stays on the screen.
+static inline PetFrame pet_corner_tick(const PetGroup *group, int slot, double dt,
+                                      double wx, double wy, double width, double height,
+                                      double scale, bool paused, bool single_picture) {
+    Pet *p = group->pets[slot];
+    if (p->started) {
+        wx = p->wx; wy = p->wy; width = p->width; height = p->height;
+    }
+    int index = 0, count = 0, right = 0, left = 0;
+    for (int j = 0; j < group->count; ++j) {
+        Pet *other = group->pets[j];
+        if (other->started && (other->wx != wx || other->wy != wy)) continue;
+        if (pet_parked(other)) {
+            if (other->berth % 2) left = (int)fmax(left, (other->berth+1)/2);
+            else right = (int)fmax(right, other->berth/2);
+        } else {
+            if (j < slot) ++index;
+            ++count;
+        }
+    }
+    double w = PET_WIDTH*scale, h = PET_HEIGHT*scale;
+    double space = fmax(0, width - (1 + left + right)*w);
+    double step = count > 1 ? fmin(group->corner_spacing*scale, space/(count-1)) : 0;
+    double x = wx + width - w/2 - right*w - index*step;
+    double y = wy + height - h/2;
+    if (!p->started) {
+        p->started = true;
+        p->x = x; p->y = y;
+    }
+    // Let the pet stay where it was dropped for one visit before walking home.
+    if (p->touch.placed && p->rest >= pet_peek_delay(slot)) p->touch.placed = false;
+    if (p->touch.placed) { x = p->x; y = p->y; }
+    PetFrame f = pet_move(p, dt, x, y, wx, wy, width, height, scale, false, paused,
+                          single_picture, true, .76);
+    if (!p->moving) {
+        // Land exactly on the sill even if braking ended a fraction short.
+        if (!paused && !p->touch.placed) {
+            p->x = fmax(wx+w/2, x); p->y = fmax(wy+h/2, y);
+            f.x = round(p->x-w/2); f.y = round(p->y-h/2);
+        }
+        // Keep the idle blink looping instead of switching to the nap pose.
+        if (p->rest >= 11) p->rest -= 3.2;
+        p->swat = false;
+        p->left = f.left = true;
+        f.row = PET_IDLE;
+        f.col = (int)(pet_phase(p->rest/3.2 + slot*.37)*PET_COLS);
+    }
+    return f;
+}
+
 // Tick in roster order. The main pet samples the raw cursor before applying
 // hover or a personal mode. Copy the sample so promotion retains the clock.
 static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
@@ -183,6 +255,9 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
         bool held = false, dropped = false;
         for (int i = 0; i < group->count; ++i) {
             PetTouch *touch = &group->pets[i]->touch;
+            if (group->corner_spacing && pet_parked(group->pets[i]))
+                pet_assign_berth(group, group->pets[i]);
+            if (group->corner_spacing && touch->dropped) touch->placed = true;
             held |= touch->state != PET_NONE;
             dropped |= touch->dropped;
             touch->dropped = false;
@@ -194,8 +269,8 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
             p->group_pointer.held = false;
             bool moved = p->group_pointer.sampled &&
                 hypot(px - p->group_pointer.x, py - p->group_pointer.y) >= 4*scale;
-            pet_group_input(group, clock, px, py, scale);
-            pet_group_scenes(group, dt, scale, moved);
+            if (!group->corner_spacing) pet_group_input(group, clock, px, py, scale);
+            pet_group_scenes(group, dt, scale, moved && !group->corner_spacing);
         } else p->group_pointer.held = false;
     }
     if (slot != 0) p->group_pointer = group->pets[0]->group_pointer;
@@ -207,11 +282,29 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
                           .col=p->scene > 0 ? (int)(p->scene_time*PET_COLS/PET_BREAK_SECONDS) : 0};
     }
 
+    if (group->corner_spacing && !pet_parked(p))
+        return pet_corner_tick(group, slot, dt, wx, wy, width, height, scale, paused, single_picture);
+
+    if (group->pause_follow[slot] && p->started && !pet_parked(p)) paused = true;
     PetPointer input = p->group_pointer;
+    // A deliberate call supersedes the click-aiming heuristic and stagger.
+    // Keep the shared pointer sample intact for pets that follow normally.
+    PetTarget target = group->target[slot];
+    if (target.finish && p->started && !pet_parked(p))
+        return pet_move(p, dt, p->target_x, p->target_y, p->wx, p->wy, p->width, p->height,
+                        scale, p->edge, paused, single_picture, true, 1);
+    if (target.set && !pet_parked(p)) {
+        if (target.hold)
+            return pet_move(p, dt, p->x, p->y, wx, wy, width, height,
+                            scale, edge, paused, single_picture, true, 1);
+        input.x = px = target.x;
+        input.y = py = target.y;
+        input.sampled = input.active = true;
+    }
     // A pointer steered onto a pet should hold it for a click. A moving pet
     // crossing under an already stationary pointer should keep going.
     bool aimed = !p->moving || clock - input.last_move < .15;
-    bool hold = p->started && !paused && !pet_parked(p) && !group->skip_aim[slot] &&
+    bool hold = !target.set && p->started && !paused && !pet_parked(p) && !group->skip_aim[slot] &&
                 (input.aiming || p->touch.remaining > 0 || (hover && (group->count == 1 || aimed)));
     if (pet_parked(p)) pet_assign_berth(group, p);
     if (group->count == 1 || pet_parked(p)) {
@@ -234,10 +327,12 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
     // Number only the pets that can move. Reserve occupied edges on the
     // correct monitor, even while a neighbour is walking to its desk.
     int count = 0, index = 0, left = 0, right = 0;
+    const Pet *anchors[PET_LIMIT] = {0};
     for (int j = 0; j < group->count; ++j) {
         const Pet *other = group->pets[j];
         if (!pet_parked(other)) {
             if (j == slot) index = count;
+            if (group->target[j].anchor) anchors[count] = other;
             count++;
         } else if (other->wx == wx && other->wy == wy) {
             if (other->berth % 2) left = (int)fmax(left, (other->berth + 1)/2);
@@ -258,7 +353,7 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
     // Each companion starts a beat later, then follows continuously.
     static const double delay[PET_LIMIT] = {0, .13, .08, .20, .16, .24};
     static const double pace[PET_LIMIT] = {1, .89, .95, .84, .92, .87};
-    if (clock - input.since < delay[index] && p->started && !paused) {
+    if (!target.set && clock - input.since < delay[index] && p->started && !paused) {
         return pet_move(p, dt, p->x, p->y, wx, wy, width, height,
                         scale, edge, false, single_picture, true, 1);
     }
@@ -272,6 +367,34 @@ static inline PetFrame pet_group_tick(const PetGroup *group, int slot,
     double gap = count > cols ? fmin(2*hh, bottom-top) : 0;
     double y = (input.sampled ? input.y : py) + (n%2 ? 64 : 26)*scale;
     y = pet_clamp(y - gap/2, top, bottom-gap) + row*gap;
+    // A call between two rows may make a pet in each row bounce.
+    int anchor_index = -1;
+    for (int j = 0; j < count; ++j) {
+        if (!anchors[j]) continue;
+        anchor_index = j;
+        if (j / cols == row) break;
+    }
+    if (anchor_index >= 0) {
+        const Pet *anchor = anchors[anchor_index];
+        // A bouncing pet stays where it was. Align its row to that spot
+        // instead of centring the row (and another pet) on the caller.
+        int anchor_row = anchor_index / cols;
+        if (row == anchor_row) {
+            int col = index % cols, fixed = anchor_index % cols;
+            origin = pet_clamp(anchor->x - fixed*step, lo, hi-span);
+            // A manually placed pet near a wall may need a different
+            // column. Leave the closest one empty, preserving roster order.
+            int reserved_col = step > 0 ? (int)round(pet_clamp((anchor->x - origin)/step, 0, n-1)) : fixed;
+            if (col > fixed) --col;
+            if (col >= reserved_col) ++col;
+            x = origin + col*step;
+            y = anchor->y;
+        } else {
+            double direction = row > anchor_row ? 1 : -1;
+            y = anchor->y + direction*gap;
+            if (y < top || y > bottom) y = anchor->y - direction*gap;
+        }
+    }
     if (!p->started) {
         pet_tick(p, 0, x, y, wx, wy, width, height, scale, edge, true, single_picture);
         p->x = x;

@@ -37,12 +37,15 @@ typedef struct {
 
 typedef struct {
     double x, y;                 // centre in desktop points, positive Y down
+    double target_x, target_y;   // destination after formation, pointer gap and display bounds
     double wx, wy, width, height;
     double speed, stride, rest, travel;
+    double follow_speed;         // optional points/s at 1×, zero keeps the host's usual pace
     double pointer_x, pointer_y, look_time;
     int look_col;
     bool pointer_seen;
     bool started, left, moving, swat, edge, sleeping, working, corner_left;
+    bool stays_awake;            // disable both Sleep Mode and idle naps
     int berth;                   // 1-based position, assigned when parking
     int scene;                    // positive animation row, -1 while in partner's window
     double together, scene_time;
@@ -51,8 +54,26 @@ typedef struct {
     PetTouch touch;
 } Pet;
 
+// One spring for a short call, then a cadence of smaller bounds. Keep
+// the time and contact frames identical across all three native hosts.
+static inline int pet_bounds(const Pet *p, PetFrame start, double scale) {
+    if (!p->started || !p->moving || scale <= 0) return 1;
+    double dx = p->target_x - (start.x + PET_WIDTH * scale/2);
+    double dy = p->target_y - (start.y + PET_HEIGHT * scale/2);
+    return (int)fmax(1, round(hypot(dx, dy) / (210 * scale)));
+}
+
+static inline double pet_touchdown(int bounds) {
+    return .52 + (bounds <= 1 ? .60 : .42 * bounds);
+}
+
+static inline bool pet_asleep(const Pet *p) {
+    return !p->stays_awake && (p->sleeping || (!p->working && p->rest >= 12));
+}
+
 // Keep the chosen corner when switching directly between the bed and desk.
 static inline void pet_corner_mode(Pet *p, int mode) {
+    if (mode == PET_NAP && p->stays_awake) return;
     p->touch = (PetTouch){0};
     p->scene = 0;
     p->together = 0;
@@ -194,13 +215,21 @@ static inline PetFrame pet_move(Pet *p, double dt, double px, double py,
             if (p->touch.placed) { tx = p->x; ty = p->y; }
             p->left = p->corner_left;
         }
+        p->target_x = tx;
+        p->target_y = ty;
         double dx = tx - p->x, dy = ty - p->y, d = hypot(dx, dy);
 
         if (d > (p->moving || corner || centre ? 1 : 13) * scale) {
             // Brake to a stop using the distance left. Animate by distance
             // travelled so paw speed is independent of the host's timer.
-            double goal = fmin(570 * scale * pace, sqrt(2 * 1700 * scale * d));
-            p->speed = fmin(goal, p->speed + 1850 * scale * pace * dt);
+            // Ease out of a boost even if the walking speed limit returned
+            // mid-trip. The remaining distance still governs final braking.
+            double limit = 570 * pace * scale;
+            if (p->follow_speed > 0 && !corner)
+                limit = fmax(p->follow_speed * scale, p->speed - 1700 * scale * dt);
+            double goal = fmin(limit, sqrt(2 * 1700 * scale * d));
+            double acceleration = p->follow_speed >= 570 && !corner ? 3800 : 1850 * pace;
+            p->speed = fmin(goal, p->speed + acceleration * scale * dt);
             double step = fmin(d, p->speed * dt);
             p->x += dx * step / d;
             p->y += dy * step / d;
@@ -241,7 +270,7 @@ static inline PetFrame pet_move(Pet *p, double dt, double px, double py,
     } else if (p->swat && p->rest < 0.8) {
         row = PET_SWAT;
         phase = p->rest / 0.8;
-    } else if (p->sleeping || p->rest >= 12) {
+    } else if (pet_asleep(p)) {
         row = PET_NAP;
         phase = (p->sleeping ? p->rest : p->rest - 12) / 3.2;
     }

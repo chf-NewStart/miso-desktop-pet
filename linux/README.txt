@@ -1,6 +1,20 @@
 Miso for Linux
 
 If an earlier copy is running, right-click its pet and choose Quit Miso.
+
+Debian or Ubuntu with an Xorg desktop
+
+    Intel or AMD 64-bit  → Miso-Linux-amd64.deb
+    ARM 64-bit           → Miso-Linux-arm64.deb
+    Open in Software     → Install → Applications → Miso
+
+Your package manager installs GTK 3 and other system dependencies.
+An internet connection may be needed to download missing packages.
+Use your normal software manager to remove or upgrade Miso. Imported
+cartoons stay in ~/.local/share/miso/pets/ under your own account.
+
+Other distributions and the portable ZIP
+
 Extract the whole ZIP to a fresh, writable folder. Open a terminal in the
 extracted Miso folder and run
 
@@ -10,9 +24,8 @@ Use an X11 session with a compositor. Wayland is unsupported. The launcher
 checks for missing packages, shows the proposed install command and asks
 before making changes. Run it as your regular user.
 
-If upgrading, copy your own cartoon PNGs from the previous pets/ folder
-into the new pets/ folder. Keep the two new Ittisak and Sardaar files
-so the desk and break animations stay up to date.
+If upgrading the ZIP, copy your own cartoon PNGs from the previous pets/ folder
+into the new pets/ folder. Keep the five bundled characters fresh by using the new sheets.
 
 Move pointer → chase → catch → rest → nap
 Right-click  → controls → switch pets, change size or quit
@@ -48,6 +61,17 @@ activities. Choosing a new character replaces the main one.
 The main pet stays checked in Pets, also available under Companions in
 the controls. Add up to five companions. All Pets appears when everyone
 fits. Just One Pet leaves only the main pet.
+
+Choose any of seven characters, up to six on screen together. With
+Fast Mode enabled, wiggle the pointer back and forth in three strokes,
+at least 55 pixels each in 0.45 seconds. Pause briefly or move away
+and allow two seconds between calls.
+
+    Near a character → bounce
+    Ittisak → skate       Sardaar → turn into a Persian cat and leap
+    Nasser → accelerate   Husam → swim   Houfu → box and dash
+
+Nasser stays awake. Miso and Maple keep their usual chase.
 
 Free pets chase your moving pointer at different speeds. Aim at one to
 hold the group still for a click. When the pointer stops,
@@ -91,7 +115,7 @@ Make a cartoon
 3. Right-click the pet, choose Import Cartoon… and select that PNG.
    Miso switches to your cartoon and saves a copy in pets/ for next time.
 
-The PNG holds only the drawn poses. To add a pack manually, put its pets
+The PNG holds only the drawn poses. In the ZIP version, put a new pets
 folder next to miso.png and reopen the controls. Character sheets are
 5120 pixels wide. Each supported height adds to the previous one.
 
@@ -119,14 +143,19 @@ Updates
 Miso checks GitHub for a newer Linux release daily by default. Choose
 View Release to see the download or Later to dismiss the notice. You
 decide when to install. Right-click a pet for Check for Updates… or to
-turn off Automatic Update Checks. Copies older than 1.2 need a manual
-update once. Get the latest ZIP at
+turn off Automatic Update Checks. Find installers and the ZIP at
 
-    https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux.zip
+    https://github.com/chf-NewStart/miso-desktop-pet/releases/latest
 
 Requirements and setup
 
-The bundled x86_64 and aarch64 binaries need GTK 3.22+ and glibc 2.35+.
+The ZIP binaries need GTK 3.22+ and compatible system libraries.
+Miso links dynamically to GTK, GLib, GdkPixbuf, Cairo and glibc. These
+libraries and their use are covered by the GNU Lesser General Public
+License. See linux/LGPL-2.1.txt in the ZIP or /usr/share/common-licenses/LGPL-2.1
+on Debian and Ubuntu. Your distribution maintains each library's copyright
+notices and any additional terms in its package documentation.
+
 Python 3 handles update checks. Keep the extracted files together. The
 installer supports apt-get, dnf, pacman and zypper. It offers a local
 build when the executable is missing or incompatible.

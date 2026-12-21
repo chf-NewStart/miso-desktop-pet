@@ -1,0 +1,19 @@
+Miso desktop pet
+https://github.com/chf-NewStart/miso-desktop-pet
+
+The following notice applies to the system libraries used by Miso.
+
+Miso dynamically links to GTK 3, GDK, GLib, GObject, GIO, GdkPixbuf,
+Cairo and glibc. These libraries and their use are covered by the GNU
+Lesser General Public License. The executable loads the system copies
+and accepts compatible replacements. No private copies are included.
+
+On Debian and Ubuntu see /usr/share/common-licenses/LGPL-2.1 for the
+license text. For full copyright notices, terms and alternate licenses,
+see the copyright file under /usr/share/doc for each installed package:
+
+    libgtk-3-0t64 or libgtk-3-0
+    libglib2.0-0t64 or libglib2.0-0
+    libgdk-pixbuf-2.0-0
+    libcairo2
+    libc6

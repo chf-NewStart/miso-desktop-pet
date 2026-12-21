@@ -7,12 +7,12 @@
     <key>CFBundleName</key><string>Miso</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>Miso.icns</string>
-    <key>CFBundleShortVersionString</key><string>1.3.0</string>
-    <key>CFBundleVersion</key><string>13</string>
+    <key>CFBundleShortVersionString</key><string>1.4.0</string>
+    <key>CFBundleVersion</key><string>14</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSUIElement</key><true/>
     <key>NSDesktopFolderUsageDescription</key>
-    <string>Show your five most recent local screenshots when you choose Shots.</string>
+    <string>Show your five most recent local screenshots when you open Stash.</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

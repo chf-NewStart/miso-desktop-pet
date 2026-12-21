@@ -3,9 +3,9 @@ const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
-function draw({ icon, samples, maple }) {
+function draw({ icon, samples, peek }) {
   const canvas = document.createElement('canvas');
-  const rows = 6, columns = samples ? 4 : 16;
+  const rows = peek ? 1 : 6, columns = samples ? 4 : 16;
   canvas.width = icon || columns * 320;
   canvas.height = icon || rows * 256;
   const c = canvas.getContext('2d');
@@ -179,128 +179,20 @@ function draw({ icon, samples, maple }) {
     tail([[37,91],[13,118],[65,117],[82+sin(t)*2,111-cos(t)*2]],1.16);
   }
 
-  // Maple has a lower, heavier stride and a little scarf that lags each bound.
-  const cocoa='#462621', caramel='#bb6936', tan='#ffdd9f', cinnamon='#8a4326';
-  function bearHead(x,y,r,blink,gaze=null) {
-    group(x,y,r,()=>{
-      for (const side of [-1,1]) {
-        const ex=side*24, ey=side<0 ? -19 : -21;
-        oval(ex,ey,12,12,shade(ey-13,ey+8,'#e6a258','#b56834'),cocoa,2);
-        oval(ex,ey+.5,7.4,7.2,cinnamon);
-        oval(ex+side,ey+2.3,5.8,4.9,'#e48669');
-      }
-      path('M-34 0 C-33 -22 -14 -29 -5 -28 L-7 -31 Q-2 -31 2 -28 C23 -28 33 -12 33 0 C39 20 18 28 1 28 C-20 29 -39 20 -34 0Z',
-        shade(-30,28,'#e3964a','#ca783c','#ad5a32'),cocoa,2);
-      path('M-19 -15 Q-15 -23 -5 -22 Q-15 -19 -19 -15','#ffb964');
-      if (gaze) c.translate(3.8*gaze.x,2.4*gaze.y);
-      for (const side of [-1,1]) {
-        const ex=5+side*14.5, ey=-1.8-side*.6;
-        oval(ex+side*4,ey+8,5,2.6,'#ee9170');
-        group(ex,ey,.06*side,()=>{
-          if (blink) line('M-5 0 Q0 4 5 0',cocoa,2);
-          else if (gaze) {
-            const shape=oval(0,0,5.3,6.2,shade(-5,6,'#ebbb77','#fff4cc'),cocoa,1.1);
-            clipped(shape,()=>{
-              const px=2.4*gaze.x, py=2.5*gaze.y;
-              oval(px,py,4.3,5,'#281b20');
-              oval(px-1.3,py-1.8,1.6,1.6,cream);
-              oval(px+1.6,py+1.9,.8,.8,'#efae73');
-            });
-          } else {
-            oval(0,0,4.6,5.5,'#281b20','#45231c',1);
-            oval(-1.3,-2.1,1.65,1.65,cream);
-            oval(1.8,2.3,.85,.85,'#efae73');
-          }
-          line('M-3 -9 Q0 -11 3 -9',cinnamon,1.9);
-        });
-      }
-      oval(6,11,14.9,11.7,shade(0,23,'#ffedbc',tan));
-      path('M.5 7 C-2 1 13 1 12 6 Q11 10 6 11 Q3 11 .5 7Z','#301f21',cocoa,1);
-      oval(4,5,1.9,.9,'#976359');
-      line('M6 10 L6 13 Q2 17 -.6 13.6 M6 13 Q10 17 13 13',cocoa,1.4);
-    });
-  }
-
-  function bearPaw(x,y,far,reach=0) {
-    group(x,y,-.4*reach,()=>{
-      path('M-10 -1 Q-10 -10 -1 -10 C9 -10 14 -3 11 4 Q10 7 2 7 L-4 7 Q-11 7 -10 -1Z',
-        far ? '#854127' : shade(-10,7,'#ba6735','#a6552e'),cocoa,1.6);
-      if (!far) {
-        line('M3 6 Q4 4 3 2 M8 6 Q9 4 8 2','#673823',1.3);
-        oval(-3,-4,3,1.4,'#cd7941');
-      }
-    });
-  }
-
-  function bear(row,col,t,gaze) {
-    const sleep=row===4, run=row===2, walk=row===1;
-    const reach=row===3 ? [0,0,.1,.25,.5,.8,1,1,.7,.5,.3,.14,.04,0,0,0][col] : 0;
-    const bound=run ? cos(t)**2 : 0;
-    const bob=run ? 4-12*bound : walk ? -2*sin(2*t) : 1.4*sin(t);
-    const y=73+bob, hip=54+(run?5*(1-cos(t)):0), arm=99;
-    shadow(79,65,6-2*bound);
-    if(sleep) {
-      oval(31,91,8,8,caramel,cocoa,1.7);
-      oval(66,90+bob,37,28,shade(60,118,'#e59a51',caramel),cocoa,1.9);
-      oval(55,100,22,19,caramel,cocoa,1.7);
-      bearPaw(45,113,false);
-      bearPaw(118,113,true);
-      oval(83,96,21,21,'#207569',cocoa,1.6);
-      bearPaw(85,114,false);
-      return bearHead(103,85+bob*.5,.16,true);
-    }
-
-    function limb(front,far) {
-      const x=(front?arm:hip)+(far?7:-4), shoulder=y+(front ? 4 : 3);
-      let dx=far?6:-3, lift=0;
-      if (walk) {
-        const a=t+(far ? PI : 0)+(front?0:.87*PI);
-        dx=16*cos(a); lift=13*max(0,-sin(a));
-      } else if(run) {
-        const a=t+(far ? .52 : -.1);
-        dx=(front?1:-1)*(6+20*cos(a));
-        lift=11*bound+5*max(0,front ? -sin(a) : sin(a));
-      } else if(front&&!far) { dx+=42*reach; lift=36*reach; }
-      const sole=114-lift;
-      const d='M'+x+' '+shoulder+' Q'+(x+dx*.3-(front?5:-2))+' '+((shoulder+sole)/2)+' '+(x+dx-1)+' '+(sole-3);
-      const coat=far?'#854127':shade(y,y+35,'#c9783c','#b46333');
-      line(d,cocoa,23);
-      line(d,coat,19.6);
-      if (!far) {
-        oval(x,shoulder+2,front?11:16,14,coat);
-        if(!front) line('M'+(x+14)+' '+(y+2)+' q3 9 -2 15','#99502a',1.7);
-      }
-      bearPaw(x+dx,sole,far,front?reach:0);
-      oval(x+dx-1,sole-8,7.9,4.6,far?'#854127':'#b46333');
-    }
-    oval(hip-23,y-9,9,9,'#c8783b',cocoa,2);
-    limb(false,true);
-    limb(true,true);
-    group(0,y,0,()=>{
-      path('M29 2 Q29 -26 55 -30 Q82 -34 100 -28 C124 -19 123 21 101 27 Q68 36 44 24 Q29 18 29 2Z',
-        shade(-30,30,'#e49a50','#c9783c','#ad5c33'),cocoa,1.9);
-      path('M40 -17 Q46 -25 59 -24 Q49 -23 40 -17','#f6b568');
-      path('M58 22 Q86 22 101 0 L105 22 Q81 35 58 22',tan);
-    });
-    limb(false,false);
-    limb(true,false);
-    group(79,y-5,run ? .17*sin(t-.4) : .05*sin(t),()=>{
-      path('M8 -3 Q-7 -25 -26 -20 L-20 -15 L-26 -10 Q-9 -14 8 6Z','#218278','#185449',1.4);
-      path('M4 -7 Q16 10 37 7 L33 17 Q11 20 -2 3Z','#39b99d','#155747',1.6);
-      oval(5,4,5.7,5.7,'#f8bb40',cocoa,1.3);
-      oval(4,2,2,1.5,cream);
-    });
-    if (gaze) return bearHead(112+3*gaze.x,y-23+3.2*gaze.y,.16*gaze.y+.04*gaze.x,false,gaze);
-    bearHead(112+(run?4:0),y-23-5*reach,(run? .09*sin(t):.026*cos(t))-.14*reach,row===0&&col===11);
-  }
-
   function frame(row,col) {
     // The final row encodes clockwise directions from right. Hold the idle
     // body at phase zero so moving the pointer only turns the head and eyes.
     const angle=col*TAU/16;
     const gaze=row===5 ? {x:cos(angle),y:sin(angle)} : null;
     const t=gaze ? 0 : angle;
-    if (maple) return bear(row,col,t,gaze);
+    if (peek) {
+      // Keep the ears and chin above the desktop edge. One ear flicks
+      // independently of the slower breathing motion and soft blink.
+      const ear = col===4 ? -.21 : col===5 ? .045 : .016*sin(t);
+      const open = col===11 ? 0 : col===10 ? .74 : 1;
+      c.scale(1,.96); // Fit the chin inside the 65-point peek.
+      return head(80,43+.52*sin(t),.017*cos(t),open,ear,1.1);
+    }
     if (row===4) return asleep(t);
     const run=row===2, walk=row===1, still=!run&&!walk;
     const swipe=row===3 ? [0,0,.02,.1,.28,.65,1,.9,.68,.49,.32,.25,.14,.05,0,0][col] : 0;
@@ -401,10 +293,11 @@ async function main() {
       const png = await page.evaluate(draw,options);
       fs.writeFileSync(name,Buffer.from(png,'base64'));
     }
+    await render('peek.png',{peek:true});
+    if (process.argv.includes('--peek-only')) return;
     await render('build/poses.png',{samples:true});
     await render('miso.png');
-    await render('build/bear-poses.png',{samples:true,maple:true});
-    await render('bear.png',{maple:true});
+    await require('./plush.cjs')(page);
     if(process.platform==='darwin') {
       fs.mkdirSync('build/Miso.iconset',{recursive:true});
       for(const n of [16,32,128,256,512]) for(const zoom of [1,2]) {

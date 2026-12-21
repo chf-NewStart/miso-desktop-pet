@@ -233,6 +233,50 @@ static PetGroup roster(Pet *pets, int total) {
     return result;
 }
 
+static void follow_call(double scale) {
+    Pet pet = {.started=true, .x=200, .y=400, .follow_speed=195};
+    for (int i=0; i<25; ++i) {
+        PetFrame f = pet_tick(&pet, .02, 1800, 400, 0,0,2000,800,scale,false,false,false);
+        assert(pet.speed <= 195*scale && f.row == PET_WALK);
+    }
+    assert(pet.speed == 195*scale);
+    pet.follow_speed = 570;
+    for (int i=0; i<10; ++i) {
+        double before = pet.x;
+        pet_tick(&pet, .02, 1800, 400, 0,0,2000,800,scale,false,false,false);
+        assert(pet.x > before && pet.speed <= 570*scale);
+    }
+    assert(pet.speed == 570*scale);
+
+    // On a long chase the boost may end before the destination. Slow
+    // smoothly over several frames without coasting past walking speed.
+    pet.follow_speed = 195;
+    for (int i=0; i<15; ++i) {
+        double before = pet.speed;
+        pet_tick(&pet, .02, 1800, 400, 0,0,2000,800,scale,false,false,false);
+        assert(pet.speed <= before && before - pet.speed <= 1700*.02*scale + 1e-8);
+        assert(pet.speed >= 195*scale);
+    }
+    assert(pet.speed == 195*scale);
+
+    // A nearby pet stays put. A more distant companion leaves immediately
+    // despite both pointer hover and its normal staggered start delay.
+    Pet pets[2] = {{.started=true, .x=925, .y=400}, {.started=true, .x=300, .y=400}};
+    PetGroup g = roster(pets, 2);
+    g.target[0] = (PetTarget){.set=true, .hold=true};
+    g.target[1] = (PetTarget){.set=true, .x=1000, .y=400};
+    pets[1].follow_speed = 570;
+    for (int i=0; i<250; ++i) {
+        double before = pets[1].x;
+        for (int slot=0; slot<2; ++slot)
+            pet_group_tick(&g, slot, i*.02, .02, i%2 ? 920 : 1080, 400, 0,0,2000,800,
+                           scale,false,false,false,true);
+        assert(pets[0].x == 925 && pets[0].y == 400 && !pets[0].moving);
+        assert(i ? pets[1].x >= before : pets[1].x > before);
+    }
+    assert(fabs(pets[1].x - (1000 + 79*scale)) <= 1*scale && !pets[1].moving);
+}
+
 static PetFrame group(Pet *pets, int slot, int total, double time, bool edge, bool paused) {
     Pet *p = pets + slot;
     Pet before = *p;
@@ -591,6 +635,9 @@ int main(void) {
     gaze(true, 1.5);
     gaze(false, .75);
     chase_and_rest();
+    follow_call(.75);
+    follow_call(1);
+    follow_call(1.5);
     reverse_and_resize();
     displays_and_sizes(0.75);
     displays_and_sizes(1);

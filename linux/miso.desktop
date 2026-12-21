@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Miso
+Comment=Invite animated pets to your X11 desktop
+Exec=/opt/miso/bin/miso
+Icon=miso
+Terminal=false
+Categories=Game;Amusement;
+StartupNotify=false

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sun" x2=".23" y2="1">
+      <stop stop-color="#ffe97e"/>
+      <stop offset=".42" stop-color="#ffda4b"/>
+      <stop offset="1" stop-color="#ffb824"/>
+    </linearGradient>
+    <path id="wave" d="M85 271h65l49-155 78 271 65-211 39 95h46"/>
+  </defs>
+  <rect width="512" height="512" fill="url(#sun)"/>
+  <path fill="#fff5c1" opacity=".24" d="M0 0h512v54L0 230z"/>
+  <path fill="#ff9824" opacity=".38" d="M0 461 512 323v189H0z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="50">
+    <use href="#wave" transform="translate(0 12)" stroke="#f39829"/>
+    <use href="#wave" stroke="#222d45"/>
+  </g>
+</svg>

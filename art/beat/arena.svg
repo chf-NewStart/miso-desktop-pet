@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="315" viewBox="0 0 960 315" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="arenaDay" gradientUnits="userSpaceOnUse" cx="424" cy="185" r="485" gradientTransform="translate(0 80) scale(1 .57)">
+      <stop stop-color="#fff9c3"/>
+      <stop offset=".31" stop-color="#ffe27d"/>
+      <stop offset=".61" stop-color="#ffae55"/>
+      <stop offset=".84" stop-color="#ff6e52"/>
+      <stop offset="1" stop-color="#ea3f56"/>
+    </radialGradient>
+    <radialGradient id="arenaIce" gradientUnits="userSpaceOnUse" cx="553" cy="185" r="485" gradientTransform="translate(0 80) scale(1 .57)">
+      <stop stop-color="#ebffed"/>
+      <stop offset=".32" stop-color="#a3f8fc"/>
+      <stop offset=".61" stop-color="#45d8f9"/>
+      <stop offset=".84" stop-color="#3691f3"/>
+      <stop offset="1" stop-color="#4250cb"/>
+    </radialGradient>
+    <linearGradient id="arenaApricot" x2="0" y2="1">
+      <stop stop-color="#ffdf89"/>
+      <stop offset="1" stop-color="#ff674d"/>
+    </linearGradient>
+    <linearGradient id="arenaAzure" x2="0" y2="1">
+      <stop stop-color="#8bfbff"/>
+      <stop offset="1" stop-color="#387bee"/>
+    </linearGradient>
+    <linearGradient id="arenaWash" x2="1" y2="0">
+      <stop stop-color="#fff"/>
+      <stop offset=".62" stop-color="#fff" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="arenaFade" maskUnits="userSpaceOnUse" x="0" y="0" width="550" height="315">
+      <path d="M0 0H530V315H0Z" fill="url(#arenaWash)"/>
+    </mask>
+    <clipPath id="arenaSplit">
+      <path d="M541 0H960V315H419Z"/>
+    </clipPath>
+    <pattern id="arenaBenday" patternUnits="userSpaceOnUse" width="23" height="20">
+      <g fill="#222047">
+        <ellipse cx="5.75" cy="5" rx="4.1" ry="3.55"/>
+        <ellipse cx="17.25" cy="15" rx="4.1" ry="3.55"/>
+      </g>
+    </pattern>
+    <pattern id="arenaSpeck" width="12" height="10" patternUnits="userSpaceOnUse">
+      <g fill="#2e2853">
+        <circle cx="3" cy="2.5" r="1.52"/><circle cx="9" cy="7.5" r="1.52"/>
+      </g>
+    </pattern>
+    <g id="arenaBurst">
+      <path d="M480 167 0 18V0H62ZM478 167 137 0H224ZM478 167 252 0H274ZM478 167 364 0H423ZM478 167 450 0H467ZM478 167 0 96V122ZM478 167 0 148V168ZM478 167 0 185V213ZM478 167 0 244V288ZM478 167 99 315H176ZM478 167 276 315H332Z" fill="#fffdeb" opacity=".27"/>
+      <path d="M0 70 398 157 0 101ZM166 0 414 143 98 0ZM303 0 441 142 343 0ZM0 181 421 170 0 164ZM0 251 422 181 0 226ZM243 315 449 186 188 315Z" fill="currentColor" opacity=".18"/>
+      <path d="M0 29 248 108 0 43ZM0 51 172 106 0 57ZM0 120 240 151 0 127ZM0 192 222 177 0 198ZM0 254 174 217 0 261ZM288 0 394 92 280 0ZM330 0 434 126 338 0ZM205 0 361 105 213 0ZM425 0 462 114 434 0Z" fill="#fffdf3" opacity=".66"/>
+      <g mask="url(#arenaFade)">
+        <path d="M0 0H216L111 20 175 43 0 12ZM0 91 167 120 83 126 279 151 0 136ZM0 199 175 187 95 206 228 196 0 246ZM296 0H384L428 99 384 60 406 100Z" fill="url(#arenaBenday)" opacity=".27"/>
+        <path d="M0 17 283 122 136 90 160 108 0 65ZM188 0H288L388 109ZM0 153 304 164 0 172ZM105 243 380 186 144 272Z" fill="url(#arenaSpeck)" opacity=".26"/>
+      </g>
+    </g>
+    <g id="arenaRoad">
+      <path d="M0 251 469 228 0 256ZM0 275 463 228 0 283ZM0 307 473 227 37 315H0ZM120 315 468 228 166 315ZM257 315 476 228 280 315ZM352 315 478 228 365 315Z" fill="#fffee8" opacity=".4"/>
+      <path d="M0 270 467 228 0 264ZM0 302 470 228 0 291ZM0 315 473 228 88 315ZM216 315 474 228 247 315ZM320 315 478 228 332 315Z" fill="currentColor" opacity=".25"/>
+      <path d="M0 308 178 290 116 302 305 279 96 315H0ZM289 315 374 291 320 315Z" fill="url(#arenaSpeck)" opacity=".28"/>
+      <path d="M0 245H491M0 255H341M0 273H288M0 300H405" fill="none" stroke="#ffffed" stroke-width="1" opacity=".32"/>
+    </g>
+  </defs>
+  <!-- The two palettes meet on an inclined cut behind the fighters. -->
+  <path d="M0 0H960V315H0Z" fill="url(#arenaDay)"/>
+  <use xlink:href="#arenaBurst" color="#ce263d"/>
+  <g clip-path="url(#arenaSplit)">
+    <path d="M0 0H960V315H0Z" fill="url(#arenaIce)"/>
+    <use xlink:href="#arenaBurst" transform="translate(960 0) scale(-1 1)" color="#1934b9"/>
+  </g>
+
+  <!-- Bright enamel ribbons and slivers of reflected light. -->
+  <path d="M0 6 169 80 147 53 354 136 115 71 139 99 0 57Z" fill="#f43249" opacity=".45"/>
+  <path d="M0 3 156 77 140 56 327 132 127 58 151 86 0 26Z" fill="#fff5ba" opacity=".82"/>
+  <path d="M0 81 69 103 57 90 215 141 47 102 60 114 0 103Z" fill="#ffda74" opacity=".84"/>
+  <path d="M28 0 116 40 69 0ZM236 0 339 84 260 0ZM0 172 152 172 0 179Z" fill="#fff8d7" opacity=".45"/>
+  <path d="M960 98 845 117 863 93 635 142 891 55 874 77 960 36Z" fill="#214bbd" opacity=".47"/>
+  <path d="M960 45 856 92 877 64 673 136 894 73 878 93 960 64Z" fill="#bcfaff" opacity=".89"/>
+  <path d="M960 3 803 62 816 41 711 94 844 47 826 61 960 27Z" fill="#eefeff" opacity=".65"/>
+  <path d="M960 117 846 136 960 125ZM960 141 698 157 960 156ZM721 0 627 82 740 0Z" fill="#f2ffff" opacity=".58"/>
+
+  <!-- Two scales of roofs, with shorter buildings toward the horizon. -->
+  <path d="M0 244V161H24V135H52V175H76V149H116V184H145V161H170V189H185V170H214V185H236V201H254V172H278V205H300V194H335V208H350V194H364V205H377V214H391V201H403V216H431V209H443V218H473V244Z" fill="#ce463a" opacity=".15"/>
+  <path d="M469 244V222H501V215H521V211H533V220H551V203H576V216H586V193H607V209H629V186H666V193H692V166H720V185H745V197H768V152H803V166H816V182H834V153H863V181H878V140H901V167H921V128H955V142H960V244Z" fill="#2055ae" opacity=".17"/>
+  <g opacity=".29" fill="#a92945">
+    <path d="M0 245V147H24V159H33V191H44V172H52V165H60V149H63V165H81V209H96V184H118V125L153 137V192H166V182H185V213H204V190H236V219H246V201H259V196H267V201H274V221H293V206H308V212H322V224H343V213H358V230H381V219H397V228H408V222H424V231H442V227H454V245Z"/>
+    <path d="M124 125V113H126V126ZM48 172V157H50V172ZM210 194V185H218V194Z"/>
+  </g>
+  <g opacity=".32" fill="#21439c">
+    <path d="M508 245V232H520V226H539V230H556V220H568V214H577V221H583V230H594V217H606V224H618V205H642V218H651V212H675V196H688V201H703V218H723V195H737V182H741V179H759V183H765V207H774V168H804V191H813V180H828V198H841V150H846V138H872V151H881V192H895V171H910V149H922V119H926V109H946V119H951V163H960V245Z"/>
+    <path d="M935 110V94H937V110ZM857 142V125H859V142ZM790 168V159H799V168Z"/>
+  </g>
+  <g fill="#fff9da" opacity=".43">
+    <path d="M13 159H18V197H13ZM58 175H62V183H58ZM67 175H71V183H67ZM58 188H62V193H58ZM125 133 130 135V182H125ZM136 142H148V145H136ZM136 151H148V154H136ZM136 160H148V163H136ZM224 197H230V216H224ZM253 206H258V210H253ZM262 206H267V210H262ZM301 212H305V221H301Z"/>
+    <path d="M626 211H632V222H626ZM747 188H750V204H747ZM753 188H756V204H753ZM781 173H797V176H781ZM781 181H797V184H781ZM781 189H797V192H781ZM852 149H856V187H852ZM863 149H867V187H863ZM928 127H945V130H928ZM928 136H945V139H928ZM928 145H945V148H928ZM928 154H945V157H928Z"/>
+  </g>
+
+  <!-- Ground plane, receding track marks and side flares. -->
+  <path d="M0 241H960V315H0Z" fill="url(#arenaApricot)"/>
+  <path d="M0 241H960V315H0Z" fill="url(#arenaAzure)" clip-path="url(#arenaSplit)"/>
+  <use xlink:href="#arenaRoad" color="#d72f46"/>
+  <g clip-path="url(#arenaSplit)">
+    <use xlink:href="#arenaRoad" transform="translate(960 0) scale(-1 1)" color="#1b41b4"/>
+  </g>
+  <path d="M0 231 345 241H0ZM960 225 540 241H960Z" fill="#fffdee" opacity=".72"/>
+  <path d="M0 239H960V243H0Z" fill="#fffde2" opacity=".86"/>
+  <path d="M0 224 156 195 132 208 346 181 87 230 106 216 0 250Z" fill="#ff4b40" opacity=".55"/>
+  <path d="M0 212 177 191 0 219ZM0 229 127 203 111 215 285 191 92 226 107 215 0 242Z" fill="#fff6c4" opacity=".89"/>
+  <path d="M960 232 788 198 809 214 624 181 845 238 828 221 960 260Z" fill="#205adb" opacity=".51"/>
+  <path d="M960 208 775 189 960 219ZM960 232 817 209 837 225 690 197 853 234 837 221 960 249Z" fill="#d6ffff" opacity=".87"/>
+
+  <!-- A screen-printed slash. Its central section stays simple for the overlay. -->
+  <path d="M465 0H569L517 121 530 116 480 219 448 315H387L445 203 432 207 487 86Z" fill="#253154" opacity=".13"/>
+  <path d="M530 0H556L501 132 515 127 460 236 432 315H407L465 181 450 186 508 63Z" fill="#202943"/>
+  <path d="M538 0H550L491 144 502 140 451 247 425 315H416L476 167 464 171Z" fill="#fffcee"/>
+  <path d="M505 0H522L470 93 477 64 451 82ZM414 226 441 204 393 315H377L417 236 392 250Z" fill="#ffed84"/>
+  <path d="M568 0H580L535 82 556 70 512 118 533 78 517 89ZM476 234 466 263 483 251 451 315H440Z" fill="#e0ffff"/>
+</svg>

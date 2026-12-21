@@ -14,12 +14,17 @@
 #include "../pet.h"
 #include "../companions.h"
 #include "../wheel.h"
+#include "../fast.h"
 #include "screenshots.h"
 
 enum { CELL_W = 2 * PET_WIDTH, CELL_H = 2 * PET_HEIGHT };
 typedef struct PetView {
     GtkWidget *window;
-    cairo_surface_t *atlas;
+    cairo_surface_t *atlas, *special, *chibi;
+    FastState trick;
+    bool called, close, boost;
+    double bounce;
+    int sheet;
     cairo_region_t *silhouette;
     char *filename;
     GPtrArray *pictures;
@@ -40,7 +45,17 @@ static GtkStatusIcon *tray;
 static cairo_surface_t *bed, *desk, *affection, *wheel_art;
 static int sector;
 static double scale = 1;
-static bool paused, edge, ignore_clicks;
+#ifndef MISO_INSTALLED
+#define MISO_INSTALLED 0
+#endif
+static bool paused, edge, ignore_clicks, fast_mode = true, smoke_test;
+static Wiggle wiggle;
+static GdkRectangle last_work;
+static const char *const characters[] = {
+    [FAST_SKATE] = "pets/Ittisak (Cute).png", [FAST_LEAP] = "pets/Sardaar (Real).png",
+    [FAST_RIDE] = "pets/Nasser (Rider).png", [FAST_SWIM] = "pets/Husam (Swimmer).png",
+    [FAST_BOX] = "pets/Houfu (Fighter).png"
+};
 static gint64 last_tick;
 static guint timer;
 static const char *executable;
@@ -94,6 +109,8 @@ static void paint_sprite(cairo_t *cr, const PetView *view) {
         gdk_cairo_set_source_pixbuf(cr, picture, 0, 0);
         cairo_paint(cr);
         cairo_restore(cr);
+    } else if (view->sheet != SHEET_BASE) {
+        paint_cell(cr, view->sheet == SHEET_CHIBI ? view->chibi : view->special, frame.row, frame.col);
     } else {
         paint_cell(cr, view->atlas, overlay && frame.row == PET_WORK ? PET_IDLE : frame.row, frame.col);
     }
@@ -197,6 +214,59 @@ static void update_press(double x, double y, bool released) {
     }
 }
 
+// Resolve every call before assigning group positions. A selection in
+// another application can finish a trick, but never steer or start one.
+static void prepare_call(PetGroup *active, int slot, bool fired, bool selecting) {
+    PetView *v = group[slot];
+    Pet *p = &v->pet;
+    bool free = v->trick.kind != FAST_NONE && !pet_parked(p) && !p->scene;
+    bool enabled = free && fast_mode && p->touch.state == PET_NONE && !p->touch.remaining;
+    if (v->trick.active && v->trick.kind == FAST_LEAP) fired = false;
+    if (!enabled || !wiggle.targeting) v->called = false;
+    if (!enabled) {
+        v->boost = false;
+        v->bounce = 0;
+        v->trick.active = false;
+    } else if (fired) {
+        v->called = true;
+        v->close = hypot(wiggle.x - p->x, edge ? 0 : wiggle.y - p->y) <= 98 * scale;
+        v->bounce = v->close ? .36 : 0;
+        v->boost = !v->close;
+        if (v->close) {
+            v->trick.active = p->swat = false;
+            p->rest = 0;
+        }
+    }
+    PetTarget *to = &active->target[slot];
+    if (v->called || v->bounce > 0)
+        *to = (PetTarget){.set=true, .hold=v->close, .anchor=v->close && v->called, .x=wiggle.x, .y=wiggle.y};
+    if (v->trick.kind == FAST_LEAP && v->trick.active && v->trick.elapsed + 1e-8 >= pet_touchdown(v->trick.bounds))
+        *to = (PetTarget){.set=true, .hold=true};
+    if (enabled && !fired && !to->hold && (v->boost || (v->trick.active && v->trick.kind == FAST_LEAP)))
+        to->finish = true;
+    if (selecting && free) {
+        if (v->bounce || v->boost || v->trick.active) to->finish = true;
+        else active->pause_follow[slot] = true;
+    }
+    p->follow_speed = free ? (v->boost ? 570 : 195) : 0;
+}
+
+static void movement_pose(PetView *v, PetFrame *f, double dt, bool fired, bool parked) {
+    bool rush = fired && v->called && !v->close && !(v->trick.active && v->trick.kind == FAST_LEAP);
+    dt = pet_clamp(dt, 0, .08);
+    if (!rush && !v->pet.moving) v->boost = false;
+    v->sheet = SHEET_BASE;
+    if (!fast_mode || v->pet.touch.state != PET_NONE || v->pet.touch.remaining) return;
+    if (v->bounce > 0) {
+        v->bounce = fmax(0, v->bounce - dt);
+        double u = v->bounce / .36;
+        f->y = round(fmax(v->pet.wy, f->y - 40 * scale * u * (1-u)));
+        f->row = PET_IDLE;
+    }
+    bool roll = rush && v->trick.kind == FAST_BOX && g_random_int_range(0, 5) == 0;
+    v->sheet = fast_pose(&v->trick, &v->pet, f, dt, scale, rush, roll, parked);
+}
+
 static void tick(void) {
     if (last_tick && controls_visible()) {
         last_tick = g_get_monotonic_time();
@@ -208,7 +278,8 @@ static void tick(void) {
     GdkSeat *seat = gdk_display_get_default_seat(display);
     GdkDevice *pointer = seat ? gdk_seat_get_pointer(seat) : NULL;
     if (!pointer) return;
-    gdk_device_get_position(pointer, NULL, &x, &y);
+    GdkModifierType state = 0;
+    gdk_window_get_device_position(gdk_get_default_root_window(), pointer, &x, &y, &state);
     // Holds also work with a completely stationary pointer.
     if (pressed) {
         update_press(x, y, false);
@@ -222,33 +293,47 @@ static void tick(void) {
     double dt = last_tick ? (now - last_tick) / 1e6 : 0;
     if (!paused) group_clock += pet_clamp(dt, 0, 0.08);
     PetGroup active = {.count = count};
+    unsigned parked = 0;
+    bool held = pressed != NULL, eligible = false;
     for (int i = 0; i < count; ++i) {
-        active.pets[i] = &group[i]->pet;
+        Pet *p = active.pets[i] = &group[i]->pet;
+        held |= p->touch.dropped || p->touch.state != PET_NONE;
+        eligible |= group[i]->trick.kind != FAST_NONE && !pet_parked(p) && !p->scene && !p->touch.remaining;
+        if (!p->moving) parked |= 1u << i;
         active.partners[i] = partner_pet(group[i]);
         active.skip_aim[i] = ignore_clicks || !gtk_widget_get_visible(group[i]->window);
     }
+    bool selecting = !held && (state & (GDK_BUTTON1_MASK | GDK_BUTTON2_MASK | GDK_BUTTON3_MASK));
+    if (!gdk_rectangle_equal(&work, &last_work)) wiggle = (Wiggle){0};
+    last_work = work;
+    bool fired = pointer_wiggle(&wiggle, x, y, dt,
+        fast_mode && eligible && !paused && !held && !selecting, parked);
+    for (int i = 0; i < count; ++i) prepare_call(&active, i, fired, selecting);
     for (int i = 0; i < count; ++i) {
         PetView *view = group[i];
         PetFrame prev = view->frame;
+        int old_sheet = view->sheet;
         bool hover = gtk_widget_get_visible(view->window) && view->silhouette &&
             cairo_region_contains_point(view->silhouette, x - prev.x, y - prev.y);
         bool single = view->pictures && view->pictures->len == 1;
         int rows = active_rows(view);
         PetFrame frame = pet_group_tick(&active, i, group_clock, dt,
             x, y, work.x, work.y, work.width, work.height, scale, edge, paused, single, hover);
-        frame = pet_look(&view->pet, frame, dt, x, y, scale, paused, rows >= PET_TRACKING_ROWS);
+        bool freeze = paused || active.pause_follow[i] || view->pet.group_pointer.held;
+        frame = pet_look(&view->pet, frame, dt, x, y, scale, freeze, rows >= PET_TRACKING_ROWS);
         if (frame.desk && frame.row >= PET_SNACK && rows < PET_SOCIAL_ROWS) {
             frame.row = PET_WORK;
             frame.col = pet_work_col(&view->pet);
         }
         frame = pet_reaction_frame(&view->pet, frame, rows);
+        movement_pose(view, &frame, freeze ? 0 : dt, fired, wiggle.parked & (1u << i));
         view->frame = frame;
         int effect = pet_effect(&view->pet);
         if (!last_tick || prev.x != frame.x || prev.y != frame.y)
             gtk_window_move(GTK_WINDOW(view->window), frame.x, frame.y);
         if (!last_tick || prev.left != frame.left || prev.lift != frame.lift || prev.bed != frame.bed ||
             prev.desk != frame.desk || prev.col != frame.col || prev.row != frame.row ||
-            view->effect != effect)
+            old_sheet != view->sheet || view->effect != effect)
             gtk_widget_queue_draw(view->window);
         view->effect = effect;
     }
@@ -300,12 +385,14 @@ static void toggle_pause(GtkMenuItem *item, gpointer data) {
 static void update_modes(void) {
     Pet *pet = &target->pet;
     gtk_widget_set_sensitive(pause_item, can_pause());
+    gtk_widget_set_sensitive(sleep_item, !pet->stays_awake);
     gtk_menu_item_set_label(GTK_MENU_ITEM(sleep_item), pet->sleeping ? "Wake Up" : "Sleep Mode");
     gtk_menu_item_set_label(GTK_MENU_ITEM(work_item), pet->working ? "Stop Working" : "Working Mode");
 }
 
 static void toggle_mode(GtkMenuItem *item, gpointer data) {
     Pet *pet = &target->pet;
+    if (GTK_WIDGET(item) == sleep_item && pet->stays_awake) return;
     if (GTK_WIDGET(item) == work_item) pet_work(pet, !pet->working);
     else pet_sleep(pet, !pet->sleeping);
     paused = false;
@@ -323,6 +410,11 @@ static void take_break(GtkMenuItem *item, gpointer data) {
     pet_request_break(&target->pet, partner_pet(target));
     paused = false;
     gtk_menu_item_set_label(GTK_MENU_ITEM(pause_item), "Pause Chasing");
+    refresh();
+}
+
+static void toggle_fast(GtkCheckMenuItem *item, gpointer data) {
+    fast_mode = gtk_check_menu_item_get_active(item);
     refresh();
 }
 
@@ -344,6 +436,8 @@ static void report_error(const char *message) {
 }
 
 static char *asset_path(const char *filename) {
+    if (g_str_has_prefix(filename, "custom/") || g_str_equal(filename, "custom"))
+        return g_build_filename(g_get_user_data_dir(), "miso", "pets", filename[6] ? filename+7 : NULL, NULL);
     g_autofree char *binary = g_file_read_link("/proc/self/exe", NULL);
     if (!binary) binary = g_find_program_in_path(executable);
     g_autofree char *dir = g_path_get_dirname(binary ? binary : executable);
@@ -367,6 +461,39 @@ static gboolean valid_sheet(const char *file) {
     return g_str_equal(type, "png");
 }
 
+static cairo_surface_t *load_strip(const char *name, int rows) {
+    g_autofree char *file = asset_path(name);
+    cairo_surface_t *sheet = cairo_image_surface_create_from_png(file);
+    if (cairo_image_surface_get_width(sheet) == CELL_W*PET_COLS &&
+        cairo_image_surface_get_height(sheet) == rows*CELL_H) return sheet;
+    cairo_surface_destroy(sheet);
+    return NULL;
+}
+
+static void set_character(PetView *v) {
+    g_clear_pointer(&v->special, cairo_surface_destroy);
+    g_clear_pointer(&v->chibi, cairo_surface_destroy);
+    v->sheet = SHEET_BASE;
+    v->trick = (FastState){0};
+    v->bounce = 0;
+    v->called = v->boost = false;
+    for (unsigned i = 1; i < G_N_ELEMENTS(characters); ++i)
+        if (!g_strcmp0(v->filename, characters[i])) v->trick.kind = i;
+    if (v->trick.kind == FAST_RIDE && pet_asleep(&v->pet)) pet_sleep(&v->pet, false);
+    v->pet.stays_awake = v->trick.kind == FAST_RIDE;
+    switch (v->trick.kind) {
+        case FAST_SKATE: v->special = load_strip("ittisak-skating.png", 3); break;
+        case FAST_LEAP:
+            v->special = load_strip("sardaar-persian.png", 3);
+            v->chibi = load_strip("sardaar-chibi.png", 3);
+            break;
+        case FAST_BOX: v->special = load_strip("houfu-roll.png", 1); break;
+        case FAST_RIDE: v->special = load_strip("nasser-start.png", 1); break;
+        default: return;
+    }
+    if (!v->special || (v->trick.kind == FAST_LEAP && !v->chibi)) v->trick.kind = FAST_NONE;
+}
+
 static int find_pet(const char *filename) {
     for (int i = 0; i < count; ++i)
         if (!g_strcmp0(group[i]->filename, filename)) return i;
@@ -381,6 +508,8 @@ static void remove_view(int index) {
     if (view->window) gtk_widget_destroy(view->window);
     g_clear_pointer(&view->silhouette, cairo_region_destroy);
     g_clear_pointer(&view->atlas, cairo_surface_destroy);
+    g_clear_pointer(&view->special, cairo_surface_destroy);
+    g_clear_pointer(&view->chibi, cairo_surface_destroy);
     g_clear_pointer(&view->pictures, g_ptr_array_unref);
     g_free(view->filename);
     g_free(view);
@@ -397,7 +526,9 @@ static void select_sheet(cairo_surface_t *sheet, const char *filename) {
     primary->atlas = sheet;
     g_free(primary->filename);
     primary->filename = g_strdup(filename);
+    set_character(primary);
     pair_view(primary);
+    gtk_widget_queue_draw(primary->window);
 }
 
 static cairo_surface_t *load_atlas(const char *filename) {
@@ -437,6 +568,7 @@ static void add_companion(const char *filename) {
     PetView *extra = g_new0(PetView, 1);
     extra->atlas = sheet;
     extra->filename = g_strdup(filename);
+    set_character(extra);
     pair_view(extra);
     make_window(extra, gtk_window_get_application(GTK_WINDOW(group[0]->window)));
     group[count++] = extra;
@@ -480,13 +612,8 @@ static GtkWidget *preset(const char *label, char *filename, int position) {
     return item;
 }
 
-static void refresh_presets(void) {
-    g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
-    int pos = g_list_index(items, bear) + 1;
-    for (GList *i = g_list_nth(items, pos); i && g_object_get_data(i->data, "sheet"); i = i->next)
-        gtk_widget_destroy(i->data);
-
-    g_autofree char *path = asset_path("pets");
+static void scan_presets(const char *folder, int *pos) {
+    g_autofree char *path = asset_path(folder);
     if (g_file_test(path, G_FILE_TEST_IS_SYMLINK)) return;
     g_autoptr(GDir) dir = g_dir_open(path, 0, NULL);
     if (!dir) return;
@@ -502,9 +629,19 @@ static void refresh_presets(void) {
     for (GSList *i = names; i; i = i->next) {
         g_autofree char *label = g_filename_display_name(i->data);
         *strrchr(label, '.') = '\0';
-        preset(label, g_build_filename("pets", i->data, NULL), pos++);
+        preset(label, g_build_filename(folder, i->data, NULL), (*pos)++);
     }
     g_slist_free_full(names, g_free);
+}
+
+static void refresh_presets(void) {
+    g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
+    int pos = g_list_index(items, bear) + 1;
+    for (GList *i = g_list_nth(items, pos); i && g_object_get_data(i->data, "sheet"); i = i->next)
+        gtk_widget_destroy(i->data);
+
+    scan_presets("pets", &pos);
+    if (MISO_INSTALLED) scan_presets("custom", &pos);
 }
 
 static void companion_item(GtkWidget *main_menu, const char *label, const char *filename) {
@@ -575,10 +712,11 @@ static char *cartoon_name(const char *path) {
 }
 
 static gboolean save_cartoon(const char *source, GMappedFile *bytes, char **file, GError **error) {
-    g_autofree char *path = asset_path("pets");
+    const char *folder = MISO_INSTALLED ? "custom" : "pets";
+    g_autofree char *path = asset_path(folder);
     g_autofree char *base = cartoon_name(source);
     g_autofree char *name = NULL;
-    if (g_mkdir(path, 0700) < 0 && errno != EEXIST) goto failed;
+    if (g_mkdir_with_parents(path, 0700) < 0 && errno != EEXIST) goto failed;
     // Keep the directory open and create exclusively. Existing files and
     // symlinks are never followed or replaced, even on repeated imports.
     int dir = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
@@ -600,7 +738,7 @@ static gboolean save_cartoon(const char *source, GMappedFile *bytes, char **file
     gboolean ok = g_output_stream_write_all(out, g_mapped_file_get_contents(bytes),
         g_mapped_file_get_length(bytes), NULL, NULL, error) && g_output_stream_close(out, NULL, error);
     g_object_unref(out);
-    if (ok) *file = g_build_filename("pets", name, NULL);
+    if (ok) *file = g_build_filename(folder, name, NULL);
     else unlinkat(dir, name, 0);
     close(dir);
     return ok;
@@ -879,6 +1017,10 @@ static gboolean pet_event(GtkWidget *widget, GdkEvent *event, gpointer data) {
         } else if (button->button == GDK_BUTTON_PRIMARY) {
             cancel_press();
             pressed = view;
+            if (view->trick.active) {
+                view->pet.x = view->frame.x + PET_WIDTH * scale / 2;
+                view->pet.y = view->frame.y + PET_HEIGHT * scale / 2;
+            }
             pet_press_begin(&view->pet, g_get_monotonic_time() / 1e6, button->x_root, button->y_root);
             refresh();
         }
@@ -912,6 +1054,9 @@ static void make_controls(GtkApplication *app) {
     g_signal_connect(work_item, "activate", G_CALLBACK(toggle_mode), NULL);
     break_item = append(gtk_menu_item_new_with_label("Take a Break Together"));
     g_signal_connect(break_item, "activate", G_CALLBACK(take_break), NULL);
+    GtkWidget *fast = append(gtk_check_menu_item_new_with_label("Fast Mode"));
+    gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(fast), fast_mode);
+    g_signal_connect(fast, "toggled", G_CALLBACK(toggle_fast), NULL);
     GtkWidget *bottom = append(gtk_check_menu_item_new_with_label("Stay Along Bottom Edge"));
     g_signal_connect(bottom, "toggled", G_CALLBACK(toggle_edge), NULL);
     GtkWidget *ignore = append(gtk_check_menu_item_new_with_label("Ignore Pet Clicks"));
@@ -946,7 +1091,7 @@ static void make_controls(GtkApplication *app) {
     GtkWidget *recent = append(gtk_menu_item_new_with_label("Recent Screenshots…"));
     g_signal_connect(recent, "activate", G_CALLBACK(show_history), NULL);
     append(gtk_separator_menu_item_new());
-    setup_updates();
+    if (!smoke_test) setup_updates();
     append(gtk_separator_menu_item_new());
     GtkWidget *quit = append(gtk_menu_item_new_with_label("Quit Miso"));
     g_signal_connect_swapped(quit, "activate", G_CALLBACK(g_application_quit), app);
@@ -999,6 +1144,48 @@ static void make_window(PetView *view, GtkApplication *app) {
     g_signal_connect(window, "event", G_CALLBACK(pet_event), view);
 }
 
+// Exercise the packaged binary on an isolated, composited X server.
+// No preferences, update checks, user files or synthetic mouse events.
+static gboolean verify_release(gpointer app) {
+    bool valid = wiggle_test() && gtk_widget_get_mapped(group[0]->window);
+    refresh_presets();
+    g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
+    int sheets = 0;
+    for (GList *i = items; i; i = i->next) {
+        const char *name = g_object_get_data(i->data, "sheet");
+        if (name) ++sheets;
+    }
+    valid &= sheets == 7;
+    for (unsigned i = 0; i < G_N_ELEMENTS(characters); ++i) {
+        const char *name = i ? characters[i] : "bear.png";
+        g_autofree char *file = asset_path(name);
+        if (!valid_sheet(file)) { valid = false; continue; }
+        choose_pet(NULL, (gpointer)name);
+        PetView *v = group[0];
+        valid &= !g_strcmp0(v->filename, name) && v->trick.kind == i;
+        valid &= v->pet.stays_awake == (i == FAST_RIDE);
+        if (!i) continue;
+        for (int roll = 0; roll <= (i == FAST_BOX); ++roll) {
+            FastState state = {.kind=i};
+            Pet copy = v->pet;
+            copy.moving = false;
+            for (int tick = 0; tick < 130; ++tick) {
+                PetFrame frame = {.row=PET_IDLE};
+                int art = fast_pose(&state, &copy, &frame, 1./60, 1, tick == 0, roll, true);
+                cairo_surface_t *surface = art == SHEET_SPECIAL ? v->special :
+                                           art == SHEET_CHIBI ? v->chibi : v->atlas;
+                valid &= surface && frame.row >= 0 && frame.row < cairo_image_surface_get_height(surface)/CELL_H &&
+                         frame.col >= 0 && frame.col < PET_COLS;
+            }
+            valid &= !state.active;
+        }
+    }
+    startup_error = !valid;
+    g_print("Miso X11, seven characters and Fast Mode %s\n", valid ? "passed" : "failed");
+    g_application_quit(G_APPLICATION(app));
+    return G_SOURCE_REMOVE;
+}
+
 static void activate(GtkApplication *app, gpointer data) {
     if (count) {
         open_menu(NULL, 0, GDK_CURRENT_TIME, NULL);
@@ -1008,7 +1195,9 @@ static void activate(GtkApplication *app, gpointer data) {
     GdkVisual *rgba = gdk_screen_get_rgba_visual(screen);
     if (!rgba || !gdk_screen_is_composited(screen) ||
         !gdk_display_supports_input_shapes(gdk_display_get_default())) {
-        g_printerr("Miso needs an X11 compositor with transparency and click-through support.\n");
+        const char *message = "Miso needs an X11 compositor with transparency and click-through support.";
+        if (MISO_INSTALLED && !smoke_test) report_error(message);
+        else g_printerr("%s\n", message);
         startup_error = 1;
         return;
     }
@@ -1051,16 +1240,28 @@ static void activate(GtkApplication *app, gpointer data) {
     gdk_window_add_filter(root, on_root_event, NULL);
 #endif
     refresh();
+    if (smoke_test) g_timeout_add(100, verify_release, app);
 }
 
 int main(int argc, char **argv) {
+    executable = argv[0];
+    if (argc == 2 && !strcmp(argv[1], "--smoke-test")) {
+        smoke_test = true;
+        argv[--argc] = NULL;
+    }
     g_set_application_name("Miso");
-    gdk_set_allowed_backends("x11");
-    if (g_strcmp0(g_getenv("XDG_SESSION_TYPE"), "wayland") == 0 || !gtk_init_check(&argc, &argv)) {
-        g_printerr("Miso needs an Xorg session. Global pointer tracking is unavailable on Wayland.\n");
+    bool wayland = g_strcmp0(g_getenv("XDG_SESSION_TYPE"), "wayland") == 0;
+    if (!wayland) gdk_set_allowed_backends("x11");
+    if (!gtk_init_check(&argc, &argv)) {
+        g_printerr("Miso needs a graphical Xorg session.\n");
         return 1;
     }
-    executable = argv[0];
+    if (wayland) {
+        const char *message = "Miso needs Xorg for global pointer tracking. Choose an X11 session at sign-in.";
+        if (MISO_INSTALLED && !smoke_test) report_error(message);
+        else g_printerr("%s\n", message);
+        return 1;
+    }
     g_autoptr(GtkApplication) app = gtk_application_new("io.github.houfu0702.Miso", 0);
     g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
     int status = g_application_run(G_APPLICATION(app), argc, argv);

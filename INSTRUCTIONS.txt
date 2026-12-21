@@ -1,136 +1,280 @@
-Miso for Linux
+Miso desktop pets · 1.4.0
+=========================
 
-If an earlier copy is running, right-click its pet and choose Quit Miso.
-Extract the whole ZIP to a fresh, writable folder. Open a terminal in the
-extracted Miso folder and run
+All five desktop downloads include Miso the Cat, Maple the Bear, Ittisak
+(Cute), Sardaar (Real), Nasser (Rider), Husam (Swimmer) and Houfu (Fighter).
+Use the release downloads for all seven and their latest animations.
+
+    https://github.com/chf-NewStart/miso-desktop-pet/releases/latest
+
+Choose your download
+--------------------
+
+Quit any earlier copy first. Right-click a pet and choose Quit Miso.
+
+    Mac · Intel or Apple silicon      Miso-Mac.zip
+    Windows · Intel or AMD 64-bit     Miso-Windows.exe
+    Debian / Ubuntu · x86-64          Miso-Linux-amd64.deb
+    Debian / Ubuntu · ARM64           Miso-Linux-arm64.deb
+    Linux · x86-64 or ARM64           Miso-Linux.zip
+
+Mac requires macOS 11 or later. Unzip, move Miso.app into Applications and
+open it. Look for the cat in the menu bar. Reopen Miso.app if you cannot
+find the icon.
+
+The portable Windows preview is unsigned and has yet to be tested on
+Windows. Open Miso-Windows.exe. Look for Miso in the notification area,
+including hidden icons.
+
+Linux requires an X11 session with a compositor. Choose an Xorg session
+at sign-in. Wayland is unsupported. The prebuilt binaries require GTK 3.22+
+and glibc 2.35+. Python 3 handles update checks.
+
+    Debian / Ubuntu → open the matching .deb in Software
+                    → Install → Applications → Miso
+
+Your package manager installs missing dependencies. You may need an
+internet connection. To use the ZIP, extract the whole archive to a fresh
+writable folder. Open a terminal in the extracted Miso folder and run
 
     sh run.sh
 
-Use an X11 session with a compositor. Wayland is unsupported. The launcher
-checks for missing packages, shows the proposed install command and asks
-before making changes. Run it as your regular user.
+Run as your regular user. The launcher shows the proposed install command
+and asks before installing anything. It supports apt-get, dnf, pacman
+and zypper. If a binary is incompatible, try the local build.
 
-If upgrading, copy your own cartoon PNGs from the previous pets/ folder
-into the new pets/ folder. Keep the two new Ittisak and Sardaar files
-so the desk and break animations stay up to date.
+    sh install.sh --check    Check dependencies without making changes
+    sh install.sh            Set up Miso without launching
+    sh run.sh --build        Compile locally and run
 
-Move pointer → chase → catch → rest → nap
-Right-click  → controls → switch pets, change size or quit
-Quick click  → give a pat → repeat for more hearts
-Drag         → move a pet, desk or bed
-Hold 0.4 s   → action wheel → release → click a wedge
 
-                  Work
-     Size or Break      Sleep
-              Pets  ×   Shots
-               Quit   More
+Your first minute
+-----------------
 
-Hold the left button over a pet, desk or bed. Everyone holds still
-while you choose. Pets opens the companion list, Shots shows recent
-screenshots and More opens all controls. To close the wheel, press Esc,
-click the ×, click outside or right-click. Quit exits Miso. Releasing
-the hold by itself never selects a wedge.
+    Move the pointer → chase → catch → rest → nap
+    Click briefly    → pat → repeat for up to three hearts
+    Drag             → move a pet, desk or bed
+    Right-click      → character, size, work, sleep or Quit Miso
+    Hold for 0.4 s   → wheel on Mac and Linux, menu on Windows
 
-Quick pats make pets greet you, look up at work or cuddle their pillow.
-Start dragging before the wheel opens. Free pets resume chasing when
-you move away. A desk or bed stays where you drop it until you switch modes.
+Start moving before the hold opens the controls. Free pets resume chasing
+when you move away. A desk or bed stays where you drop it. A pet that naps
+on its own wakes when you move the pointer. If you chose Sleep Mode, choose
+Wake Up to resume. Nasser stays awake.
 
-Choosing pets
+Work and sleep apply to the pet you right-click. On Mac and Linux the menu
+bar or tray targets the main pet. Choose Pause Chasing when everyone is
+free, or use the bottom edge option to follow the pointer horizontally.
 
-Wheel → Pets → Main Pet → choose a character
-             → check names to add or remove companions
-             → All Pets or Just One Pet
+To pass clicks through pets, choose Ignore Pet Clicks on Mac or Linux, or
+Click through on Windows. Use the menu bar or tray to restore clicks. If
+your Linux tray is hidden, launch Miso again in the same desktop session.
+For the ZIP, run sh run.sh from a second terminal in the same folder.
 
-You can also right-click a pet and choose a character name. Making an
-active companion the main pet keeps both characters and their current
-activities. Choosing a new character replaces the main one.
 
-The main pet stays checked in Pets, also available under Companions in
-the controls. Add up to five companions. All Pets appears when everyone
-fits. Just One Pet leaves only the main pet.
+Fast mode
+---------
 
-Free pets chase your moving pointer at different speeds. Aim at one to
-hold the group still for a click. When the pointer stops,
-they catch up, rest in place and eventually nap. Move the pointer again
-to wake them and resume the chase.
+Pick a friend below. On Mac, choose Follow Pointer. Leave the mouse button
+up and wiggle over an empty spot where you want your friend to land.
 
-Size, Stay Along Bottom Edge and Ignore Pet Clicks apply to the whole
-group. Pause Chasing is available when everyone is free.
+    Left  ←─────   right ─────→   left ←─────
+    Three strokes in 0.45 seconds total
+    Each stroke at least 55 points on Mac or 55 pixels on Windows and Linux
 
-Work and Sleep
+    Ittisak  → skates
+    Sardaar  → turns into a Persian cat and pounces
+    Nasser   → goes from walking to riding a motorbike
+    Husam    → swims and glides
+    Houfu    → punches and dashes, sometimes with a roll
 
-Work and Sleep apply only to the pet you click. Each pet gets its
-own desk or bed at the bottom of the screen. Hold on a desk and choose
-Stop work to let that pet resume chasing. Others keep working. Choose
-Wake up for a sleeping pet, or switch directly between modes. Work and
-Sleep end a group pause. Tray controls and reopening Miso target the
-main pet.
+A nearby friend bounces. To see a full move, try farther away. Pause
+briefly or move away, and allow two seconds between calls. Check that Fast
+mode is on and your friend is free to follow. Miso and Maple keep their
+usual chase.
 
-For a shared break, select Ittisak (Cute) and Sardaar (Real).
-Try any of these options.
+
+Mac wheel
+---------
+
+Hold still on a pet, then slide to a wedge and release. You can also
+release in place and click a wedge. Use arrow keys to move between wedges
+and Return or Space to choose. Press Esc or click Close to cancel.
+
+                         Focus
+                Friends         Stash
+                         Close
+                 Quiet          Note
+                         Awake
+
+Focus sends the selected pet to work for 25 minutes. For a 45-minute
+session use the Focus menu. Choose Stop to end early. At the end Miso
+gives a visual cue. A pet already working stays at the desk.
+
+Stash shows up to five existing screenshots from your configured screenshot
+folder, usually Desktop. macOS may ask for access. Click to copy or drag
+into another app. Miso does not take screenshots. Text history for this
+session is optional. It keeps up to five newly copied text items in memory.
+Turn it off or quit to clear Miso’s history.
+
+Note autosaves a local scratchpad in
+    ~/Library/Application Support/Miso/Scratchpad.md
+If another editor changes the file, Miso saves your draft alongside it.
+
+Awake prevents idle sleep for the Mac and display. The wheel starts a
+two-hour session. The menu also offers one hour or Until turned off. A sun
+marks an active session. Choose Turn Off, or quit Miso, to stop it.
+Awake stops when battery power drops below 15% while unplugged.
+
+Quiet tucks everyone into the corner for an hour, preserving their places
+and activities. Click a head or choose Show Friends to return early.
+For a recurring peek, right-click and select Corner Peek. After about six
+seconds of rest, pets tuck into the corner. Choose Follow Pointer to return
+to chasing.
+
+
+Linux wheel and Windows menu
+----------------------------
+
+On Linux hold still until the wheel opens. Release, then click a wedge.
+Press Esc, click the center or click outside to cancel.
+
+                         Work
+               Size or Break    Sleep
+                   Pets    ×    Shots
+                       Quit  More
+
+Pets opens the companion list. Work and Sleep toggle the selected pet’s
+activity. Break replaces Size when a scene is available. More opens all
+controls. Quit exits Miso.
+
+Shots shows up to five existing screenshots, newest first. It looks in
+Pictures/Screenshots and for common screenshot names in Pictures, Desktop
+and Home. Choose a thumbnail to open it or press Esc to dismiss.
+
+On Windows, hold or right-click to open the menu. Choose one character
+at a time, adjust the size to 100%, 150% or 200%, or pick How to play.
+The notification area icon opens the same menu.
+
+
+Companions and shared breaks on Mac and Linux
+---------------------------------------------
+
+    Mac wheel → Friends ─┐
+    Linux wheel → Pets ──┼─┬→ Main Pet → choose a character
+    Menu → Companions ───┘ └→ Check names to add companions
+
+Check up to five other names for a group of six. Uncheck a name to remove
+that companion. Just One Pet leaves the main character. Making an active
+companion the main pet swaps their roles and preserves their activities.
+Choosing a new character replaces the main pet.
+
+Try Ittisak and Sardaar together in pointer-following mode.
 
     Rest side by side for 5 seconds ─┐
     Work at desks for 10 seconds ───┼→ snack or shoulder rub → return
-    Choose Break on either wheel ───┘
+    Choose Take a Break Together ───┘
 
-Break replaces Size on the wheel while available. The scenes alternate
-and last four seconds. Each pet keeps its own spot and work setting.
-Moving the pointer interrupts an automatic rest break. Choosing Sleep
-keeps that pet out of shared breaks until you wake it.
+These scenes alternate and last four seconds. Moving the pointer interrupts
+an automatic rest break. A pet in Sleep Mode stays asleep.
 
-Ignore Pet Clicks lets all clicks pass through. Use the tray to restore
-clicks, or run sh run.sh in another terminal in the same D-Bus session.
 
-Make a cartoon
+Make a cartoon or use pictures on Mac and Linux
+-----------------------------------------------
 
-1. Choose Make a Cartoon… to open the local editor in your browser.
-2. Pick up to six JPG or PNG photos of the same person. Select each
-   thumbnail and align its face oval. The editor combines color samples
-   from the photos for one pet. Edit the face, hair, outfit and accessories,
-   preview the animation and export one PNG.
-3. Right-click the pet, choose Import Cartoon… and select that PNG.
-   Miso switches to your cartoon and saves a copy in pets/ for next time.
+1. Right-click and choose Make a Cartoon… to open the editor. Linux uses
+   your browser. Pick up to six local JPG or PNG photos of the same person.
+   Mac also accepts HEIC and HEIF.
+2. Select each thumbnail and align the oval with the face. The editor
+   samples skin, hair and clothing colors. Edit the face shape, hair,
+   outfit and accessories, then preview the animation.
+3. On Mac, name and save the cartoon in Miso. On Linux, export the PNG,
+   right-click a pet and choose Import Cartoon… to add the file.
 
-The PNG holds only the drawn poses. To add a pack manually, put its pets
-folder next to miso.png and reopen the controls. Character sheets are
-5120 pixels wide. Each supported height adds to the previous one.
+The photos stay on your device. The saved PNG contains only the drawn
+poses. Your saved cartoon appears on the menu in future sessions.
 
-    1280 px → basic poses and a shared desk
-    1536 px → eyes follow the pointer
-    1792 px → custom work animation
-    2304 px → both break scenes
-    2560 px → a greeting at the desk
+For a single session, use Choose Pictures… in the menu. A transparent
+PNG gives a cutout. A JPG keeps its background. Select 2–16 pictures at
+once for a walk cycle. Use equal canvas sizes, face right, align the feet
+and number the files in order, such as 01.png and 02.png. The first
+frame appears at rest.
 
-Choose Pictures… uses a PNG or JPG for one session. Transparent PNGs make
-cutouts. JPGs keep their backgrounds. For a walk cycle, select 2–16 frames
-together. Face right, align the feet on equal-sized canvases and number
-the files in order. The first frame appears at rest.
+Default folders for saved cartoons and optional character sheets
 
-Recent screenshots
+    Mac           ~/Library/Application Support/Miso/Pets/
+    Linux .deb    ~/.local/share/miso/pets/
+    Linux ZIP     pets/ inside the extracted Miso folder
 
-Choose Recent Screenshots… for up to five local screenshots, newest first.
-Open a thumbnail or press Esc to dismiss. Miso checks Pictures/Screenshots
-and common screenshot names in Pictures, Desktop and Home when the menu
-opens. It does not capture your screen or upload photos. Check the pets
-folder for personal characters before sharing any folder or ZIP.
+If you set XDG_DATA_HOME, the Linux installer uses its miso/pets/ folder.
+To add a sheet manually, place the PNG in the appropriate folder. Relaunch
+on Mac or reopen the controls on Linux. Each filename becomes a menu label.
+Check for personal files before sharing a folder.
+
+
+Play in the browser
+-------------------
+
+Beat Sprint
+    https://houfu72.com/miso-desktop-pet/
+
+Tap one of the large portraits. The gold outline shows which side you
+are editing. Choose a racer from the grid. Tap the opposite portrait to
+pick your rival. Invite a friend shares the matchup with an AI rival.
+
+After playing, use Challenge a friend to share a replay of your run.
+Your friend can race your recording whenever they like.
+
+Start the race and wait for the count-in. Tap at the gold ring.
+
+    Two pads      Circle  → F or tap the left Beat pad
+                  Diamond → J or tap the right Snap pad
+    One pad       Any note → Space or tap the single pad
+
+Each accurate tap adds speed. Four hits in a row trigger a Fast boost.
+A miss breaks the combo. Reach 100 m first or lead after 64 beats to win.
+Press P to pause.
+
+Walk & Fast
+    https://houfu72.com/miso-desktop-pet/Walk-and-Fast/
+
+Move sideways or drag on touch to walk. Click a name to go solo. Use a
+quick horizontal flick, or three strokes of at least 48 CSS pixels each
+within 0.34 seconds. Fast · All 5 calls the group.
+
+Playground
+    https://houfu72.com/miso-desktop-pet/Playground/
+
+Tap a lane to walk there. Pick a move, replay it at half speed or switch
+to Miso and Maple.
+
 
 Updates
+-------
 
-Miso checks GitHub for a newer Linux release daily by default. Choose
-View Release to see the download or Later to dismiss the notice. You
-decide when to install. Right-click a pet for Check for Updates… or to
-turn off Automatic Update Checks. Copies older than 1.2 need a manual
-update once. Get the latest ZIP at
+On Mac and Linux, Miso checks GitHub’s public release information daily by
+default. Choose View Release or Later. Right-click for Check for Updates…
+or to turn off Automatic Update Checks. Photos, cartoons and screenshot
+names stay local. On Windows, check the release page manually.
 
-    https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux.zip
+Quit before replacing a copy. On Mac, replace the app in Applications.
+Use your software manager to upgrade the Linux installer. For the ZIP, use
+a fresh folder and copy only your own cartoons into its pets/ folder to
+keep the latest bundled artwork.
 
-Requirements and setup
 
-The bundled x86_64 and aarch64 binaries need GTK 3.22+ and glibc 2.35+.
-Python 3 handles update checks. Keep the extracted files together. The
-installer supports apt-get, dnf, pacman and zypper. It offers a local
-build when the executable is missing or incompatible.
+Character sheet guide
+---------------------
 
-    sh install.sh --check    Check only, without changing anything
-    sh install.sh            Set up Miso without launching
-    sh run.sh --build        Compile from source and run
+Use a transparent PNG 5120 pixels wide. Each row has 16 cells measuring
+320 × 256 pixels. Draw the character facing right.
+
+    Height      Rows       Animation added
+    1280 px     1–5        Idle, walk, run, catch and sleep
+    1536 px     6          Gaze directions clockwise from the right
+    1792 px     7          Desk scene at eight frames per second
+    2304 px     8–9        Two shared breaks at four frames per second
+    2560 px     10         Greeting at the desk
+
+Each height includes the rows above it. Five-row and six-row sheets and
+ordinary pictures use the shared laptop desk.

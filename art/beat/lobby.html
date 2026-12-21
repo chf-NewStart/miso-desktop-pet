@@ -1,0 +1,35 @@
+<section id="lobby" aria-label="Character select">
+  <div class="arena">
+    <!--ARENA-->
+    <svg class="selection" viewBox="0 0 960 315" preserveAspectRatio="none" aria-hidden="true">
+      <path class="left" d="M9 9 H530 L455 181 L466 175 L411 306 H9 Z"/>
+      <path class="right" d="M558 9 H951 V306 H441 L501 145 L489 151 Z"/>
+    </svg>
+    <button id="side0" class="fighter" aria-label="Pick your racer" aria-pressed="true">
+      <canvas width="600" height="500" id="hero0"></canvas>
+      <span class="fighterName"><small>YOU</small><b id="name0">Houfu</b></span>
+    </button>
+    <button id="side1" class="fighter" aria-label="Pick AI racer" aria-pressed="false">
+      <canvas width="600" height="500" id="hero1"></canvas>
+      <span class="fighterName"><small id="enemy">AI RIVAL</small><b id="name1">Sardaar</b></span>
+    </button>
+    <span class="versus" aria-hidden="true">VS</span>
+  </div>
+  <div class="selectPanel">
+    <h2 id="choose" aria-live="polite">Choose your racer</h2>
+    <div id="roster" role="group" aria-labelledby="choose"></div>
+    <div class="actions">
+      <button id="swap" hidden>Play AI</button>
+      <button id="play" disabled>Loading…</button>
+      <button class="invite" id="invite" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10L16 5M8 14L16 19" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4.5" r="4"/><circle cx="18" cy="19.5" r="4"/></svg>Invite<span> a friend</span></button>
+    </div>
+  </div>
+  <p id="lobbyTip" aria-live="polite"></p>
+</section>
+<dialog id="shareBox" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">Invite a friend</h2>
+  <p id="inviteText"></p>
+  <input id="link" type="text" aria-label="Invitation link" readonly>
+  <div><button id="closeLink">Close</button><button id="copy">Copy link</button><button id="share">Share…</button></div>
+  <small id="copyStatus" aria-live="polite"></small>
+</dialog>

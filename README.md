@@ -1,207 +1,188 @@
 # Miso
 
-[**Download for Mac**](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Mac.zip)
- · [**Download for Linux**](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux.zip)
- · [Release notes](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest)
+[**Play Beat Sprint**](https://houfu72.com/miso-desktop-pet/) · [Walk & Fast](https://houfu72.com/miso-desktop-pet/Walk-and-Fast/) · [Playground](https://houfu72.com/miso-desktop-pet/Playground/) · [Release notes](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest)
 
-Meet Miso the Cat, Maple the Bear, Ittisak (Cute) and Sardaar (Real).
-Add your own cartoons to bring up to six companions onto your desktop.
-Move your pointer to lead
-the group or aim at a pet to hold it still for a click. Empty space around
-the artwork lets clicks through.
+Let Miso the Cat and Maple the Bear follow your pointer, or call Ittisak,
+Sardaar, Nasser, Husam and Houfu across your screen. **Every desktop download
+below includes all seven characters** and their latest artwork. On Mac and
+Linux you can have up to six on screen together. Windows shows one at a time.
 
-```text
-Quick click  → give a pat → click again for more hearts
-Drag         → move a pet, its desk or its bed
-Hold 0.4 s   → wheel → Pets → Main Pet → choose a character
-                            → check names to add companions
-                     → Work or Sleep → send this pet to a desk or bed
-                     → Break → start the next shared scene
-                     → Shots → recent screenshots
-                     → More → full menu
-                     → Quit → exit Miso
-Right-click  → full menu → Quit Miso
-```
+## Download Miso
 
-## Start and stop
+Quit any earlier copy first. Pick a release file below to get the complete
+set of characters. GitHub’s automatic source archives can omit release artwork.
 
-Quit any previous copy first. Use the download links above for all four
-characters. GitHub's automatic source archives include the cat and bear.
-
-- **Mac** — Unzip `Miso-Mac.zip`, move `Miso.app` into Applications and
-  open it. Requires macOS 11 or later on Apple silicon or Intel. Version
-  1.3.0 is signed with Developer ID and lacks Apple notarization.
-  Gatekeeper may block the downloaded app.
-- **Linux** — Extract `Miso-Linux.zip` to a fresh writable folder. Open a
-  terminal in the extracted `Miso` folder and run `sh run.sh`. Use a
-  composited X11 session. Wayland is unsupported. The launcher checks
-  dependencies and asks before installing missing packages with apt-get,
-  dnf, pacman or zypper. Use `sh install.sh --check` to check only.
-  See the [Linux instructions](linux/README.txt) for build options.
-
-**Right-click the pet** to switch characters, change size or choose
-**Quit Miso**. The cat icon in the Mac menu bar or Linux tray opens the
-same controls. If the icon is hidden, reopen the app. On Linux, run
-`sh run.sh` in another terminal in the same D-Bus desktop session.
-
-## The wheel and companions
-
-**Click to give a pat.** Pets greet you with hearts. Ittisak and Sardaar
-look up and smile at their desks. Sleeping pets snuggle into their pillows
-and stay asleep. Quick repeated clicks add more hearts, up to three.
-
-**Drag to move a pet.** Start moving before the wheel opens. A free pet
-resumes chasing when you move the pointer away. A desk or bed stays where
-you put it until you switch modes. Bottom-edge mode keeps free pets on
-the bottom edge.
-
-**Hold the left button for 0.4 seconds** over a pet, desk or bed. Release
-when the wheel appears, then click a wedge. Releasing alone never selects
-an action. **Quit** exits Miso and **Close** dismisses the wheel. Press
-Escape, click outside or choose **Close** in the middle to cancel. The
-wheel stays inside the display even when the pet is in a corner.
-
-Choose **Pets** on the wheel or **Companions** in the full menu. Check a
-pet to add it and uncheck it to remove it. **All Pets** brings everyone
-out when the available pets fit the six-pet limit. **Just One Pet**
-returns to the main character. The selection lasts for this session.
-
-Choose **Pets → Main Pet** to switch the main character. Picking an
-active companion swaps their roles and keeps both pets on screen with
-their activities intact. Choosing someone new replaces the main pet.
-
-```text
-Move the pointer  → free pets chase at slightly different speeds
-Stop moving       → they catch up, rest in place and eventually nap
-Move again        → they wake up and resume the chase
-```
-
-Once the pets catch up, they stay put until you move the pointer again.
-An automatic nap ends with pointer movement. If you chose **Sleep** on
-the wheel, choose **Wake up** to get that pet moving again.
-
-**Work** and **Sleep** apply to the pet you selected. Hold on
-its desk to stop work or its bed to wake it up. Menu bar and tray
-controls target the main pet. Size, pause, bottom edge and click-through
-settings affect the group.
-
-| Control | Effect |
-| --- | --- |
-| Pause Chasing | Freeze the group. Available when everyone is free. |
-| Stay Along Bottom Edge | Follow the pointer horizontally along the bottom of the display. |
-| Sleep Mode | Resume from pause and head to bed. Choose Wake up on the wheel to resume chasing. |
-| Working Mode | Head to a desk. Choose Stop work on the wheel to resume chasing. |
-| Take a Break Together | Play the next shared scene early. Break replaces Size on the wheel when the selected pet can take a break. |
-| Ignore Pet Clicks | Pass all clicks through. Use the menu bar, tray or reopen the app to restore clicks. |
-
-### Share a break
-
-Try **Pets → Main Pet → Ittisak (Cute)**, then open **Pets** and check
-**Sardaar (Real)**. Their shared animations work in either main pet order.
-
-```text
-Rest side by side for 5 seconds ─┐
-Work at desks for 10 seconds ───┼→ snack or shoulder rub → return
-Choose Break on either wheel ───┘
-```
-
-The scenes alternate and last four seconds. Both pets keep their spots
-and their individual work settings. Moving the pointer interrupts an
-automatic rest break. A pet in Sleep Mode stays asleep. A single working
-portrait can also show its partner visiting for a break.
-
-## Make one cartoon from several photos
-
-1. Choose **Make a Cartoon…** and select up to six local JPG or PNG photos
-   of the same person. Mac also accepts HEIC and HEIF. On Linux the editor
-   opens in your browser.
-2. Select each thumbnail and align the oval with the face. Miso combines
-   samples from the photos to suggest skin, hair and clothing colors.
-   Adjust the face shape, hair, outfit and accessories yourself, then
-   preview the animation.
-3. Save the cartoon for your platform.
-   - **Mac** — Name and save it directly in Miso.
-   - **Linux** — Export the PNG. Right-click the pet, choose
-     **Import Cartoon…** and select that PNG.
-
-Miso switches to your cartoon and keeps it on the menu for future sessions.
-The PNG contains only the drawn poses. The source photos stay on your device.
-
-## Use pictures for one session
-
-**Choose Pictures…** makes a single image bounce after the pointer.
-JPGs keep their backgrounds. Use a transparent PNG for a cutout.
-For a walk cycle, select 2–16 pictures together. Use equal-sized canvases,
-face right, align the feet and number the files in order, such as
-`01.png`, `02.png`. The first frame appears at rest.
-
-## Local files and sharing
-
-Choose **Shots** on the wheel or **Recent Screenshots…** in the menu to see
-up to five local screenshots, newest first by modification time. Choose a
-thumbnail to open it or press Escape to dismiss. Miso checks existing files
-when you open the menu. It does not take screenshots or upload pictures.
-
-| Platform | Screenshot locations | Saved cartoons and optional character packs |
+| Platform | Download | Requirements and first launch |
 | --- | --- | --- |
-| Mac | Configured screenshot folder, usually Desktop. macOS may request access. | `~/Library/Application Support/Miso/Pets/` |
-| Linux | `Pictures/Screenshots` and common screenshot names in Pictures, Desktop and Home | `pets/` inside the extracted Miso folder |
+| Mac | [Miso-Mac.zip](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Mac.zip) | macOS 11 or later, Apple silicon or Intel. Unzip, move `Miso.app` into Applications and open it. |
+| Windows | [Miso-Windows.exe](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Windows.exe) | 64-bit Intel or AMD. Open the portable executable. This preview is unsigned and has yet to be tested on Windows. |
+| Debian or Ubuntu · Intel / AMD | [Miso-Linux-amd64.deb](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux-amd64.deb) | 64-bit x86. Open in your software manager, install and launch Miso from Applications. |
+| Debian or Ubuntu · ARM | [Miso-Linux-arm64.deb](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux-arm64.deb) | 64-bit ARM. Open in your software manager, install and launch Miso from Applications. |
+| Linux · portable | [Miso-Linux.zip](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest/download/Miso-Linux.zip) | x86-64 and ARM64 binaries plus a local build option. Extract the whole ZIP, open the `Miso` folder in a terminal and run `sh run.sh`. |
 
-To add a pack manually, put its PNG sheets in the folder above. Relaunch
-on Mac or reopen the controls on Linux. Each filename becomes a menu label.
-Check the contents of the pets folder before sharing a pack with others.
+The Mac release is signed with Developer ID and notarized by Apple.
+Linux requires **X11 with a compositor**. Choose an Xorg session at sign-in.
+Wayland is unsupported. The prebuilt Linux apps use GTK 3.22+ and glibc 2.35+.
+Your software manager handles dependencies for the Debian packages. The
+[ZIP launcher](linux/README.txt) asks before installing missing packages.
 
-## Updates
+**Right-click a pet → Quit Miso** to close it. You can also find the controls in
+the Mac menu bar, Windows notification area or Linux tray.
 
-Install version 1.2 or later once to get update notices. While running,
-Miso checks public GitHub release information daily by default. When a
-newer stable release includes your platform, choose **View Release** to
-visit GitHub or **Later** to dismiss. You choose when to download and
-install. Right-click for **Check for Updates…** or to disable automatic
-checks. No photos, cartoon files or screenshot names are sent.
+## Play Beat Sprint
 
-Quit the old copy before upgrading. On Mac, replace the app and keep
-your local cartoons in Application Support. On Linux, extract into a
-fresh folder and copy only your own cartoons from the old `pets/` folder.
-Keep the two new Ittisak and Sardaar sheets for the latest animations.
+[![Beat Sprint rhythm race with two runners, a note lane and two drum pads](media/game.png)](https://houfu72.com/miso-desktop-pet/)
+
+[Open Beat Sprint](https://houfu72.com/miso-desktop-pet/) on your phone
+or computer. On iPhone or iPad, open the game in Safari and use **Share → Add to Home Screen** to give it its own icon. Let the game load online once before playing offline.
+
+[<img src="media/play.png" width="148" alt="Scan to play Beat Sprint on your phone">](https://houfu72.com/miso-desktop-pet/)
+
+**Tap a large portrait**, then pick from the grid. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
+
+- **Invite a friend** shares the two racers, difficulty and controls for a race against AI.
+- **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
+
+Start the race. After the count-in, tap when each note reaches the
+gold ring. Try **One pad** on Easy to learn the rhythm.
+
+| Mode | Note | Keyboard | Touch |
+| --- | --- | --- | --- |
+| Two pads | ● Circle | **F** | Left pad · Beat |
+| Two pads | ◆ Diamond | **J** | Right pad · Snap |
+| One pad | Every note | **Space** | Tap to the beat |
+
+```text
+Accurate tap → gain speed → four hits in a row → automatic Fast boost
+First to 100 m wins. At 64 beats, the runner in front wins.
+```
+
+A miss breaks the combo. Tap once per note and leave room for rests.
+Use **P** to pause or select **Race again** after the finish.
+
+## Call a friend across your desktop
+
+![Five friends showing their Fast moves](media/fast.gif)
+
+Move the pointer normally to walk. To call a friend, wiggle where you want
+them to land, with the mouse button up. Try **left → right → left** in
+0.45 seconds total, at least 55 points per stroke on Mac or 55 pixels on
+Windows and Linux. A nearby friend bounces in place. Pause briefly or move
+away, then allow two seconds between calls.
+
+| Friend | Fast move |
+| --- | --- |
+| Ittisak (Cute) | Skates to the pointer. |
+| Sardaar (Real) | Turns into a Persian cat, bounds through stars and changes back. |
+| Nasser (Rider) | Walks at normal speed and rides a motorbike on a Fast call. Nasser stays awake. |
+| Husam (Swimmer) | Swims across the desktop and glides to a stop. |
+| Houfu (Fighter) | Punches and dashes, sometimes starting with a roll. |
+
+Miso and Maple keep their usual chase. Fast mode starts enabled. If the
+option is missing on Mac, switch to **Follow Pointer** and bring out one of
+the five friends. Finish work or wake a sleeping pet before calling them.
+
+### Try the animations in your browser
+
+- [Walk & Fast](https://houfu72.com/miso-desktop-pet/Walk-and-Fast/) lets you steer all five or click a name to go solo. Move sideways or drag on touch. This demo also accepts a quick horizontal flick, or three strokes of at least 48 CSS pixels each within 0.34 seconds.
+- [Playground](https://houfu72.com/miso-desktop-pet/Playground/) lets you pick individual moves, replay them at half speed or switch to Miso and Maple.
+
+## Desktop controls
+
+```text
+Quick click  → pat a pet → repeat for up to three hearts
+Drag         → move a pet, desk or bed
+Right-click  → switch pets, change size, work, sleep or quit
+Hold 0.4 s   → Mac wheel · Linux wheel · Windows menu
+```
+
+Start dragging before the wheel or menu opens. To click through the pet,
+turn on **Ignore Pet Clicks** on Mac or Linux, or **Click through** on
+Windows. Use the menu bar or tray icon to turn clicks back on.
+
+### Mac wheel
+
+![Mac wheel with Focus, Stash, Note, Awake, Quiet and Friends](media/wheel.png)
+
+Hold on a pet until the wheel appears, then slide to an action and release.
+You can also release in place and click a wedge. Press **Esc** to cancel.
+
+| Action | What it does |
+| --- | --- |
+| Focus | Starts a 25-minute work session for this pet. The menu also offers 45 minutes. |
+| Stash | Click to copy a recent screenshot or drag it into another app. Optional text history remembers up to five clips for this session. |
+| Note | Opens a local scratchpad that saves as you type. |
+| Awake | Keeps the Mac and display awake for two hours during inactivity. Choose **Turn Off** to end early. On battery it stops below 15%. |
+| Quiet | Tucks everyone into the corner for an hour. Click a head or choose **Show Friends** to bring them back. |
+| Friends | Switch the main pet or add and remove companions. |
+
+For a regular hide-and-peek routine, right-click and choose **Corner Peek**.
+After about six seconds at rest, pets tuck into the corner. Choose **Follow
+Pointer** to chase again.
+
+### Linux wheel and Windows menu
+
+On Linux, release when the wheel appears, then click a wedge. **Work** and
+**Sleep** apply to that pet. **Pets** manages the group, **Shots** opens
+recent screenshots and **More** opens the full menu. **Break** replaces
+**Size** when a shared scene is available.
+
+On Windows, hold or right-click to open the menu. Pick a character, adjust
+size, pause, stay along the bottom edge or choose work and sleep modes.
+The notification area icon also opens the menu.
+
+### Bring friends together on Mac and Linux
+
+Open **Friends** on Mac or **Pets** on Linux, or right-click and choose
+**Companions**. Pick **Main Pet**, then check up to five other names.
+**Just One Pet** keeps the main character. Work and sleep apply individually.
+
+For a shared break, bring out **Ittisak and Sardaar**. Let them rest side by
+side for five seconds, put them at their desks for ten seconds or choose
+**Take a Break Together** in the menu. They alternate between a snack and
+a shoulder rub, then return to their places.
+
+## Make your own cartoon
+
+On Mac or Linux, choose **Make a Cartoon…** and pick up to six photos of the
+same person. Align the face in each photo, adjust the suggested colors and
+outfit, then preview the poses. Save directly on Mac. On Linux, export a PNG
+from the browser editor and select **Import Cartoon…** in Miso.
+The photos stay on your device.
+
+See the [full instructions](INSTRUCTIONS.txt) for picture sequences, local file
+locations, privacy, updates and troubleshooting.
 
 ## Development
 
-From this directory, use the following commands.
+From the project directory, run `./tests/run.sh` for movement, Fast mode and
+group behavior. On Mac it also checks native features. The Linux installer
+and update checks run offline with `sh tests/installer.sh` and
+`python3 -I tests/updates.py`. The editor tests use Node, Playwright and
+Chrome via `node tests/maker.cjs`.
 
-- `./mac/build.sh` builds a locally signed universal app with Xcode command
-  line tools. Launch it with `open build/Miso.app`.
-- `./tests/run.sh` checks shared movement, group behavior, wheel selection
-  and, on Mac, image loading, clicks and screenshot menus using test files.
-- `sh tests/installer.sh` and `python3 -I tests/updates.py` run offline
-  Linux dependency and release checks.
-- `node tests/maker.cjs` uses Playwright and Chrome offline to test
-  multiple references, all six previews, PNG export and 16 gaze frames.
-- `node art/render.cjs` regenerates the animal sheets and Mac icon with
-  Node, Playwright and Chrome. Icon generation requires macOS.
-- `node art/bed.cjs` regenerates the mat and pillow with the same tools.
-- `node art/work.cjs` regenerates the shared desk and laptop strip.
-- `node art/wheel.cjs` regenerates the action wheel and hover states.
-- `node art/affection.cjs` regenerates the animated hearts and sparkles.
-- `./linux/package.sh` creates a source ZIP. Pass a directory containing
-  `miso-x86_64` and `miso-aarch64` to bundle executables.
+- **Mac** · `./mac/build.sh` builds a locally signed universal app with Xcode command line tools. Launch with `open build/Miso.app`. Pass an approved character sheet directory as the first argument for an illustrated build.
+- **Windows** · `./windows/build.sh` builds the x64 executable using MinGW-w64 and the release artwork.
+- **Linux** · `./linux/package.sh` creates a source ZIP. Pass a directory containing `miso-x86_64` and `miso-aarch64` to add binaries. The second argument selects the character sheet directory. Run `./linux/deb.sh pets` on the target Debian or Ubuntu architecture for an installer.
 
-For an illustrated build, pass the directory of approved sheets as the
-first argument to `./mac/build.sh` or the second argument to
-`./linux/package.sh`. Run `MISO_TEST_APP=build/Miso.app ./tests/run.sh`
-on Mac to exercise the pair. Keep original reference photos private.
+Full illustrated builds also need the corresponding animation strips.
+The [character sheet guide](INSTRUCTIONS.txt) lists supported dimensions.
+The release ZIP for Linux contains the five companion sheets in the
+`Miso/pets` directory. Keep imported or private artwork out of public builds.
 
-For future releases, increment the version in `mac/Info.plist` and
-`linux/updates.py`, update the version fixtures in the tests and publish
-a stable GitHub release tagged `vX.Y.Z`. Keep the download names
-`Miso-Mac.zip` and `Miso-Linux.zip` so existing copies recognize the update.
+### Rebuild the browser games
 
-A character sheet is a transparent PNG with 16 columns of 320 × 256 cells
-facing right. The first five rows show idle, slow movement, fast movement,
-catching the pointer and sleep. The sixth adds 16 gaze directions clockwise
-from the right. The seventh shows a complete desk scene at eight frames
-per second. Rows eight and nine form a pair of shared break scenes at four
-frames per second. Row ten adds a greeting at the desk.
-Supported heights are 1280, 1536, 1792, 2304 and 2560 pixels,
-all 5120 pixels wide. Pets with five or six rows and ordinary pictures
-use the shared laptop desk.
+Run these commands from the repository root with Node.js, the WebP utility
+`cwebp`, and `rsvg-convert` from librsvg. Put the five release sheets in `pets/`.
+
+```sh
+node tests/rhythm.cjs
+mkdir -p build/site/Walk-and-Fast build/site/Playground
+node art/demo.cjs build/Beat-Sprint.html pets --beat
+node art/beat/site.cjs build/Beat-Sprint.html build/site
+node art/demo.cjs build/site/Walk-and-Fast/index.html pets --plain
+node art/demo.cjs build/site/Playground/index.html pets
+```
+
+Serve `build/site` over HTTPS for Home Screen and offline play. Each exported
+HTML file can also run on its own in a desktop browser.

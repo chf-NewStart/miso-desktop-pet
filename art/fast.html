@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Walk &amp; Fast · Five friends</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:white;color:#22242b;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+main{margin:0 auto;width:min(100%,1520px);padding:0 clamp(14px,3vw,54px);--labels:clamp(106px,12vw,156px)}
+header{display:flex;align-items:center;gap:16px;justify-content:space-between;min-height:88px;padding:16px 0;border-bottom:1px solid #e1e3e8}
+#mode{font-size:12px;letter-spacing:0;vertical-align:middle;display:inline-block;border-radius:6px;background:#f1f3f6;color:#4b5260;padding:4px 8px;margin-left:7px}#mode[data-motion="Fast"]{color:#944217;background:#ffebd7}#mode[data-motion="Walk"]{color:#155b45;background:#e1f4eb}h1{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.8px;font-weight:680}
+p{margin:4px 0 0;font-size:14px;color:#626977}
+nav{display:flex;gap:8px;align-items:center;white-space:nowrap}
+button,select{font:inherit;font-weight:550;cursor:pointer;color:inherit;border:1px solid #d7dbe2;background:white;border-radius:9px;padding:8px 13px;min-height:37px;font-size:14px}
+button:hover,select:hover{background:#f5f6fa}
+button:focus-visible,select:focus-visible,.field:focus-visible{outline:3px solid #a4c2ff;outline-offset:2px}
+#all{background:#252931;color:white;border-color:#252931}#all:hover{background:#404656}
+#pause{min-width:82px}
+#board{position:relative;user-select:none;-webkit-user-select:none}
+.row{display:grid;grid-template-columns:var(--labels) 1fr;align-items:center;height:clamp(82px,calc((100dvh - 112px)/5),205px);border-bottom:1px solid #f0f1f3}
+.name{background:transparent;border:0;min-height:48px;text-align:left;padding:5px 0;justify-self:start;font-size:16px;letter-spacing:-.3px;font-weight:620}
+.name:hover,.name[aria-pressed=true]{color:#2456b3;background:transparent}
+small{display:block;color:#707580;font-size:13px;font-weight:400;letter-spacing:0;margin-top:3px}
+.field{position:relative;height:100%;min-width:0;touch-action:none;cursor:ew-resize}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#guide{pointer-events:none;position:absolute;z-index:0;top:8px;bottom:8px;width:1px;background:repeating-linear-gradient(#a0b4db 0 3px,transparent 3px 9px)}
+#guide:before,#guide:after{content:"";width:7px;height:7px;border-radius:50%;background:#577fbf;position:absolute;left:-3px}
+#guide:after{bottom:0}
+#board[data-solo] .row:not(.chosen) canvas{opacity:.31}
+#board[data-solo] .row:not(.chosen) .name{color:#747984}
+[hidden]{display:none!important}
+#hint:empty{display:none}
+@media(max-width:750px){
+ main{--labels:94px}
+ header{flex-wrap:wrap;gap:8px;padding:13px 0}
+ h1{font-size:21px}p{font-size:13px}
+ .row{height:clamp(78px,calc((100dvh - 146px)/5),162px)}
+ nav{gap:6px}button,select{padding:6px 10px;font-size:13px;min-height:34px}
+ .name{font-size:15px} small{font-size:12px}#pause{min-width:68px}
+}
+@media(max-width:400px){main{--labels:78px}.name{font-size:14px}small{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Five friends <span id="mode">Idle</span></h1><p id="hint">Move to walk. Flick or wiggle for Fast mode. Click a name to go solo.</p></div>
+ <nav aria-label="Playback">
+   <button id="all">Fast · All 5</button>
+   <button id="pause">Pause</button>
+   <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+ </nav>
+</header>
+<div id="board" aria-label="Move across any row, drag on touch, or press the left and right arrow keys">
+ <div id="guide" hidden></div>
+</div>
+<noscript>Enable JavaScript to play the animations.</noscript>
+</main>
+<script>
+'use strict';
+const atlas = /*ATLAS*/{};
+const $ = id=>document.getElementById(id);
+const sheet={}, board=$('board'), guide=$('guide');
+const clamp=(t,a=0,b=1)=>Math.min(b,Math.max(a,t)), frame=t=>Math.floor(clamp(t,0,.999999)*16);
+const cast=[['Ittisak','Skate & spin'],['Sardaar','Persian cat'],['Nasser','Motorbike'],['Husam','Swim'],['Houfu','Punch / roll']];
+const five=cast.map(([name,label],i)=>{
+  const row=document.createElement('div');
+  row.className='row';
+  row.innerHTML='<button class="name" aria-pressed="false">'+name+'<small>'+label+'</small></button><div class="field"><canvas aria-hidden="true"></canvas></div>';
+  board.append(row);
+  const canvas=row.querySelector('canvas'), button=row.querySelector('button');
+  button.onclick=()=>choose(i);
+  return {name,i,row,canvas,ctx:canvas.getContext('2d'),button,x:0,dir:1,phase:0,speed:0,age:0,active:false,depart:0,coast:0,
+          trail:[],hop:null,land:0};
+});
+let historyPoints=[],rush=false;
+let solo=-1,goal=0,span=1,height=1,width=1,art=1,pad=1,dpr=1,left=0,clock=0,previous=0,paused=false,ready=false;
+function measure(){
+  const rect=five[0].canvas.getBoundingClientRect();
+  dpr=Math.min(2,devicePixelRatio||1);
+  left=rect.left; width=rect.width; height=rect.height;
+  art=Math.min(height*.94, width*.34, 178);
+  pad=art*.645;span=Math.max(1,width-2*pad);
+  for(const p of five){
+    p.canvas.width=Math.round(width*dpr);p.canvas.height=Math.round(height*dpr);
+    p.ctx.setTransform(dpr,0,0,dpr,0,0);p.trail=[];
+    if(ready)draw(p);
+  }
+  positionGuide();
+}
+function positionGuide(){guide.style.left=(left-board.getBoundingClientRect().left+pad+span*goal)+'px'}
+let burstAt=-Infinity;
+function walkAgain(){
+  rush=false;
+  for(const p of five)if(!p.walking){
+    p.active=false;p.speed=0;p.hop=null;p.trail=[];
+  }
+}
+function aim(n,fast=false){
+  if(fast){
+    if(!rush)burstAt=-Infinity;
+    rush=true;
+    for(const p of five)if(active(p)&&p.walking){p.walking=false;p.speed=0;p.active=false}
+  }
+  goal=clamp(n);positionGuide();guide.hidden=false;
+}
+function active(p){return solo<0||p.i===solo}
+function choose(i){
+  solo=i===solo?-1:i;
+  board.toggleAttribute('data-solo',solo>=0);
+  for(const p of five){
+    p.row.classList.toggle('chosen',p.i===solo);
+    p.button.setAttribute('aria-pressed',String(p.i===solo));
+    if(!active(p)){p.speed=0;p.active=false;p.walking=false;p.hop=null;p.trail=[];}
+  }
+  $('hint').textContent=solo<0?'Move to walk. Flick or wiggle for Fast mode. Click a name to go solo.':
+    'Steering '+five[solo].name+'. Click the name again to bring everyone back.';
+  pause(false);historyPoints=[];burstAt=-Infinity;
+  const chosen=five.filter(active);
+  aim(chosen.reduce((a,p)=>a+p.x,0)/chosen.length>.5?0:1,true);
+}
+function pause(on){paused=on;previous=0;$('pause').textContent=paused?'Resume':'Pause'}
+$('all').onclick=()=>choose(-1);
+$('pause').onclick=()=>{pause(!paused)};
+window.addEventListener('resize',measure);
+document.addEventListener('visibilitychange',()=>{previous=0});
+function point(e){
+  if(!ready||paused||!e.isPrimary||e.target.closest('header,button,select'))return;
+  if(e.pointerType==='touch'&&!e.buttons)return;
+  const x=clamp((e.clientX-left-pad)/span),at=e.timeStamp,px=e.clientX;
+  if(e.type==='pointerdown'||at-historyPoints.at(-1)?.at>180)historyPoints=[];
+  historyPoints=historyPoints.filter(p=>at-p.at<=340 && p.at<=at);
+  if(historyPoints.at(-1)?.at===at)historyPoints.pop();
+  historyPoints.push({at,px});
+  if(historyPoints.length>180)historyPoints.shift();
+  // Physical CSS pixels per second. A narrow browser must not make a slow
+  // trackpad glide look fast. Require multiple samples along a single sweep.
+  const swipe=historyPoints.some((p,i)=>{
+    const ms=at-p.at,dx=Math.abs(px-p.px);
+    if(ms<48||ms>145||dx<130||dx<1.65*ms)return false;
+    const midway=historyPoints.slice(i+1,-1).find(q=>q.at-p.at>=ms*.25&&q.at-p.at<=ms*.75);
+    return midway && Math.abs(midway.px-p.px)>=dx*.19&&Math.abs(px-midway.px)>=dx*.19;
+  });
+  // Two real reversals are deliberate even on a small trackpad.
+  let turns=0,sign=0,base=historyPoints[0].px;
+  for(const p of historyPoints){
+    const delta=p.px-base;
+    if(!sign&&Math.abs(delta)>=48){sign=Math.sign(delta);base=p.px}
+    else if(sign&&sign*delta>=0)base=p.px;
+    else if(sign&&Math.abs(delta)>=48){turns++;sign=-sign;base=p.px}
+  }
+  const fast=swipe||turns>=2;
+  // Let the last part of the flick refine its destination. The fast trip
+  // is committed until every selected friend has landed. Slowing down,
+  // releasing a trackpad, or hovering cannot change its gait mid-flight.
+  if(fast)burstAt=at;
+  if(rush&&!fast&&at-burstAt>125)return;
+  aim(x,fast);
+}
+board.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  if(e.pointerType!=='mouse')board.setPointerCapture(e.pointerId);
+  if(paused)pause(false);
+  point(e);
+});
+window.addEventListener('pointermove',e=>{
+  const path=e.getCoalescedEvents?.()||[];
+  // The dispatched event owns the DOM target. Coalesced events may have none.
+  for(const pt of path)if(pt.timeStamp<e.timeStamp)point({type:e.type,target:e.target,clientX:pt.clientX,
+      timeStamp:pt.timeStamp,isPrimary:e.isPrimary,pointerType:e.pointerType,buttons:e.buttons});
+  point(e);
+});
+window.addEventListener('blur',()=>{historyPoints=[]});
+
+window.addEventListener('keydown',e=>{
+ if(e.target.matches('button,select')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key===' '){e.preventDefault();$('pause').click()}
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();pause(false);walkAgain();aim(e.key==='ArrowLeft'?0:1)}
+});
+function start(p,d){
+  p.walking=false;p.active=true;p.age=0;p.coast=0;p.phase=0;p.land=0;p.hop=null;p.dir=Math.sign(d)||p.dir;
+  p.roll=p.i===4 && Math.random()<.20;
+  p.depart=[0,.52,.20,0,p.roll?.6:.4375][p.i];
+  p.origin=p.x;
+}
+function step(p,dt){
+  let d=(goal-p.x)*span;
+  if(!active(p))return;
+  if(!p.active){
+    if(Math.abs(d)<Math.min(4,span*.025))return;
+    if(rush)start(p,d);
+    else {p.active=true;p.walking=true;p.speed=0;p.phase=0;p.trail=[];}
+  }
+  if(p.walking){
+    const cap=clamp(art*1.48,95,226),accel=cap*8;
+    const wanted=Math.sign(d)*Math.min(cap,Math.sqrt(2*accel*Math.abs(d)));
+    p.speed+=clamp(wanted-p.speed,-accel*dt,accel*dt);
+    const dx=p.speed*dt;
+    if(Math.abs(d)<.7||(dx*d>0&&Math.abs(dx)>=Math.abs(d))){
+      p.x=goal;p.speed=0;p.walking=p.active=false;return;
+    }
+    p.x=clamp(p.x+dx/span);p.phase+=Math.abs(dx)/(art*76/128);
+    if(Math.abs(p.speed)>10)p.dir=Math.sign(p.speed);
+    return;
+  }
+  p.age+=dt;
+  if(p.i===1){
+    // Fix each landing at takeoff, then sample the pointer again for the next bound.
+    if(p.age<p.depart)return;
+    if(!p.hop){
+      if(Math.abs(d)<1){
+        p.land+=dt;
+        if(p.land>=.57)p.active=false;
+        return;
+      }
+      const length=Math.max(30,art*1.64);
+      const count=Math.max(1,Math.round(Math.abs(d)/length));
+      const distance=d/count;
+      p.land=0;p.dir=Math.sign(distance);
+      p.hop={a:p.x,b:p.x+distance/span,t:0,dt:clamp(.18+Math.abs(distance)/(length*4.2),.20,.54),h:Math.min(art*.18,Math.abs(distance)*.20)};
+    }
+    const h=p.hop;
+    h.t=clamp(h.t+dt/h.dt);
+    p.x=h.a+(h.b-h.a)*(h.t+.32*(h.t*h.t*(3-2*h.t)-h.t));
+    if(h.t>=1){p.x=h.b;p.hop=null}
+    return;
+  }
+  if(p.age<p.depart){
+    p.dir=Math.sign(d)||p.dir;
+    if(p.roll){
+      const q=p.age/p.depart;
+      p.x=p.origin+clamp((goal-p.origin)*span,-art*.82,art*.82)/span*q*q*(3-2*q);
+    }
+    return;
+  }
+  // Speed follows the gap, with a limited change in velocity on reversals.
+  const top=Math.min(1050,Math.max(300,span*.98));
+  const accel=top*5.5;
+  const v=Math.sign(d)*Math.min(top,Math.abs(d)*3.65+72,Math.sqrt(2*accel*Math.abs(d)));
+  p.speed+=clamp(v-p.speed,-accel*dt,accel*dt);
+  let dx=p.speed*dt;
+  if(Math.abs(d)<.65 || (Math.sign(dx)===Math.sign(d)&&Math.abs(dx)>=Math.abs(d))){
+    dx=d;p.speed=0;
+  }
+  p.x=clamp(p.x+dx/span);
+  if(Math.abs(p.speed)>12)p.dir=Math.sign(p.speed);
+  p.phase+=Math.abs(dx)/art;
+  if(Math.abs((goal-p.x)*span)<.8){
+    p.coast+=dt;
+    const settle=[.18,.57,.14,.16,.1875][p.i];
+    if(p.coast>=settle && (p.i!==0||p.age>=1.60)){p.active=false;p.speed=0}
+  }else p.coast=0;
+}
+function draw(p){
+  const c=p.ctx,x=pad+p.x*span;
+  let key=p.name,row=0,col=frame((clock/3.2+p.i*.17)%1),rise=0;
+  if(p.walking){row=1;col=frame(p.phase%1)}
+  else if(p.active){
+    const t=p.age;
+    if(p.i===0){
+      const f=Math.floor(t*25),idx=f<8?f:f<40?f+8:8+(f-40)%8;
+      key='skate';row=idx>>4;col=idx%16;
+    }else if(p.i===1){
+      key='persian';
+      if(t<.52)col=frame(t/.52);
+      else if(p.hop){row=1;col=frame(p.hop.t);rise=p.hop.h*4*p.hop.t*(1-p.hop.t)}
+      else{row=2;col=frame(p.land/.57)}
+    }else if(p.i===2){
+      if(t<.48){key='engine';col=frame(t/.48)}
+      else{row=2;col=frame(p.phase/1.094%1)}
+    }else if(p.i===3){
+      row=2;col=frame((t/.90)%1);
+    }else if(t<p.depart){
+      if(p.roll){key='roll';col=frame(t/.60)}
+      else{row=2;col=Math.floor(16*t)}
+    }else{row=2;col=p.coast?13+Math.min(2,Math.floor(p.coast*16)):7+Math.floor(p.phase*12)%6}
+  }
+  c.clearRect(0,0,width,height);
+  const base=height*.5+art*.49;
+  if(p.i===1){
+    if(p.hop&&(!p.trail.length||clock-p.trail[p.trail.length-1].born>.043))
+      p.trail.push({born:clock,x:x-p.dir*art*.34,y:base-art*(.32+.08*Math.sin(clock*37))-rise});
+    p.trail=p.trail.filter(s=>clock-s.born<.35);
+    for(const s of p.trail){
+      const k=1-(clock-s.born)/.35;
+      c.save();c.translate(s.x,s.y);c.scale(art*k/128,art*k/128);c.globalAlpha=k;
+      c.beginPath();c.moveTo(0,-8);c.lineTo(2,-2);c.lineTo(6,0);c.lineTo(2,2);
+      c.lineTo(0,8);c.lineTo(-2,2);c.lineTo(-6,0);c.lineTo(-2,-2);c.closePath();
+      c.fillStyle='#ffce62';c.fill();c.restore();
+    }
+  }
+  c.save();c.translate(x,base-rise);c.scale(p.dir,1);
+  c.drawImage(sheet[key],col*320,row*256,320,256,-art*.625,-art,art*1.25,art);
+  c.restore();
+}
+function loop(now){
+  const dt=previous?clamp((now-previous)/1000,0,.05)*Number($('speed').value):0;
+  previous=now;
+  if(!paused){
+    clock+=dt;
+    for(const p of five){
+      // Small substeps keep the braking distance stable even at 2×.
+      for(let t=dt;t>1e-9;t-=1/100)step(p,Math.min(t,1/100));
+      draw(p);
+    }
+    if(five.every(p=>!p.active)){
+      if(rush){historyPoints=[];burstAt=-Infinity}
+      guide.hidden=true;rush=false;
+    }
+    const mode=guide.hidden?'Idle':rush?'Fast':'Walk';
+    if($('mode').textContent!==mode){$('mode').textContent=mode;$('mode').dataset.motion=mode}
+  }
+  requestAnimationFrame(loop);
+}
+async function load(){
+  await Promise.all(Object.entries(atlas).map(async ([name,url])=>{
+    const img=sheet[name]=new Image();img.src=url;await img.decode();
+  }));
+  ready=true;measure();document.body.dataset.ready='true';
+
+  requestAnimationFrame(loop);
+}
+load().catch(()=>{$('hint').textContent='The artwork could not be loaded. Reopen the downloaded file.'});
+</script>
+</body>
+</html>

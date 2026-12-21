@@ -48,7 +48,7 @@ static inline int pet_press_update(Pet *p, double now, double x, double y, bool 
         ? (t->taps < 3 ? t->taps + 1 : 3) : 1;
     t->last_tap = now;
     t->remaining = PET_PAT_SECONDS;
-    bool asleep = p->sleeping || (!p->working && p->rest >= 12);
+    bool asleep = pet_asleep(p);
     t->effect_row = (asleep ? 6 : p->working ? 3 : 0) + t->taps - 1;
     p->swat = false;
     if (!p->working && !asleep) p->rest = 0;

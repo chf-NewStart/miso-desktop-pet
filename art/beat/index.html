@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Beat Sprint · Rhythm Racing</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#222d45;--red:#e7423e;--blue:#2174d1;--sun:#ffd64d;--paper:#fffdf6}
+body{margin:0;background:#fbf6e9;color:var(--ink);font:600 15px/1.35 ui-rounded,'Nunito','Avenir Next',system-ui,sans-serif;background-image:radial-gradient(#eae3d4 1px,transparent 1px);background-size:18px 18px}
+button,select{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px;cursor:pointer;min-height:38px;padding:6px 12px;font:inherit;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(2px)}button:hover:not(:disabled),select:hover{filter:brightness(.96)}
+button:focus-visible,select:focus-visible{outline:3px solid #ca71f4;outline-offset:3px}
+button:disabled,select:disabled{cursor:default}button:disabled{opacity:.5}
+main{width:min(1080px,95vw);margin:auto;padding:clamp(10px,2.7vh,30px) 0}
+header,nav,.brand,.controls,.stats,.runner,.instructions,#go,.sound,.metric{display:flex;align-items:center}
+header,.controls,.instructions,.stats{justify-content:space-between}
+nav,.brand,.runner,.metric{gap:10px}
+.brand svg{width:47px;height:47px}
+h1{font-size:clamp(25px,3.5vw,42px);letter-spacing:-.055em;font-style:italic;font-weight:1000;line-height:1;margin:0}
+h1 span{color:var(--red)}
+header{margin:0 2px 15px}
+.sound{gap:7px}
+.sound svg{height:18px;width:18px}
+.stage{position:relative;border:2.5px solid var(--ink);border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 4px 0 var(--ink)}
+.stats{padding:10px 19px;gap:10px}
+.runner{width:42%;--accent:var(--red);--tint:#ffe2d2}
+.runner:last-child{flex-direction:row-reverse;text-align:right;--accent:var(--blue);--tint:#dfecff}
+.portrait{border-radius:100%;background:var(--tint);border:2px solid var(--ink);width:52px;height:52px}
+.who{flex:1;min-width:0}
+.who label{display:flex;gap:6px;align-items:center}
+.runner:last-child label{flex-direction:row-reverse}
+.who strong{font-size:11px;letter-spacing:.6px;color:var(--accent);font-weight:950}
+.who select{background-color:transparent;border:none;padding:0;min-height:28px;max-width:100%;font-weight:850;font-size:18px;border-radius:4px}
+.who select:disabled{appearance:none;opacity:1;-webkit-text-fill-color:var(--ink)}
+.meter{margin-top:4px;height:9px;border-radius:8px;overflow:hidden;background:#e7e6de}
+.meter i{display:block;width:0;height:100%;background:var(--accent);border-radius:inherit}
+.distance{font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:50px;text-align:center}
+#remaining{font-size:19px;line-height:1;font-weight:950;text-align:center;white-space:nowrap}
+#remaining small,.metric small{display:block;font-size:10px;letter-spacing:1.4px;line-height:1.9;color:#687083;font-weight:850}
+.track{position:relative}
+#course{display:block;background:#99dcfa;width:100%;height:clamp(216px,min(35vh,31vw),344px);border-block:2px solid var(--ink)}
+#cue{position:absolute;top:17%;left:50%;transform:translate(-50%,-50%);text-align:center;color:white;font-weight:1000;font-style:italic;font-size:clamp(25px,4vw,45px);text-shadow:2px 3px 0 var(--ink),-1px -2px 0 var(--ink),-2px 1px 0 var(--ink),2px -1px 0 var(--ink);white-space:nowrap;pointer-events:none}
+#feedback{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:var(--ink);color:white;font-size:16px;font-weight:850;padding:5px 15px;border-radius:18px;text-align:center;white-space:nowrap;pointer-events:none}
+#feedback:empty,#cue:empty{display:none}
+#lane{width:100%;height:clamp(78px,12vh,118px);display:block;cursor:pointer;touch-action:none;background:#202c45}
+#go{user-select:none;justify-content:center;gap:10px;background:var(--sun);height:56px;font-size:20px;font-weight:950;min-width:255px;box-shadow:0 3px 0 var(--ink);padding-inline:24px;touch-action:none}
+#go.pressed{transform:translateY(3px);box-shadow:none;background:#fff0a3}
+#go kbd{font:800 12px system-ui;border:1.5px solid;border-radius:6px;padding:4px 7px;background:#fffbe5;box-shadow:0 1px 0}
+.controls{padding:15px 24px 18px;gap:14px}
+.metric{min-width:135px;font-variant-numeric:tabular-nums;justify-content:flex-start}
+.metric:last-child{justify-content:flex-end}
+.metric b{font-size:23px;font-weight:900;line-height:1.05}
+.metric div{line-height:1.2}
+#charge{display:flex;gap:4px;transform:skewX(-12deg)}
+#charge i{height:27px;width:12px;background:#eae7dc;border-radius:3px;border:1px solid #c3beae}
+#charge i.lit{background:#ffba2d;border-color:#c57814}
+.instructions{flex-wrap:wrap;font-size:14px;color:#4e5667;margin:17px 3px 0;gap:9px}
+.instructions p{margin:0}#restart{min-height:32px;border:0;background:transparent;font-size:14px;padding:2px}
+[hidden]{display:none!important}
+#result{position:absolute;background:#18253980;inset:0;display:grid;place-items:center}
+#result>div{padding:14px 24px;text-align:center;min-width:min(340px,90%);background:var(--paper);border:2px solid var(--ink);border-radius:18px;box-shadow:0 3px 0 var(--ink)}
+#result h2{font-size:26px;letter-spacing:-1px;font-weight:1000;margin:0}
+#details{margin:5px 0 0;font-size:14px}
+#resume{background:var(--sun);margin-top:8px}
+@media(max-width:730px){
+  main{width:96vw;padding:10px 0}
+  header{gap:8px;flex-wrap:wrap;margin-bottom:10px}.brand svg{width:32px;height:32px}
+  .brand,nav,.runner,.metric{gap:5px}.stats{padding:10px 7px;gap:5px}
+  .portrait{width:37px;height:37px}.who select{font-size:15px}.who strong{font-size:10px}
+  .runner{width:42%}.distance{display:none}#remaining{font-size:15px}#remaining small{font-size:8px}
+  #go{min-width:0;padding:8px 18px;height:49px;font-size:17px}#go kbd{display:none}
+  .metric{min-width:64px;justify-content:center!important;text-align:center}.metric b{font-size:19px}
+  .metric small{letter-spacing:1px}.metric:last-child{display:block}
+  #charge{justify-content:center}#charge i{height:15px;width:10px}
+  .controls{padding:12px 8px 14px;gap:5px}
+  .instructions{font-size:13px;padding:0 5px}
+  .sound span{display:none}nav button,nav select{min-height:34px;padding:4px 7px;font-size:13px}
+  .stage{border-radius:17px}
+}
+@media(max-width:500px){
+  header .brand{width:100%;justify-content:center}nav{width:100%;justify-content:center}
+  .portrait{display:none}
+  .who label,.runner:last-child .who label{gap:3px}
+  #course{height:clamp(185px,32dvh,245px)}
+  .instructions{justify-content:center;text-align:center}#feedback{font-size:13px}
+}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:100%;width:min(1080px,96%)}
+.stage,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#pads{display:flex;align-items:stretch;gap:14px;flex:1;max-width:510px}
+.pad{display:flex;align-items:center;justify-content:center;gap:12px;flex:1;background:#ff9c76;
+  box-shadow:0 4px var(--ink),inset 0 3px #ffffff57,inset 0 -6px #9d251525;
+  height:clamp(64px,10dvh,98px);border-radius:20px;font-size:clamp(19px,2vw,24px);font-weight:950;touch-action:none}
+#snap{background:#6ed8ff}
+.pad i{width:23px;height:23px;border-radius:50%;background:var(--ink);border:2px solid var(--ink);box-shadow:inset 0 0 0 3px #ffac84}
+#snap i{transform:rotate(45deg);border-radius:4px;width:21px;height:21px;box-shadow:inset 0 0 0 3px #89e1ff}
+.pad kbd{font:800 15px system-ui;border:1.5px solid;border-radius:6px;min-width:27px;padding:3px 6px;background:#ffffff85;box-shadow:0 1px 0}
+.pad.pressed,.pad:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 4px #15254430;filter:brightness(1.15)}
+#start{position:absolute;z-index:1;left:50%;top:17%;transform:translate(-50%,-50%);background:var(--sun);box-shadow:0 3px var(--ink);font-weight:900;white-space:nowrap;font-size:18px;min-height:42px;padding:6px 24px}
+#start:active:not(:disabled){transform:translate(-50%,calc(-50% + 3px))}
+#result>div{max-width:95%;min-width:min(340px,94%)}
+#resume{min-height:40px}
+.instructions{justify-content:flex-start;column-gap:18px}
+#restart{margin-left:auto;order:3}
+#hint{font-weight:750}
+@media(pointer:coarse){.keys,kbd{display:none}#pads{max-width:660px}.pad{height:clamp(80px,15dvh,145px)}}
+@media(max-width:910px){.brand svg{width:32px;height:32px}nav{gap:5px}nav select,nav button{padding:5px 8px;font-size:14px}.metric{min-width:90px}.controls{padding-inline:14px}.pad{gap:8px;padding:5px 8px}}
+@media(max-width:730px){
+  .sound span,.keys{display:none}.brand{gap:7px}.controls{padding-inline:10px}.metric{min-width:66px}
+  #pads{gap:10px}.instructions{justify-content:center;column-gap:12px}
+  #restart{margin-left:0}#start{font-size:16px;min-height:36px;padding:6px 19px}
+  #result>div{padding:9px 12px}#result h2{font-size:22px}
+}
+@media(max-width:650px){
+  header .brand{width:100%;justify-content:center}nav{width:100%;justify-content:center}
+  nav button,nav select{min-height:38px;padding:4px 6px;font-size:13px;max-width:42%}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;padding:9px 12px 16px}
+  #pads,#go{grid-row:2;grid-column:1/-1;max-width:none}
+  .metric div,.metric:last-child div{display:flex;align-items:center;gap:7px}
+  .metric:first-child{justify-self:start}.metric:last-child{justify-self:end}
+  #charge i{height:13px;width:13px}#charge{gap:4px}.metric b{font-size:18px}
+  .pad{border-radius:17px;height:clamp(80px,14dvh,128px)}
+  .instructions{margin-top:14px;font-size:12px;row-gap:5px}
+  .who select{font-size:16px}.runner{flex-shrink:1;min-width:0}
+  #lane{height:clamp(72px,11.5dvh,106px)}
+}
+@media(max-width:374px){nav button,nav select{font-size:12px;padding-inline:3px}.who select{font-size:14px}.stats{gap:2px}.who strong{font-size:9px}.pad{font-size:17px}#remaining small{letter-spacing:0}.pad kbd{display:none}}
+@media(max-height:670px) and (orientation:portrait){#course{height:30dvh}main{padding-top:5px}header{gap:5px;margin-bottom:6px}.stats{padding-block:5px}.pad{height:72px}}
+@media(max-height:520px) and (orientation:landscape){
+  main{padding:3px 0;width:98%}header{flex-wrap:nowrap;gap:3px;margin-bottom:4px}
+  .brand svg,.portrait,.distance,nav span,.keys{display:none}h1{font-size:19px}
+  nav,header .brand{width:auto}nav button,nav select{min-height:30px;padding:3px 5px;font-size:12px}
+  .stats{padding:2px 12px}.who select{min-height:20px;font-size:14px}.meter{height:5px;margin-top:1px}
+  #remaining{font-size:13px}#remaining small{display:none}
+  .stage{border-radius:15px}
+  #course{height:clamp(119px,calc(100dvh - 221px),255px)}
+  #lane{height:clamp(52px,15dvh,75px)}#start{min-height:30px;font-size:14px;padding:3px 13px}
+  .controls{display:flex;padding:6px 9px 9px;gap:9px}
+  .metric{min-width:65px}.metric div,.metric:last-child div{display:block}
+  .pad,#go{height:clamp(42px,14dvh,68px);border-radius:13px;font-size:17px}
+  #pads{max-width:580px}#feedback{font-size:12px;padding:3px 8px}
+  #result>div{padding:4px 16px}#result h2{font-size:18px}#details{margin:2px 0;font-size:12px}
+  #resume{min-height:28px;margin:2px 0;padding:3px 10px}.instructions{margin-top:9px;font-size:12px}
+}
+/*LOBBY_CSS*/
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="#ffda4b" stroke="#222d45" stroke-width="2.5"/><path d="M11 26h5l4-12 6 20 5-16 3 8h4" stroke="#222d45" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>Beat <span>Sprint</span></h1></div>
+  <nav aria-label="Race settings">
+    <select aria-label="Controls" id="mode"><option value="two">Two pads</option><option value="one">One pad</option></select>
+    <select aria-label="AI difficulty and music tempo" id="level"><option value="0">Easy · 108 BPM</option><option value="1" selected>Normal · 120 BPM</option><option value="2">Hard · 138 BPM</option></select>
+    <button id="sound" class="sound" aria-label="Toggle sound" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l6-5v16l-6-5H2z" fill="currentColor"/><path id="waves" d="M15 7q3 3 0 6M17 4q6 6 0 12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Sound on</span></button>
+    <button id="pause" hidden disabled>Pause</button>
+  </nav>
+</header>
+<!--SELECT-->
+<section class="stage" id="raceStage" hidden aria-label="Rhythm race against AI">
+<div class="stats">
+ <div class="runner"><canvas class="portrait" id="portrait0" width="120" height="120"></canvas><div class="who"><label><strong>YOU</strong><select id="player" aria-label="Your racer"></select></label><div class="meter"><i id="distance0"></i></div></div><div class="distance" id="meters0">0 m</div></div>
+ <div id="remaining"><div id="beats">64</div><small>BEATS LEFT</small></div>
+ <div class="runner"><canvas class="portrait" id="portrait1" width="120" height="120"></canvas><div class="who"><label><strong id="opponent">AI</strong><select id="rival" aria-label="AI racer"></select></label><div class="meter"><i id="distance1"></i></div></div><div class="distance" id="meters1">0 m</div></div>
+</div>
+<div class="track">
+ <canvas id="course" aria-label="You run in the top lane. Your AI rival runs in the bottom lane."></canvas>
+ <button id="start" disabled>Loading…</button>
+ <div id="cue"></div><div id="feedback"></div>
+ <div id="result" hidden><div><h2 id="title"></h2><p id="details"></p><button id="resume" hidden>Resume</button></div></div>
+</div>
+<canvas id="lane" aria-label="Match circles and diamonds when they reach the gold ring"></canvas>
+<div class="controls" id="controls">
+ <div class="metric"><div><small>COMBO</small><b id="combo">0×</b></div></div>
+ <div id="pads" role="group" aria-label="Drum pads">
+   <button id="beat" class="pad" disabled aria-keyshortcuts="F D Space"><i aria-hidden="true"></i>Beat <kbd>F</kbd></button>
+   <button id="snap" class="pad" disabled aria-keyshortcuts="J K"><i aria-hidden="true"></i>Snap <kbd>J</kbd></button>
+ </div>
+ <button id="go" hidden disabled><span>Tap to the beat</span><kbd>SPACE</kbd></button>
+ <div class="metric"><div><small id="power">FAST MODE</small><div id="charge"><i></i><i></i><i></i><i></i></div></div></div>
+</div>
+</section>
+<div class="instructions" id="tips" hidden>
+ <button id="back">Racers</button><button id="challenge" hidden>Challenge a friend</button>
+ <p><span id="hint">Match the shape at the gold ring.</span> <b>Four hits in a row</b> trigger Fast mode.</p><button id="restart">↺ Reset</button>
+ <p>Reach 100 m first or lead after 64 beats. <span class="keys">Press P to pause.</span></p>
+</div>
+</main>
+<script>
+/*TRACK*/
+/*MUSIC*/
+/*RULES*/
+const atlas=/*ATLAS*/{};
+/*PLAYER*/
+/*LOBBY*/
+</script>
+</body>
+</html>

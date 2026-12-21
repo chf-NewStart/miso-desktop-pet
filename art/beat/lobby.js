@@ -1,0 +1,147 @@
+// Invitations are self-contained. The fragment is never sent to the web server.
+const lobby=$('lobby'),roster=$('roster'),track=$('raceStage'),tips=$('tips'),level=$('level');
+const shareBox=$('shareBox'),hero=[$('hero0'),$('hero1')];
+let choosing=0,ghost=null,tiles=[],badInvite=false;
+const label=()=>ghost?'Friend':'AI';
+function inviteIn(){
+  if(!location.hash)return;
+  const match=/^#race=([0-6])([0-6])([012])([12])(?:\.([A-Za-z0-9_-]{1,1024}))?$/.exec(location.hash);
+  if(!match||match[1]===match[2]){badInvite=true;return}
+  const [,host,guest,tempo,style,code]=match;
+  if(code){
+    ghost=decodeReplay(code,Number(tempo),style==='2');
+    if(!ghost){badInvite=true;return}
+  }
+  level.value=tempo;mode.value=style==='2'?'two':'one';
+  selectors[0].value=names[guest];selectors[1].value=names[host];
+}
+function openInvitation(){
+  const played=state==='done'&&race.over;
+  const base=location.protocol==='https:'?
+    location.origin+location.pathname:'https://houfu72.com/miso-desktop-pet/';
+  const code=played?race.replayCode():'';
+  const players=selectors.map(s=>names.indexOf(s.value)).join('');
+  const url=base+'#race='+players+level.value+(race.dual?'2':'1')+(code?'.'+code:'');
+  $('shareTitle').textContent=played?'Challenge a friend':'Invite a friend';
+  $('inviteText').textContent=played?'Your friend races a replay of your run as '+selectors[0].value+'. The link stores your timing and race settings.':'Share this matchup. Your friend picks a racer and faces '+selectors[0].value+' as an AI opponent. Finish a race to send your own run.';
+  $('link').value=url;$('copyStatus').textContent='';
+  $('share').hidden=typeof navigator.share!=='function';
+  shareBox.showModal();
+}
+$('link').onclick=()=>$('link').select();
+$('closeLink').onclick=()=>shareBox.close();
+$('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('link').value);
+    $('copyStatus').textContent='Link copied!';
+  }catch{
+    $('link').select();$('copyStatus').textContent='Select Copy to share the highlighted link.';
+  }
+};
+$('share').onclick=async()=>{
+  try{
+    await navigator.share({title:'Beat Sprint',text:state==='done'?'Can you beat my run?':'Pick a racer and try Beat Sprint!',url:$('link').value});
+  }catch(e){if(e.name!=='AbortError')$('copyStatus').textContent='Try Copy link instead.'}
+};
+$('challenge').onclick=$('invite').onclick=openInvitation;
+const headCrop={
+  Houfu:[66,0,188],Ittisak:[70,0,188],Nasser:[59,0,202],Husam:[71,0,178],
+  Sardaar:[76,0,169],Miso:[139,28,165],Maple:[68,0,183]
+};
+function portrait(canvas,name){
+  const c=canvas.getContext('2d'),[x,y,w]=headCrop[name];
+  c.clearRect(0,0,canvas.width,canvas.height);
+  c.drawImage(images[name],x,y,w,w,0,0,canvas.width,canvas.height);
+}
+function drawSelection(time){
+  const frame=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.floor(time*.005)%16;
+  hero.forEach((canvas,i)=>{
+    const name=selectors[i].value,cat=name==='Miso',c=canvas.getContext('2d');
+    const offset=cat?38:0;
+    c.clearRect(0,0,600,500);
+    c.drawImage(images[name],frame*320+offset,cat?8:0,cat?282:320,cat?235:256,-75,-3,750,612);
+  });
+}
+function syncRoster(){
+  const picks=selectors.map(s=>s.value);
+  for(const [i,name] of picks.entries())$('name'+i).textContent=name;
+  for(const i of [0,1])$('side'+i).setAttribute('aria-pressed',String(i===choosing));
+  $('side1').disabled=!!ghost;
+  lobby.dataset.edit=String(choosing);
+  $('enemy').textContent=ghost?'Replay':'AI RIVAL';$('opponent').textContent=ghost?'FRIEND':'AI';
+  $('swap').hidden=!ghost;
+  $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
+  $('play').textContent=ghost?'Race replay':'Start race';
+  $('play').disabled=$('swap').disabled=$('invite').disabled=false;
+  $('lobbyTip').textContent=badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
+    'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
+    'Tap a large portrait to switch sides, then pick a racer from the grid.';
+  for(const [i,button] of tiles.entries()){
+    const side=picks.indexOf(names[i]);
+    if(side===-1)delete button.dataset.side;else button.dataset.side=String(side);
+    button.dataset.tag=side===0?'YOU':ghost?'VS':'AI';
+    button.setAttribute('aria-pressed',String(side===choosing));
+    button.disabled=!!ghost&&side===1;
+  }
+  level.disabled=mode.disabled=selectors[1].disabled=!!ghost;
+  if(lobby.hidden===false)drawSelection(performance.now());
+}
+function selectSide(i){
+  if(!ready||ghost&&i===1)return;
+  choosing=i;syncRoster();
+}
+function pick(name){
+  const other=selectors[1-choosing],active=selectors[choosing];
+  if(ghost&&other.value===name)return;
+  if(name===other.value)other.value=active.value;
+  active.value=name;
+  badInvite=false;reset();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    hero[choosing].animate([{opacity:.4,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:175});
+}
+function prepareLobby(){
+  inviteIn();
+  for(const name of names){
+    const tile=document.createElement('button'),face=document.createElement('canvas'),tag=document.createElement('b');
+    tile.className='tile';tile.setAttribute('aria-label',name);tile.title=tag.textContent=name;
+    face.width=face.height=180;portrait(face,name);
+    tile.append(face,tag);tile.onclick=()=>pick(name);roster.append(tile);tiles.push(tile);
+  }
+  const random=document.createElement('button');
+  random.className='tile';random.innerHTML='<em>?</em><b>Random</b>';random.setAttribute('aria-label','Random racer');
+  random.onclick=()=>{
+    const pool=names.filter(n=>!selectors.some(s=>s.value===n));
+    pick(pool[Math.floor(Math.random()*pool.length)]);
+  };
+  roster.append(random);
+  for(let i=0;i<4;i++){
+    const empty=document.createElement('button');
+    empty.className='tile locked';empty.disabled=true;empty.title='Future racer';
+    empty.setAttribute('aria-label','Future racer');
+    empty.innerHTML='<svg viewBox="0 0 100 90" aria-hidden="true"><path fill="#090f1e" d="M0 90Q1 76 29 72L34 65Q27 60 26 52Q15 52 18 37L21 35'+
+      ['Q10 24 24 13L22 4L36 10Q60 -6 76 16L88 14L80 31','L13 8Q27 6 39 16Q51 11 60 16L84 5L79 33','Q12 31 16 22Q12 8 34 14Q42 -4 57 9Q71 1 76 17Q92 17 79 33','L14 25L26 26L23 10L40 13L54 4L69 15L81 12L79 32'][i]+
+      'Q91 49 75 51Q72 61 66 65L73 72Q98 76 100 90Z"/></svg><strong>?</strong><b>Locked</b>';
+    roster.append(empty);
+  }
+}
+function showLobby(){
+  lobby.hidden=false;track.hidden=tips.hidden=$('pause').hidden=true;
+  choosing=0;reset();window.scrollTo(0,0);
+}
+function showTrack(){
+  lobby.hidden=true;track.hidden=tips.hidden=$('pause').hidden=false;
+  window.scrollTo(0,0);size();
+}
+for(const i of [0,1])$('side'+i).onclick=()=>selectSide(i);
+window.addEventListener('hashchange',()=>{
+  if(!ready)return;
+  if(shareBox.open)shareBox.close();
+  ghost=null;badInvite=false;inviteIn();showLobby();
+});
+$('swap').onclick=()=>{
+  ghost=null;choosing=0;
+  if(location.protocol.startsWith('http'))history.replaceState(null,'',location.pathname);
+  reset();
+};
+$('play').onclick=()=>begin();
+$('back').onclick=showLobby;
