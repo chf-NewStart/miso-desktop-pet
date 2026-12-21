@@ -258,17 +258,19 @@ main{max-width:100%;width:min(1080px,96%)}
   #roster .tile em{font-size:8dvh}
   .locked strong{top:50%}
 }
-#choose{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
-#chooser{display:flex;gap:9px;margin:0 auto 18px;max-width:610px}
-#chooser button{position:relative;flex:1;text-transform:uppercase;font-weight:950;font-style:italic;font-size:clamp(13px,1.65vw,19px);line-height:1.1;letter-spacing:-.025em;background:#141f34;color:#ffad8f;min-height:42px;border:2px solid #ff9977;border-radius:8px;transform:skew(-6deg);padding:5px 6px}
-#chooser #pick1{color:#8ddfff;border-color:#6cd4ff}
-#chooser #pick0[aria-pressed=true]{color:#142138;background:#ff9368}
-#chooser #pick1[aria-pressed=true]{color:#142138;background:#6cdbff}
-#chooser button[aria-pressed=true]::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:10px solid transparent;border-bottom:0;border-top-color:#ff9977}
-#chooser #pick1[aria-pressed=true]::after{border-top-color:#6cd4ff}
-.fighter[aria-pressed=true] canvas{filter:drop-shadow(-2px 0 #fff7a3) drop-shadow(2px 0 #fff7a3) drop-shadow(0 4px #18233b58)}
-@media(max-width:575px){#chooser{gap:6px;margin-bottom:14px}#chooser button{font-size:clamp(11px,3.28vw,14px);min-height:36px;padding:4px 1px}.actions #swap{min-width:0}}
-@media(orientation:landscape) and (max-height:560px){#chooser{margin-bottom:10px;max-width:460px}#chooser button{font-size:12px;min-height:27px}#chooser button[aria-pressed=true]::after{border-width:6px;border-bottom:0}.arena{height:34dvh}}
+.arena>.selection{pointer-events:none;z-index:1;filter:drop-shadow(0 1px 1px #0c1427)}
+.selection path{display:none;fill:none;stroke:#fff243;stroke-width:8px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#lobby[data-edit="0"] .selection .left,#lobby[data-edit="1"] .selection .right{display:block}
+.versus{z-index:2}
+.fighter[aria-pressed=false]:not(:disabled){filter:saturate(.78) brightness(.94)}
+.fighter[aria-pressed=true] canvas{filter:drop-shadow(3px 0 #ffffc4) drop-shadow(-3px 0 #ffffc4) drop-shadow(0 -3px #ffffc4) drop-shadow(0 5px #14234485)}
+.fighterName{bottom:7%}
+#choose{display:flex;justify-content:center;align-items:center;gap:12px;color:white;text-transform:uppercase;font-size:clamp(17px,2.2vw,25px);font-style:italic;letter-spacing:-.025em;line-height:1.16;margin:0 0 16px;font-weight:950}
+#choose::before,#choose::after{content:'';display:block;width:9%;height:5px;background:repeating-linear-gradient(90deg,#ffe254 0 7px,transparent 7px 10px);transform:skew(-24deg)}
+.tile[aria-pressed=true]{border-color:#fff243;box-shadow:0 0 0 3px #fff243,0 0 13px #ffb836ad}
+#lobbyTip{white-space:normal}
+@media(max-width:575px){.selection path{stroke-width:5px}#choose{font-size:16px;margin-bottom:11px}.actions #swap{min-width:0}.fighter[aria-pressed=true] canvas{filter:drop-shadow(2px 0 #ffffc4) drop-shadow(-2px 0 #ffffc4) drop-shadow(0 -2px #ffffc4)}}
+@media(orientation:landscape) and (max-height:560px){#choose{font-size:14px;margin:0 0 8px}.selection path{stroke-width:5px}.arena{height:36dvh}}
 
 </style>
 <meta name="application-name" content="Beat Sprint">
@@ -412,6 +414,10 @@ main{max-width:100%;width:min(1080px,96%)}
   <path d="M568 0H580L535 82 556 70 512 118 533 78 517 89ZM476 234 466 263 483 251 451 315H440Z" fill="#e0ffff"/>
 </svg>
 
+    <svg class="selection" viewBox="0 0 960 315" preserveAspectRatio="none" aria-hidden="true">
+      <path class="left" d="M9 9 H530 L455 181 L466 175 L411 306 H9 Z"/>
+      <path class="right" d="M558 9 H951 V306 H441 L501 145 L489 151 Z"/>
+    </svg>
     <button id="side0" class="fighter" aria-label="Pick your racer" aria-pressed="true">
       <canvas width="600" height="500" id="hero0"></canvas>
       <span class="fighterName"><small>YOU</small><b id="name0">Houfu</b></span>
@@ -423,11 +429,7 @@ main{max-width:100%;width:min(1080px,96%)}
     <span class="versus" aria-hidden="true">VS</span>
   </div>
   <div class="selectPanel">
-    <div id="chooser" role="group" aria-label="Whose racer do you want to change?">
-      <button id="pick0" aria-pressed="true">Choose your racer</button>
-      <button id="pick1" aria-pressed="false">Choose AI rival</button>
-    </div>
-    <div id="choose" aria-live="polite"></div>
+    <h2 id="choose" aria-live="polite">Choose your racer</h2>
     <div id="roster" role="group" aria-labelledby="choose"></div>
     <div class="actions">
       <button id="swap" hidden>Play AI</button>
@@ -1527,7 +1529,7 @@ function inviteIn(){
 function openInvitation(){
   const played=state==='done'&&race.over;
   const base=location.protocol==='https:'?
-    location.origin+location.pathname:'https://chf-newstart.github.io/miso-desktop-pet/';
+    location.origin+location.pathname:'https://houfu72.com/miso-desktop-pet/';
   const code=played?race.replayCode():'';
   const players=selectors.map(s=>names.indexOf(s.value)).join('');
   const url=base+'#race='+players+level.value+(race.dual?'2':'1')+(code?'.'+code:'');
@@ -1575,18 +1577,16 @@ function syncRoster(){
   const picks=selectors.map(s=>s.value);
   for(const [i,name] of picks.entries())$('name'+i).textContent=name;
   for(const i of [0,1])$('side'+i).setAttribute('aria-pressed',String(i===choosing));
-  for(const i of [0,1])$('pick'+i).setAttribute('aria-pressed',String(i===choosing));
-  $('side1').disabled=$('pick1').disabled=!!ghost;
-  $('pick1').textContent=ghost?'Friend replay':'Choose AI rival';
+  $('side1').disabled=!!ghost;
   lobby.dataset.edit=String(choosing);
   $('enemy').textContent=ghost?'Replay':'AI RIVAL';$('opponent').textContent=ghost?'FRIEND':'AI';
   $('swap').hidden=!ghost;
-  $('choose').textContent=(choosing?'Choosing AI rival, ':'Choosing your racer, ')+picks[choosing]+' selected';
+  $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
   $('play').textContent=ghost?'Race replay':'Start race';
   $('play').disabled=$('swap').disabled=$('invite').disabled=false;
   $('lobbyTip').textContent=badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
-    mode.value==='two'?'● Beat on the left   ·   ◆ Snap on the right   ·   Match the shapes at the gold ring.':'Tap the pad or press Space when each note reaches the gold ring.';
+    'Tap a large portrait to switch sides, then pick a racer from the grid.';
   for(const [i,button] of tiles.entries()){
     const side=picks.indexOf(names[i]);
     if(side===-1)delete button.dataset.side;else button.dataset.side=String(side);
@@ -1643,7 +1643,7 @@ function showTrack(){
   lobby.hidden=true;track.hidden=tips.hidden=$('pause').hidden=false;
   window.scrollTo(0,0);size();
 }
-for(const i of [0,1])$('side'+i).onclick=$('pick'+i).onclick=()=>selectSide(i);
+for(const i of [0,1])$('side'+i).onclick=()=>selectSide(i);
 window.addEventListener('hashchange',()=>{
   if(!ready)return;
   if(shareBox.open)shareBox.close();
