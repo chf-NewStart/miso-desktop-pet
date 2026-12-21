@@ -529,6 +529,64 @@ nav :is(select,button):disabled{opacity:.84;-webkit-text-fill-color:#f9f6ff}
  #controls.dual #power{display:none}#controls.dual .metric #charge i{height:5px}
 }
 
+/* The switches and dial are mounted on the top rail. */
+header nav{display:flex;align-items:flex-end;gap:clamp(8px,1.4vw,17px)}
+.rocker{min-width:0}
+.rocker>span,nav #sound span{display:block;color:#191630;text-shadow:0 1px #d9ceffb0;font:900 10px/1.3 ui-monospace,monospace;text-align:center;text-transform:uppercase;letter-spacing:.055em;white-space:nowrap;padding:0 0 3px}
+.rocker>div{display:flex;isolation:isolate;background:#17172b;padding:3px 3px 5px;box-shadow:inset 0 2px 4px #050420,0 1.4px 1px #c5bbf6;border-radius:10px;gap:2px}
+header nav .rocker button{
+  min-height:36px;flex:auto;color:#e5e7f3;padding:3px 11px;font-size:13px;
+  border:1px solid #151324;box-shadow:inset 0 1px 1px #ffffff54,0 2px #090815;
+  border-radius:4px;background:linear-gradient(#47465b,#2c2c43);font-weight:850;
+  max-width:none;white-space:nowrap;
+}
+.rocker button:first-child{border-radius:7px 3px 3px 7px}
+.rocker button:last-child{border-radius:3px 7px 7px 3px}
+.rocker.mode-rocker>div{flex-direction:row-reverse}
+.rocker.mode-rocker button:first-child{border-radius:3px 7px 7px 3px}
+.rocker.mode-rocker button:last-child{border-radius:7px 3px 3px 7px}
+header nav .rocker button[aria-pressed=true]{background:linear-gradient(#ffcd57,#ffe186 78%,#ffdc68);color:#201a39;text-shadow:0 1px #fff6;transform:translateY(2px);box-shadow:inset 0 2px 2px #8c511e80,0 1px 1px #120e1f}
+header nav .rocker button:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+header nav #sound,header nav #sound:active{padding:0;border:none;background:none;box-shadow:none;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:50px;transform:none}
+header nav #sound i{position:relative;border-radius:50%;width:44px;height:44px;display:block;
+  background:repeating-conic-gradient(#191526 0deg 6deg,#4c475b 7deg 10deg);
+  border:3px solid #292436;box-shadow:0 2px 1px #c3b6f7,0 -2px 2px #31245c,inset 0 2px 3px #100d17}
+header nav #sound i:before{content:'';position:absolute;inset:3px;border-radius:50%;background:linear-gradient(135deg,#58576a,#212032 80%);box-shadow:inset 0 2px 1px #878797,0 2px 3px #03030a}
+header nav #sound i:after{content:'';background:#ffe478;border-radius:2px;width:3px;height:12px;position:absolute;top:3px;left:calc(50% - 1.5px);transform-origin:50% 16px;transform:rotate(var(--knob-angle));transition:transform 100ms ease-out;box-shadow:0 1px #0008}
+header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);box-shadow:inset 0 2px 1px #fff4,0 3px #14152a,0 4px 1px #beb3ec;border-radius:20px;color:#fff;font-size:13px;padding:4px 10px;min-height:40px;white-space:nowrap}
+@media(max-width:900px) and (min-height:561px){
+  header{flex-wrap:wrap;gap:9px}
+  header .brand{width:100%;justify-content:center;min-height:38px}
+  header nav{width:100%;justify-content:center;gap:clamp(5px,2.8vw,17px)}
+  header nav #bests,header nav #pause{position:absolute;right:0;top:0;font-size:12px;min-height:33px;padding:3px 8px;min-width:52px}
+  header nav .rocker button{padding-inline:clamp(6px,2.1vw,12px)}
+}
+@media(max-width:460px){
+  header .brand{justify-content:flex-start;min-height:34px}
+  header nav .rocker button{font-size:12px}
+}
+@media(max-width:385px){
+  header nav{gap:4px}
+  header nav .rocker button{padding-inline:5px;font-size:11px;min-height:35px}
+  header nav .mode-rocker button{min-width:26px}
+  header nav #sound{min-width:44px}
+  .rocker>span,nav #sound span{font-size:9px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  header{flex-wrap:nowrap;align-items:center}header .brand{width:auto;min-height:0}
+  header nav{width:auto;gap:5px}
+  header nav .rocker button{min-height:23px;font-size:10px;padding:2px 6px}
+  header nav #sound i{width:31px;height:31px}
+  header nav #sound i:after{top:1px;height:9px;transform-origin:50% 11.5px}
+  header nav #sound,header nav #sound:active{min-width:40px}
+  header nav #sound span,.rocker>span{font-size:8px;padding-bottom:0}
+  header nav #bests,header nav #pause{min-height:28px;font-size:11px;padding:3px 6px}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:660px){
+  header .brand:after{display:none}header h1{font-size:14px}header .brand{gap:0}
+}
+@media(prefers-reduced-motion:reduce){header nav #sound i:after{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1252,8 +1310,9 @@ function createMusic(ctx) {
   function mute(value) {
     if (stopped) return;
     muted = !!value;
-    if (!playing.size) out.gain.value = muted ? 0 : 1;
-    else fade(muted ? 0 : 1);
+    const gain = muted ? 0 : [0,.18,.48,1][soundStep];
+    if (!playing.size) out.gain.value = gain;
+    else fade(gain);
   }
   function stop() {
     if (stopped) return;
@@ -1481,6 +1540,7 @@ const atlas={"Miso":"data:image/webp;base64,UklGRj5SCwBXRUJQVlA4WAoAAAAQAAAA/xMA
 const $=id=>document.getElementById(id);
 const touchDeck = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches || !!window.webkit?.messageHandlers?.beat;
 if(touchDeck) document.documentElement.classList.add('touchDeck');
+let soundStep=3;
 const images={},names=['Houfu','Ittisak','Nasser','Husam','Sardaar','Miso','Maple'];
 const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('course');
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
@@ -1723,13 +1783,6 @@ function loop(now){
   drawTrack(course.ctx,course.w,course.h,images,race.players,now/1000);
   showLane(b);display();
 }
-$('sound').onclick=()=>{
-  muted=!muted;music?.mute(muted);
-  $('sound').setAttribute('aria-pressed',String(!muted));
-  $('sound').querySelector('span').textContent=muted?'Sound off':'Sound on';
-  $('waves').setAttribute('opacity',muted?'0':'1');
-  $('sound').blur();
-};
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
 $('resume').onclick=()=>{if(state==='done')begin();else togglePause();$('resume').blur()};
 start.onclick=()=>{begin();start.blur()};
@@ -1922,6 +1975,89 @@ $('swap').onclick=()=>{
 };
 $('play').onclick=()=>begin();
 $('back').onclick=showLobby;
+
+
+// The existing game owns settings, including replay locks and race resets.
+// Each rocker mirrors one of those settings, with a detent for each value.
+function installSelector(input, caption, labels) {
+  input.hidden=true;
+  const assembly=document.createElement('div');
+  assembly.className='rocker '+input.id+'-rocker';
+  assembly.setAttribute('role','group');
+  assembly.setAttribute('aria-label',input.getAttribute('aria-label'));
+  const legend=document.createElement('span');
+  const strip=document.createElement('div');
+  assembly.append(legend,strip);
+  input.before(assembly);
+  const switches=labels.map((name,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.innerText=name;
+    button.setAttribute('aria-label',input.options[i].textContent);
+    button.onclick=()=>{
+      if(!ready||input.disabled||i===input.selectedIndex)return;
+      input.selectedIndex=i;
+      input.dispatchEvent(new Event('change'));
+      button.blur();
+    };
+    strip.appendChild(button);
+    return button;
+  });
+  function sync(){
+    legend.textContent=caption+(input===level?' · '+levels[input.selectedIndex].bpm+' BPM':'');
+    switches.forEach((button,i)=>{
+      button.disabled=input.disabled||!ready;
+      button.setAttribute('aria-pressed',String(input.selectedIndex===i));
+    });
+  }
+  new MutationObserver(sync).observe(input,{attributes:true,attributeFilter:['disabled']});
+  input.addEventListener('change',sync);
+  sync();
+  return sync;
+}
+const syncPads=installSelector(mode,'Pads',['2','1']);
+const syncTempo=installSelector(level,'Speed',['Easy','Normal','Hard']);
+const baseSyncRoster=syncRoster;
+syncRoster=()=>{baseSyncRoster();syncPads();syncTempo()};
+
+// Stepped game volume never changes device volume. A tap cycles the knob,
+// and dragging or arrow keys choose a position without wrapping.
+const volumeKnob=$('sound');
+volumeKnob.title='Game volume · tap or drag';
+volumeKnob.removeAttribute('aria-pressed');
+volumeKnob.innerHTML='<span></span><i aria-hidden="true"></i>';
+function setVolume(step) {
+  soundStep=Math.max(0,Math.min(3,step));
+  muted=soundStep===0;
+  volumeKnob.querySelector('span').textContent='VOL '+(soundStep||'OFF');
+  volumeKnob.setAttribute('aria-label','Game volume, '+(soundStep?soundStep+' of 3':'off')+'. Tap to change');
+  volumeKnob.style.setProperty('--knob-angle',(-120+80*soundStep)+'deg');
+  music?.mute(muted);
+}
+let grip;
+volumeKnob.addEventListener('pointerdown',event=>{
+  if(grip||event.button!==0)return;
+  volumeKnob.setPointerCapture(event.pointerId);
+  grip={id:event.pointerId,x:event.clientX,y:event.clientY,step:soundStep,moved:false};
+});
+volumeKnob.addEventListener('pointermove',event=>{
+  if(!grip||grip.id!==event.pointerId)return;
+  const d=(event.clientX-grip.x)+(grip.y-event.clientY);
+  if(Math.abs(d)>8)grip.moved=true;
+  if(grip.moved)setVolume(grip.step+Math.round(d/16));
+});
+volumeKnob.addEventListener('pointerup',event=>{
+  if(grip?.id!==event.pointerId)return;
+  if(!grip.moved)setVolume((soundStep+1)%4);
+  grip=null;
+});
+volumeKnob.onlostpointercapture=()=>{grip=null};
+volumeKnob.onclick=e=>{if(e.detail===0)setVolume((soundStep+1)%4);volumeKnob.blur()};
+volumeKnob.onkeydown=e=>{
+  const step={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if(step){e.preventDefault();setVolume(soundStep+step)}
+};
+setVolume(soundStep);
 
 </script>
 </body>
