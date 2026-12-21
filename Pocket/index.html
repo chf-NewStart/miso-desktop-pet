@@ -366,6 +366,86 @@ nav select{color-scheme:dark}#bests{color:#242345}
 }
 @media(prefers-reduced-motion:reduce){#controls .pad,#controls .pad:after,#controls #go,#controls #go:after{transition:none!important}}
 
+/* One moulded case around both screen and keys. */
+body{background:radial-gradient(ellipse at 38% 25%,#39384e 0%,#202132 57%,#111422 100%);padding:calc(env(safe-area-inset-top) + clamp(6px,1.7dvh,23px)) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 17px) env(safe-area-inset-left);display:flex;flex-direction:column;justify-content:safe center}
+main{
+  --lip:clamp(13px,3.7vw,32px);
+  --case:radial-gradient(ellipse at 25% 8%,#aca2ff55,transparent 50%),linear-gradient(105deg,#ffffff18 0%,transparent 22%,#33286722 74%,#8877e735),linear-gradient(161deg,#7168b3,#504788 56%,#6558ab);
+  width:min(960px,calc(100% - 24px));padding:var(--lip);padding-top:clamp(13px,1.85dvh,25px);
+  position:relative;background:var(--case);border:1px solid #413d71;border-radius:clamp(25px,5vw,44px) clamp(25px,5vw,44px) clamp(34px,7vw,66px) clamp(34px,7vw,66px);
+  box-shadow:inset 0 3px 2px #ffffff78,inset 3px 0 2px #c8beff5c,inset -4px 0 3px #2719526b,inset 0 -4px 3px #2a2158a6,0 3px 0 #201b43,0 8px 0 #453976,0 11px 1px #17152c,0 18px 26px #05051791;
+}
+header{position:relative;margin:0 1% 12px}
+header .brand{gap:8px}.brand svg{width:32px;height:32px}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.055em}
+header .brand:after{content:'';display:inline-block;width:7px;height:7px;margin-left:3px;background:#95ffd5;border-radius:100%;border:1px solid #314558;box-shadow:0 0 6px 1px #68ffdf,inset 0 1px 2px white}
+nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px solid #171629;box-shadow:inset 0 2px 1px #ffffff30,0 2px 1px #181133,0 3px 1px #d9d1fe6e;font-size:14px;min-height:37px}
+#lobbyTip{color:#f3f0ff;text-shadow:0 1px #262040;margin-bottom:4px}
+.arena,.selectPanel{border:clamp(5px,1.1vw,10px) solid #11121d}
+.arena{border-bottom:0;box-shadow:0 -2px 2px 1px #30295c,0 0 0 2px #a69edb}
+.selectPanel{border-top:0;background:linear-gradient(155deg,#2d324d,#12162e);box-shadow:0 2px 1px #bfb5f1,0 3px 2px #1f1746;margin-bottom:7px}
+.stage{background:transparent;overflow:visible;border:0;box-shadow:none}
+#controls,#controls.dual{background:transparent;border:0;box-shadow:none;padding:clamp(21px,3.25dvh,37px) 0 14px}
+#controls:after{bottom:5%;height:5px;width:65px;box-shadow:0 8px #1c173b;opacity:.93}
+.glass{position:relative;border:clamp(7px,1.5vw,14px) solid #13131e;overflow:hidden;border-radius:clamp(15px,3vw,27px);background:#151625;box-shadow:0 -3px 1px #312957,0 2px 2px #cdc6ff,0 0 0 3px #453d79}
+.glass:after{content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;background:linear-gradient(126deg,#ffffff16 0 14%,#ffffff04 14.2% 23%,transparent 23.3%);box-shadow:inset 0 3px 7px #09092180,inset 0 -1px 3px #fff3}
+#controls.dual .pad{height:clamp(90px,min(27vw,16dvh),170px)}
+#controls .pad i{width:clamp(18px,5.4vw,34px)}
+#controls #snap i{width:clamp(16px,4.4vw,29px)}
+#controls.dual .pad:before,#controls #go:before{box-shadow:0 -3px 2px #292344,0 3px 1px #b2a6ff,inset 0 6px 7px #0c0a29,0 0 0 5px #403779,0 0 0 6px #2f2756,0 3px 1px 6px #aea3ef}
+#tips{margin:8px 3% 0;justify-content:center;color:#eeeaff;font-size:13px;text-align:center}
+#tips #restart{order:2;margin-left:0}#tips p{order:3}#tips p:last-child{display:none}
+#controls .metric #charge{transform:none}
+#controls.dual .pad{font-size:clamp(13px,1.85vw,18px)}
+#course{height:clamp(166px,min(32dvh,55vw),335px)}
+#lane{height:clamp(66px,11dvh,116px)}
+@media(pointer:fine),(hover:hover){
+  #controls .pad kbd,#controls #go kbd{display:block;color:#fffefa;background:linear-gradient(#383643,#181826);font:900 16px/1.2 ui-monospace,monospace;padding:3px 8px;border:1px solid #110e24;border-radius:6px;text-shadow:none;box-shadow:inset 0 2px #ffffff30,0 1px 1px #fff8}
+  #controls.dual .pad{height:clamp(115px,min(22dvh,28vw),177px);gap:5px}
+  #controls .pad i{width:clamp(17px,3dvh,30px)}#controls #snap i{width:clamp(15px,2.6dvh,25px)}
+  #controls.dual .pad{font-size:15px}
+  #controls.dual{grid-template-columns:1fr clamp(90px,16vw,158px) 1fr}
+  #hint{font-size:0}#hint:before{content:'F  ○  Beat    /    J  ◆  Snap. ';white-space:pre;font-size:13px}
+  main:has(#go:not([hidden])) #hint:before{content:'Space to tap. '}
+}
+@media(max-width:730px){
+  header{flex-wrap:wrap;margin-inline:0}header .brand,nav{width:100%;justify-content:center}
+  nav{gap:5px}nav button,nav select{font-size:12px;min-width:0;padding:4px 6px}
+  #controls.dual{gap:0 2px;grid-template-columns:1fr 66px 1fr}
+  #controls.dual .metric small{letter-spacing:.2px;font-size:9px}
+  #controls.dual .metric b{font-size:20px}
+  #controls:after{width:48px;height:4px;bottom:8%;box-shadow:0 7px #1c173b}
+  .runner{min-width:0}.runner label{gap:2px}#remaining small{font-size:7px;letter-spacing:.4px}
+  .who select{font-size:14px;min-width:0;max-width:100%}.runner .who strong{font-size:9px}
+  #tips{margin:7px 0 2px;font-size:11px}#tips p{width:100%;margin-top:2px}
+  #controls #go{font-size:11px}
+  .instructions #restart,#back,#challenge{padding:5px 9px;font-size:12px}
+  #lobbyTip{font-size:12px;margin:12px 3px 6px}
+  #controls:not(.dual):after{display:none}
+}
+@media(max-height:760px) and (orientation:portrait){
+  main{padding-top:11px}header{margin-bottom:8px;gap:5px}
+  #course{height:27dvh}#lane{height:10dvh}
+  #controls,#controls.dual{padding:17px 0 8px}
+  #controls.dual .pad{height:clamp(80px,14dvh,103px)}
+  #controls:after{display:none}
+  .selectPanel{padding-bottom:14px}
+  #tips p{display:none}
+}
+@media(orientation:landscape) and (max-height:560px){
+  body{padding-block:3px calc(env(safe-area-inset-bottom) + 9px)}main{padding:5px 14px 8px;border-radius:22px;width:98%;box-shadow:inset 0 2px 2px #fff6,0 5px #372865}
+  header{margin:0 5px 5px;flex-wrap:nowrap}header .brand,nav{width:auto}h1{font-size:18px}
+  nav select,nav button{font-size:12px;padding:2px 6px;min-height:30px}
+  #controls,#controls.dual{padding:10px 0 3px}
+  #controls.dual .pad,#controls #go{height:clamp(43px,14dvh,70px);font-size:11px}
+  #controls .pad i,#controls #snap i{width:14px}#controls.dual .metric b{font-size:14px}
+  #controls .pad kbd{font-size:12px;padding:1px 3px;min-width:17px}
+  .glass{border-width:4px}#course{height:max(71px,calc(100dvh - 260px - env(safe-area-inset-bottom)))}#lane{height:12dvh}
+  #tips{margin:5px 0 0}#tips button{min-height:26px;font-size:11px;padding:2px 9px}
+  .arena{height:33dvh}#lobbyTip{margin:7px 0 0;font-size:11px}
+  .selectPanel{padding-bottom:10px}
+}
+
 </style>
 </head>
 <body>
@@ -533,7 +613,7 @@ nav select{color-scheme:dark}#bests{color:#242345}
 </dialog>
 
 <section class="stage" id="raceStage" hidden aria-label="Rhythm race against AI">
-<div class="stats">
+<div class="glass"><div class="stats">
  <div class="runner"><canvas class="portrait" id="portrait0" width="120" height="120"></canvas><div class="who"><label><strong>YOU</strong><select id="player" aria-label="Your racer"></select></label><div class="meter"><i id="distance0"></i></div></div><div class="distance" id="meters0">0 m</div></div>
  <div id="remaining"><div id="beats">64</div><small>BEATS LEFT</small></div>
  <div class="runner"><canvas class="portrait" id="portrait1" width="120" height="120"></canvas><div class="who"><label><strong id="opponent">AI</strong><select id="rival" aria-label="AI racer"></select></label><div class="meter"><i id="distance1"></i></div></div><div class="distance" id="meters1">0 m</div></div>
@@ -545,7 +625,7 @@ nav select{color-scheme:dark}#bests{color:#242345}
  <div id="result" hidden><div><h2 id="title"></h2><p id="details"></p><button id="resume" hidden>Resume</button></div></div>
 </div>
 <canvas id="lane" aria-label="Match circles and diamonds when they reach the gold ring"></canvas>
-<div class="controls" id="controls">
+</div><div class="controls" id="controls">
  <div class="metric"><div><small>COMBO</small><b id="combo">0×</b></div></div>
  <div id="pads" role="group" aria-label="Drum pads">
    <button id="beat" class="pad" disabled aria-keyshortcuts="F D Space"><i aria-hidden="true"></i>Beat <kbd>F</kbd></button>
