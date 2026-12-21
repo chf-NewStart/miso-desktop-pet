@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf6e9">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Beat Sprint · Privacy policy</title>
+<meta name="description" content="How Beat Sprint handles local race statistics, optional sharing, browser play and support email.">
+<link rel="icon" href="../icon-192.png" type="image/png">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#222d45;--sun:#ffda4b;--paper:#fffdf6;--blue:#16579b}
+body{margin:0;color:var(--ink);background:#fbf6e9 radial-gradient(#eae3d4 1px,transparent 1px) 0 0/18px 18px;font:1.04rem/1.55 system-ui,sans-serif}
+header,main,footer{width:min(46rem,92%);margin:auto}
+header,footer,nav,.brand,.action,.flow{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.25rem}
+header,footer{justify-content:space-between;padding:1.25rem .1rem}
+a{color:var(--blue);text-underline-offset:.19em;text-decoration-thickness:.08em}
+a:hover{text-decoration-thickness:.13em}
+a:focus-visible{outline:3px solid #8d45c4;outline-offset:4px}
+h1,h2,.brand,.action,.flow,nav{font-family:ui-rounded,"Avenir Next",system-ui,sans-serif}
+.brand{font-size:1.6rem;letter-spacing:-.055em;font-weight:950;font-style:italic;color:var(--ink);text-decoration:none;gap:.55rem}
+.brand img{width:2.5rem;height:2.5rem;border:2px solid var(--ink);border-radius:.75rem}
+.brand b{color:#c42f30;font-weight:inherit}
+nav a{padding:.55rem 0;font-weight:750}
+nav a[aria-current]{text-decoration:none;color:var(--ink);background:linear-gradient(var(--sun),var(--sun)) 0 75%/100% .38rem no-repeat}
+main{background:var(--paper);border:2px solid var(--ink);border-radius:1.4rem;box-shadow:0 4px var(--ink);overflow:hidden}
+.intro,article{padding:clamp(1.2rem,5vw,2.5rem)}
+.intro{color:white;background:linear-gradient(152deg,#2b4165,#18233b)}
+h1{font-size:clamp(2rem,6vw,2.85rem);letter-spacing:-.045em;line-height:1.05;font-style:italic;font-weight:950;margin:0 0 .8rem}
+h1:before{content:"";display:block;width:4.4rem;height:6px;margin:0 0 1.15rem;transform:skew(-25deg);background:repeating-linear-gradient(90deg,var(--sun) 0 8px,transparent 8px 12px)}
+h2{font-weight:850;line-height:1.2;letter-spacing:-.025em;margin:0 0 .65rem;font-size:1.38rem}
+section+section{margin-top:1.45rem;padding-top:1.5rem;border-top:1px solid #ddd8cb}
+p{margin:0}p+p{margin-top:.7em}
+.action{max-width:100%;width:fit-content;display:inline-block;background:var(--sun);color:var(--ink);font-weight:800;border-radius:.75rem;padding:.68rem 1rem;box-shadow:0 3px #d5852c;margin-top:1.15rem;text-decoration:none;overflow-wrap:anywhere}
+.action:hover{background:#ffe780}
+.flow{margin:.95rem 0;gap:.45rem .65rem;font-weight:800;font-size:.96rem;line-height:1.25}
+.flow span{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem .8rem;background:#fff1bd;border-radius:.62rem}
+code{font-size:.97em;color:#1a4777}
+footer{font-size:.93rem;font-weight:650;padding-bottom:2rem}
+a{overflow-wrap:anywhere}
+@media(max-width:28rem){header{gap:.1rem;padding:1rem .2rem .6rem}header nav{width:100%}footer{gap:.3rem}footer a{padding:.45rem 0}body{font-size:1rem}}
+</style>
+
+</head>
+<body>
+<header>
+  <a class="brand" href="https://houfu72.com/miso-desktop-pet/"><img src="../icon-192.png" width="40" height="40" alt=""><span>Beat <b>Sprint</b></span></a>
+  <nav aria-label="Help pages"><a href="../beat-support/">Support</a><a href="../beat-privacy/" aria-current="page">Privacy</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Beat Sprint privacy</h1>
+    <p>The iPhone and iPad app runs offline. It requires no account and uses no tracking or in-app analytics.</p>
+  </div>
+  <article>
+    <section>
+      <h2>What stays on your device</h2>
+      <p>The app includes its music and artwork. It saves your best combo and race statistics locally. The developer does not receive your results when you play. Haptic feedback is optional.</p>
+      <p>Deleting the app removes its local data from that device. This does not remove links you have already shared.</p>
+    </section>
+    <section>
+      <h2>What a race link contains</h2>
+      <p>Sharing is optional. An invitation from the racer selection screen includes the two racers, difficulty and pad mode. A challenge sent after a race also includes the timing and grade of each scored event so the recipient can race your replay.</p>
+      <div class="flow"><span>Race data</span> → <span>Invitation link</span> → <span>App you choose</span></div>
+      <p>The app puts these details in the <code>#race=</code> part of the link. It opens the system share sheet when you choose to share. The service you select handles the link under its own privacy practices. Anyone with a copy can open or forward it.</p>
+    </section>
+    <section>
+      <h2>What happens in a browser</h2>
+      <p>Race links open the separate <a href="https://houfu72.com/miso-desktop-pet/">browser game</a>. The browser reads the race data locally. It leaves the portion starting with <code>#race=</code> out of the request for the page. The browser may save the full link in its history and cache game files for offline play.</p>
+      <p>GitHub Pages hosts the browser game and these help pages. GitHub <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitors’ IP addresses for security</a>. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a> for details.</p>
+    </section>
+    <section>
+      <h2>Support and privacy questions</h2>
+      <p>If you email us, we receive your email address, message and any attachments you choose to include. We use them to respond to your request.</p>
+      <a class="action" href="mailto:houfuchen0702@gmail.com?subject=Beat%20Sprint%20privacy">houfuchen0702@gmail.com</a>
+    </section>
+  </article>
+</main>
+<footer><a href="https://houfu72.com/miso-desktop-pet/">Play Beat Sprint in your browser ↗</a><a href="../beat-support/">Support</a></footer>
+</body>
+</html>
