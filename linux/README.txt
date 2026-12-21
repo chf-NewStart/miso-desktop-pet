@@ -33,16 +33,20 @@ Quick click  → give a pat → repeat for more hearts
 Drag         → move a pet, desk or bed
 Hold 0.4 s   → action wheel → release → click a wedge
 
-                  Work
+                   Work
      Size or Break      Sleep
-              Pets  ×   Shots
-               Quit   More
+              Pets   ×   Shots
+              Quit      More
+                   Race
 
 Hold the left button over a pet, desk or bed. Everyone holds still
 while you choose. Pets opens the companion list, Shots shows recent
-screenshots and More opens all controls. To close the wheel, press Esc,
-click the ×, click outside or right-click. Quit exits Miso. Releasing
-the hold by itself never selects a wedge.
+screenshots and More opens all controls. Choose Race or press R while
+the wheel is open to play Beat Sprint in your browser. You can also
+choose Race (Beat Sprint) from the right-click menu.
+
+To close the wheel, press Esc, click the ×, click outside or right-click.
+Quit exits Miso. Releasing the hold by itself never selects a wedge.
 
 Quick pats make pets greet you, look up at work or cuddle their pillow.
 Start dragging before the wheel opens. Free pets resume chasing when

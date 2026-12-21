@@ -1,4 +1,4 @@
-Miso desktop pets · 1.4.0
+Miso desktop pets · 1.4.1
 =========================
 
 All five desktop downloads include Miso the Cat, Maple the Bear, Ittisak
@@ -102,10 +102,11 @@ release in place and click a wedge. Use arrow keys to move between wedges
 and Return or Space to choose. Press Esc or click Close to cancel.
 
                          Focus
-                Friends         Stash
-                         Close
-                 Quiet          Note
-                         Awake
+                Race             Stash
+            Friends      Close       Note
+                   Quiet     Awake
+
+Select Race or press R to launch Beat Sprint in your browser.
 
 Focus sends the selected pet to work for 25 minutes. For a 45-minute
 session use the Focus menu. Choose Stop to end early. At the end Miso
@@ -143,6 +144,7 @@ Press Esc, click the center or click outside to cancel.
                Size or Break    Sleep
                    Pets    ×    Shots
                        Quit  More
+                          Race
 
 Pets opens the companion list. Work and Sleep toggle the selected pet’s
 activity. Break replaces Size when a scene is available. More opens all
@@ -225,13 +227,14 @@ pick your rival. Invite a friend shares the matchup with an AI rival.
 After playing, use Challenge a friend to share a replay of your run.
 Your friend can race your recording whenever they like.
 
-Start the race and wait for the count-in. Tap at the gold ring.
+Set Pads to 1 or 2. Choose Easy, Normal or Hard. Tap the dial to cycle the
+game volume or drag it up or down. Start the race and wait for the count-in. Tap at the gold ring.
 
     Two pads      Circle  → F or tap the left Beat pad
                   Diamond → J or tap the right Snap pad
     One pad       Any note → Space or tap the single pad
 
-Each accurate tap adds speed. Four hits in a row trigger a Fast boost.
+Perfect adds more speed than Good until you reach top speed. Four hits in a row trigger a Fast boost.
 A miss breaks the combo. Reach 100 m first or lead after 64 beats to win.
 Press P to pause.
 

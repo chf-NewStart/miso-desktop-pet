@@ -122,3 +122,16 @@ for(const broken of [
   [...bytes,0],bytes.slice(0,-1),bytes.slice(0,-2)
 ])assert.equal(decodeReplay(pack(broken),2,true),null);
 console.log('Beat Sprint timing, AI, pads and replay checks passed');
+
+// Equal streak and no speed cap. Verify the Perfect boundary and the two
+// speed gains on the same input in the handheld and classic rules.
+{
+  function speedAt(ms) {
+    const race = new Match(names,1,allMiss,true);
+    race.tap(ms / (1000 * race.q), race.chart[0].pad);
+    return race.players[0].speed;
+  }
+  assert.equal(speedAt(0),speedAt(78));
+  assert(Math.abs(speedAt(78)/speedAt(79)-39/28)<1e-9);
+  assert.equal(speedAt(170),0);
+}

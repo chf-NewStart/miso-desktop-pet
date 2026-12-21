@@ -1,0 +1,85 @@
+// The existing game owns settings, including replay locks and race resets.
+// Each rocker mirrors one of those settings, with a detent for each value.
+function installSelector(input, caption, labels) {
+  input.hidden=true;
+  const assembly=document.createElement('div');
+  assembly.className='rocker '+input.id+'-rocker';
+  assembly.setAttribute('role','group');
+  assembly.setAttribute('aria-label',input.getAttribute('aria-label'));
+  const legend=document.createElement('span');
+  const strip=document.createElement('div');
+  assembly.append(legend,strip);
+  input.before(assembly);
+  const switches=labels.map((name,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.innerText=name;
+    button.setAttribute('aria-label',input.options[i].textContent);
+    button.onclick=()=>{
+      if(!ready||input.disabled||i===input.selectedIndex)return;
+      input.selectedIndex=i;
+      input.dispatchEvent(new Event('change'));
+      button.blur();
+    };
+    strip.appendChild(button);
+    return button;
+  });
+  function sync(){
+    legend.textContent=caption+(input===level?' · '+levels[input.selectedIndex].bpm+' BPM':'');
+    switches.forEach((button,i)=>{
+      button.disabled=input.disabled||!ready;
+      button.setAttribute('aria-pressed',String(input.selectedIndex===i));
+    });
+  }
+  new MutationObserver(sync).observe(input,{attributes:true,attributeFilter:['disabled']});
+  input.addEventListener('change',sync);
+  sync();
+  return sync;
+}
+const syncPads=installSelector(mode,'Pads',['2','1']);
+const syncTempo=installSelector(level,'Speed',['Easy','Normal','Hard']);
+const baseSyncRoster=syncRoster;
+syncRoster=()=>{baseSyncRoster();syncPads();syncTempo()};
+
+// Stepped game volume never changes device volume. A tap cycles the knob,
+// and dragging or arrow keys choose a position without wrapping.
+const volumeKnob=$('sound');
+volumeKnob.title='Game volume · tap or drag';
+volumeKnob.removeAttribute('aria-pressed');
+volumeKnob.innerHTML='<span></span><i aria-hidden="true"></i>';
+function setVolume(step) {
+  soundStep=Math.max(0,Math.min(3,step));
+  muted=soundStep===0;
+  volumeKnob.querySelector('span').textContent='VOL '+(soundStep||'OFF');
+  volumeKnob.setAttribute('aria-label','Game volume, '+(soundStep?soundStep+' of 3':'off')+'. Tap to change');
+  volumeKnob.style.setProperty('--knob-angle',(-120+80*soundStep)+'deg');
+  music?.mute(muted);
+}
+let grip;
+volumeKnob.addEventListener('pointerdown',event=>{
+  if(grip||event.button!==0)return;
+  volumeKnob.setPointerCapture(event.pointerId);
+  grip={id:event.pointerId,x:event.clientX,y:event.clientY,step:soundStep,moved:false};
+});
+volumeKnob.addEventListener('pointermove',event=>{
+  if(!grip||grip.id!==event.pointerId)return;
+  const d=(event.clientX-grip.x)+(grip.y-event.clientY);
+  if(Math.abs(d)>8)grip.moved=true;
+  if(grip.moved)setVolume(grip.step+Math.round(d/16));
+});
+volumeKnob.addEventListener('pointerup',event=>{
+  if(grip?.id!==event.pointerId)return;
+  if(!grip.moved)setVolume((soundStep+1)%4);
+  grip=null;
+});
+function releaseDial(event){
+  if (grip?.id===event.pointerId)grip=null;
+}
+volumeKnob.onlostpointercapture=releaseDial;
+volumeKnob.onpointercancel=releaseDial;
+volumeKnob.onclick=e=>{if(e.detail===0)setVolume((soundStep+1)%4);volumeKnob.blur()};
+volumeKnob.onkeydown=e=>{
+  const step={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if(step){e.preventDefault();setVolume(soundStep+step)}
+};
+setVolume(soundStep);

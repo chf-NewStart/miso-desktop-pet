@@ -35,26 +35,28 @@ static void checkHitTesting(SpriteView *view, NSString *name) {
 @property NSUInteger wheelCount;
 @property(weak) SpriteView *wheelTarget;
 @property(weak) SpriteView *menuTarget;
+@property(copy) NSURL *raceURL;
 @end
 @implementation OfflineMiso
 - (void)refresh {}
 - (void)openWheelFor:(SpriteView *)sprite { self.wheelCount++; self.wheelTarget = sprite; }
 - (void)showControlsFor:(SpriteView *)sprite { self.menuTarget = sprite; }
 - (void)showSprite:(SpriteView *)sprite {}
+- (void)openRaceURL:(NSURL *)url { self.raceURL = url; }
 @end
 
 // Parse synthetic releases without starting a session or writing preferences.
 static NSString *mockUpdate(NSDictionary *release) {
     BOOL checked;
     NSData *data = [NSJSONSerialization dataWithJSONObject:release options:0 error:nil];
-    NSString *tag = misoMacUpdate(data, @"1.4.0", &checked);
+    NSString *tag = misoMacUpdate(data, @"1.4.1", &checked);
     assert(checked);
     return tag;
 }
 
 static void checkUpdates(void) {
     NSDictionary *info = [NSDictionary dictionaryWithContentsOfURL:[NSURL fileURLWithPath:@"mac/Info.plist"] error:nil];
-    assert([info[@"CFBundleShortVersionString"] isEqual:@"1.4.0"] && [info[@"CFBundleVersion"] isEqual:@"14"]);
+    assert([info[@"CFBundleShortVersionString"] isEqual:@"1.4.1"] && [info[@"CFBundleVersion"] isEqual:@"15"]);
     NSMutableDictionary *asset = [@{@"name": @"Miso-Mac.zip", @"state": @"uploaded"} mutableCopy];
     NSMutableDictionary *release = [@{@"tag_name": @"v1.10.0", @"draft": @NO, @"prerelease": @NO,
         @"html_url": @"https://example.invalid/", @"assets": @[NSNull.null, asset]} mutableCopy];
@@ -74,7 +76,7 @@ static void checkUpdates(void) {
     asset[@"state"] = @"starter";
     assert(!mockUpdate(release));
     asset[@"state"] = @"uploaded";
-    for (NSString *version in @[@"v1.4.0", @"v1.3.0", @"v1.2.0", @"v1.1.99", @"v0.99.99", @"v2.1.0-rc", @"v2.0", @"2.0.0",
+    for (NSString *version in @[@"v1.4.1", @"v1.3.0", @"v1.2.0", @"v1.1.99", @"v0.99.99", @"v2.1.0-rc", @"v2.0", @"2.0.0",
                                 @"v2.00.0", @"v2.0.0/next", @"v2.0.0?x", @"v2.0.0\n"]) {
         release[@"tag_name"] = version;
         assert(!mockUpdate(release));
@@ -1246,6 +1248,65 @@ static void checkPetClicks(NSArray *cat, NSArray *bear, CGFloat scale) {
 }
 @end
 
+static void wheelKey(ActionWheel *wheel, unsigned short code, NSString *key) {
+    [wheel sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:0 timestamp:0 windowNumber:wheel.windowNumber context:nil
+        characters:key charactersIgnoringModifiers:key isARepeat:NO keyCode:code]];
+}
+
+static void checkRaceShortcut(void) {
+    NSRect area = workAreaAt(NSZeroPoint);
+    // When the wheel is clamped, the original lift can land on Race.
+    NSPoint origin = NSMakePoint(NSMinX(area)+75, NSMaxY(area)-90);
+    OfflineWheel *wheel = [[OfflineWheel alloc] initAt:origin focus:NO awake:NO];
+    WheelFace *face = (WheelFace *)wheel.contentView;
+    NSPoint point = [wheel convertPointFromScreen:origin];
+    assert([face actionAt:point] == WheelRace && [face actionAt:NSMakePoint(150,145)] == WheelClose);
+    WheelButton *race = face.buttons[WheelRace-WheelFocus];
+    assert([face actionAt:NSMakePoint(150,131)] == WheelClose);
+    assert([[face titleForAction:WheelRace] isEqual:@"Race"]);
+    [wheel sendEvent:petMouse(wheel,NSEventTypeLeftMouseUp,origin,1,1)];
+    assert(!wheel.dismissals && face.highlight == WheelOutside);
+    [wheel mouseMoved:petMouse(wheel,NSEventTypeMouseMoved,origin,2,0)];
+    assert(face.highlight == WheelRace && race.isHighlighted);
+    [wheel sendEvent:petMouse(wheel,NSEventTypeLeftMouseDown,origin,3,1)];
+    assert(!wheel.dismissals);
+    [wheel sendEvent:petMouse(wheel,NSEventTypeLeftMouseUp,origin,4,1)];
+    assert(wheel.dismissals == 1 && wheel.action == WheelRace);
+
+    // Arrow navigation wraps past the new wedge in both directions.
+    wheelKey(wheel,124,@"");
+    assert(face.highlight == WheelFocus);
+    wheelKey(wheel,123,@"");
+    assert(face.highlight == WheelRace);
+    wheelKey(wheel,126,@"");
+    assert(face.highlight == WheelFriends);
+    wheelKey(wheel,125,@"");
+    assert(face.highlight == WheelRace);
+    wheelKey(wheel,36,@"\r");
+    assert(wheel.dismissals == 2 && wheel.action == WheelRace);
+    wheelKey(wheel,48,@"\t");
+    wheelKey(wheel,49,@" ");
+    assert(wheel.dismissals == 3 && wheel.action == WheelClose);
+    wheelKey(wheel,15,@"r");
+    assert(wheel.dismissals == 4 && wheel.action == WheelRace);
+    assert([race.accessibilityRole isEqual:NSAccessibilityButtonRole]);
+    assert([race.accessibilityHelp containsString:@"Beat Sprint"]);
+    [race performClick:nil];
+    assert(wheel.dismissals == 5 && wheel.action == WheelRace);
+    [wheel close];
+
+    OfflineMiso *app = [OfflineMiso new];
+    SpriteView *pet = [[SpriteView alloc] initWithFrame:NSMakeRect(0,0,PET_WIDTH,PET_HEIGHT)];
+    [app performWheelAction:WheelRace forSprite:pet];
+    assert(!app.raceURL); // opening pet has already been removed
+    [app setValue:pet forKey:@"sprite"];
+    [app performWheelAction:WheelClose forSprite:pet];
+    assert(!app.raceURL);
+    [app performWheelAction:WheelRace forSprite:pet];
+    assert([app.raceURL.absoluteString isEqual:@"https://houfu72.com/miso-desktop-pet/Pocket/"]);
+}
+
 static void checkWheel(void) {
     NSRect work = NSMakeRect(-1450, 60, 1450, 850);
     assert(NSEqualRects(wheelRect(NSMakePoint(-700, 480), work), NSMakeRect(-850, 330, 300, 300)));
@@ -1265,13 +1326,21 @@ static void checkWheel(void) {
     NSBitmapImageRep *rep = [face bitmapImageRepForCachingDisplayInRect:face.bounds];
     [face cacheDisplayInRect:face.bounds toBitmapImageRep:rep];
     assert([rep colorAtX:1 y:1].alphaComponent < .1);
-    for (int i = 0; i < 6; ++i) {
+    assert(WheelCount == 7 && face.buttons.count == WheelCount + 1);
+    for (int i = 0; i < WheelCount; ++i) {
         int action = WheelFocus+i;
-        for (int offset = -29; offset <= 29; ++offset) {
-            double angle = (i * 60 + offset) * M_PI / 180;
-            assert([face actionAt:NSMakePoint(150 + 97*sin(angle),150 + 97*cos(angle))] == action);
+        WheelButton *button = face.buttons[i];
+        assert(button.tag == action && [button.accessibilityLabel isEqual:[face titleForAction:action]]);
+        assert([face actionAt:NSMakePoint(NSMidX(button.frame), NSMidY(button.frame))] == action);
+        // Sample each wedge from just inside one seam to just inside the other.
+        for (int offset = -25; offset <= 25; ++offset) {
+            double angle = i*2*M_PI/7 + offset*M_PI/180;
+            for (int r = 44; r < 142; ++r)
+                assert([face actionAt:NSMakePoint(150+r*sin(angle),150+r*cos(angle))] == action);
+            assert([face actionAt:NSMakePoint(150+42*sin(angle),150+42*cos(angle))] == WheelClose);
+            assert([face actionAt:NSMakePoint(150+143*sin(angle),150+143*cos(angle))] == WheelOutside);
         }
-        NSPoint point = NSMakePoint(round(150+92*sin(i*M_PI/3)),round(150+92*cos(i*M_PI/3)));
+        NSPoint point = NSMakePoint(round(150+92*sin(i*2*M_PI/7)),round(150+92*cos(i*2*M_PI/7)));
         NSColor *pixel = [rep colorAtX:point.x * rep.pixelsWide/WHEEL_SIZE
                                      y:(WHEEL_SIZE-point.y) * rep.pixelsHigh/WHEEL_SIZE];
         assert(pixel.alphaComponent > .9);
@@ -1285,19 +1354,17 @@ static void checkWheel(void) {
     }
     [wheel sendEvent:petMouse(wheel,NSEventTypeLeftMouseDown,center,4,1)];
     [wheel sendEvent:petMouse(wheel,NSEventTypeLeftMouseUp,center,5,1)];
-    assert(wheel.dismissals == 7 && wheel.action == -1);
+    assert(wheel.dismissals == WheelCount+1 && wheel.action == -1);
     [wheel sendEvent:petMouse(wheel,NSEventTypeLeftMouseDown,[wheel convertPointToScreen:NSZeroPoint],6,1)];
-    assert(wheel.dismissals == 8 && wheel.action == -1);
-    [wheel sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
-        modifierFlags:0 timestamp:0 windowNumber:wheel.windowNumber context:nil
-        characters:@"\033" charactersIgnoringModifiers:@"\033" isARepeat:NO keyCode:53]];
-    assert(wheel.dismissals == 9 && wheel.action == -1);
+    assert(wheel.dismissals == WheelCount+2 && wheel.action == -1);
+    wheelKey(wheel,53,@"\033");
+    assert(wheel.dismissals == WheelCount+3 && wheel.action == -1);
     [wheel close];
 
     // A stationary first lift can be directly over an action at the screen
     // edge. It must keep the wheel open, with a subsequent click selecting.
     NSRect area = workAreaAt(center);
-    NSPoint edge = NSMakePoint(NSMidX(area), NSMinY(area)+55);
+    NSPoint edge = NSMakePoint(NSMaxX(area)-110, NSMinY(area)+55);
     NSPanel *source = [[NSPanel alloc] initWithContentRect:NSMakeRect(edge.x-40, edge.y-30, 160,128)
         styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
     wheel = [[OfflineWheel alloc] initAt:edge focus:YES awake:YES];
@@ -1322,6 +1389,15 @@ static void checkWheel(void) {
     assert(!wheel.dismissals && face.highlight == WheelStash);
     [NSApp sendEvent:petMouse(source,NSEventTypeLeftMouseUp,target,2,1)];
     assert(wheel.dismissals == 1 && wheel.action == WheelStash);
+    [wheel close];
+    wheel = [[OfflineWheel alloc] initAt:edge focus:NO awake:NO];
+    face = (WheelFace *)wheel.contentView;
+    target = [wheel convertPointToScreen:NSMakePoint(76,208)];
+    [wheel present:^(__unused int action) {}];
+    [NSApp sendEvent:petMouse(source,NSEventTypeLeftMouseDragged,target,1,1)];
+    assert(!wheel.dismissals && face.highlight == WheelRace);
+    [NSApp sendEvent:petMouse(source,NSEventTypeLeftMouseUp,target,2,1)];
+    assert(wheel.dismissals == 1 && wheel.action == WheelRace);
     [wheel close];
     [source close];
 }
@@ -1752,6 +1828,7 @@ int main(void) {
         [NSApplication sharedApplication];
         checkUpdates();
         checkWheel();
+        checkRaceShortcut();
         checkAwake();
         checkDeskTools();
         SpriteView *view = [[SpriteView alloc] initWithFrame:NSMakeRect(0, 0, PET_WIDTH, PET_HEIGHT)];

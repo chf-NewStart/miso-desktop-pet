@@ -1,6 +1,6 @@
 # Miso
 
-[**Play Beat Sprint**](https://houfu72.com/miso-desktop-pet/) · [Walk & Fast](https://houfu72.com/miso-desktop-pet/Walk-and-Fast/) · [Playground](https://houfu72.com/miso-desktop-pet/Playground/) · [Release notes](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest)
+[**Play Beat Sprint**](https://houfu72.com/miso-desktop-pet/Pocket/) · [Classic](https://houfu72.com/miso-desktop-pet/Classic/) · [Walk & Fast](https://houfu72.com/miso-desktop-pet/Walk-and-Fast/) · [Playground](https://houfu72.com/miso-desktop-pet/Playground/) · [Release notes](https://github.com/chf-NewStart/miso-desktop-pet/releases/latest)
 
 Let Miso the Cat and Maple the Bear follow your pointer, or call Ittisak,
 Sardaar, Nasser, Husam and Houfu across your screen. **Every desktop download
@@ -44,7 +44,9 @@ or computer. On iPhone or iPad, open the game in Safari and use **Share → Add 
 - **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
 
 Start the race. After the count-in, tap when each note reaches the
-gold ring. Try **One pad** on Easy to learn the rhythm.
+gold ring. Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
+
+A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than a Good tap at the same combo until you reach the speed limit.
 
 | Mode | Note | Keyboard | Touch |
 | --- | --- | --- | --- |
@@ -102,7 +104,7 @@ Windows. Use the menu bar or tray icon to turn clicks back on.
 
 ### Mac wheel
 
-![Mac wheel with Focus, Stash, Note, Awake, Quiet and Friends](media/wheel.png)
+![Mac wheel with Focus, Stash, Note, Awake, Quiet, Friends and Race](media/wheel.png)
 
 Hold on a pet until the wheel appears, then slide to an action and release.
 You can also release in place and click a wedge. Press **Esc** to cancel.
@@ -115,12 +117,15 @@ You can also release in place and click a wedge. Press **Esc** to cancel.
 | Awake | Keeps the Mac and display awake for two hours during inactivity. Choose **Turn Off** to end early. On battery it stops below 15%. |
 | Quiet | Tucks everyone into the corner for an hour. Click a head or choose **Show Friends** to bring them back. |
 | Friends | Switch the main pet or add and remove companions. |
+| Race | Open [Beat Sprint](https://houfu72.com/miso-desktop-pet/Pocket/) in your browser. Press **R** while the wheel is open for the same shortcut. |
 
 For a regular hide-and-peek routine, right-click and choose **Corner Peek**.
 After about six seconds at rest, pets tuck into the corner. Choose **Follow
 Pointer** to chase again.
 
 ### Linux wheel and Windows menu
+
+On Linux or Windows, choose **Race** to open Beat Sprint. Press **F** for circles and **J** for diamonds. One pad uses **Space**.
 
 On Linux, release when the wheel appears, then click a wedge. **Work** and
 **Sleep** apply to that pet. **Pets** manages the group, **Shots** opens
@@ -177,8 +182,10 @@ Run these commands from the repository root with Node.js, the WebP utility
 
 ```sh
 node tests/rhythm.cjs
-mkdir -p build/site/Walk-and-Fast build/site/Playground
-node art/demo.cjs build/Beat-Sprint.html pets --beat
+mkdir -p build/site/Walk-and-Fast build/site/Playground build/site/Classic build/site/Pocket
+node art/demo.cjs build/site/Classic/index.html pets --beat
+node art/beat/pocket.cjs build/site/Classic/index.html build/Beat-Sprint.html
+cp build/Beat-Sprint.html build/site/Pocket/index.html
 node art/beat/site.cjs build/Beat-Sprint.html build/site
 node art/demo.cjs build/site/Walk-and-Fast/index.html pets --plain
 node art/demo.cjs build/site/Playground/index.html pets

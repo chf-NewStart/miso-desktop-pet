@@ -27,7 +27,7 @@ test -n "$libc"
 cp "$dest/README.txt" linux/copyright "$docs/"
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: miso-desktop-pet
-Version: 1.4.0
+Version: 1.4.1
 Architecture: $arch
 Section: games
 Priority: optional

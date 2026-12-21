@@ -13,7 +13,7 @@
 #include "movement.h"
 
 enum { TRAY_MESSAGE = WM_APP+1, TIMER = 1, MODE_FAST = 200, PAUSE, EDGE,
-       SLEEP_MODE, WORK_MODE, THROUGH, HELP_PET, QUIT_PET, SMALL, MEDIUM, LARGE };
+       SLEEP_MODE, WORK_MODE, THROUGH, HELP_PET, QUIT_PET, SMALL, MEDIUM, LARGE, RACE };
 static const wchar_t *const names[] = {
     L"Miso the Cat", L"Maple the Bear", L"Ittisak (Cute)", L"Sardaar (Real)",
     L"Nasser (Rider)", L"Husam (Swimmer)", L"Houfu (Fighter)"
@@ -143,6 +143,12 @@ static void command(HWND window, UINT action) {
         case SLEEP_MODE: anchor_visible(); paused = false; pet_sleep(&pet, !pet.sleeping); break;
         case WORK_MODE: anchor_visible(); paused = false; pet_work(&pet, !pet.working); break;
         case THROUGH: click_through(window, !through); break;
+        case RACE:
+            if ((INT_PTR)ShellExecuteW(window, L"open", L"https://houfu72.com/miso-desktop-pet/Pocket/",
+                                       NULL, NULL, SW_SHOWNORMAL) <= 32)
+                MessageBoxW(window, L"Could not open Beat Sprint. Check your default browser.",
+                            L"Miso", MB_OK | MB_ICONERROR);
+            break;
         case NOTICE_DIALOG:
             DialogBoxW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(NOTICE_DIALOG), window, notice_dialog);
             break;
@@ -166,6 +172,7 @@ static void menu(HWND window, POINT pos) {
         AppendMenuW(root, MF_STRING, id, names[id-CAT]);
     CheckMenuRadioItem(root, CAT, HOUFU, character, MF_BYCOMMAND);
     AppendMenuW(root, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(root, MF_STRING, RACE, L"&Race (Beat Sprint)");
     if (trick_kind(character) != FAST_NONE)
         AppendMenuW(root, fast ? MF_CHECKED : 0, MODE_FAST, L"Fast mode");
     AppendMenuW(root, paused ? MF_CHECKED : 0, PAUSE, L"Pause chasing");

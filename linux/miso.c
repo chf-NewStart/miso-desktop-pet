@@ -849,6 +849,13 @@ static void open_path(GtkMenuItem *item, gpointer data) {
         report_error(error->message);
 }
 
+static void open_race(GtkMenuItem *item, gpointer data) {
+    g_autoptr(GError) error = NULL;
+    if (!gtk_show_uri_on_window(NULL, "https://houfu72.com/miso-desktop-pet/Pocket/",
+                                gtk_get_current_event_time(), &error))
+        report_error(error->message);
+}
+
 static void add_shortcut(const char *path, const char *label) {
     GtkWidget *item = gtk_menu_item_new();
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
@@ -910,13 +917,120 @@ static void tray_clicked(GtkStatusIcon *icon, gpointer data) {
     open_menu(icon, 0, gtk_get_current_event_time(), NULL);
 }
 
+// The shared atlas still supplies seven upright icons, including mode changes.
+// The Linux wheel arranges these and Race at 45-degree intervals around Close.
+enum { WHEEL_RACE = WHEEL_SECTORS };
+static const int wheel_order[] = {
+    WHEEL_WORK, WHEEL_SLEEP, WHEEL_SHOTS, WHEEL_MORE,
+    WHEEL_RACE, WHEEL_QUIT, WHEEL_PETS, WHEEL_EXTRA
+};
+enum { WEDGE_COUNT = G_N_ELEMENTS(wheel_order) };
+
+static int wheel_action(double x, double y) {
+    double dx = x - WHEEL_SIZE / 2, up = WHEEL_SIZE / 2 - y;
+    double radius = hypot(dx, up);
+    if (!(radius >= 46 && radius <= 142)) return -1;
+    double position = atan2(dx, up) * WEDGE_COUNT / (2 * G_PI);
+    int nearest = (int)floor(position + .5);
+    int action = wheel_order[(nearest + WEDGE_COUNT) % WEDGE_COUNT];
+    // Keep the existing inactive rim on Quit.
+    if (action == WHEEL_QUIT && (fabs(position - nearest) > .455 || radius < 53 || radius > 138))
+        return -1;
+    return action;
+}
+
+static void wheel_color(cairo_t *cr, unsigned rgb) {
+    cairo_set_source_rgb(cr, (rgb >> 16) / 255., ((rgb >> 8) & 255) / 255., (rgb & 255) / 255.);
+}
+
+static void paint_race(cairo_t *cr, bool hover) {
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_width(cr, 3);
+    wheel_color(cr, hover ? 0xffdc63 : 0x223641);
+    cairo_move_to(cr, -12, -24); cairo_line_to(cr, -12, 6);
+    cairo_stroke(cr);
+    cairo_rectangle(cr, -12, -23, 26, 18);
+    cairo_set_source_rgb(cr, 1, 1, 1);
+    cairo_fill_preserve(cr);
+    wheel_color(cr, 0x223641);
+    cairo_set_line_width(cr, 1.8);
+    cairo_stroke(cr);
+    for (int y = 0; y < 3; ++y)
+        for (int x = y % 2; x < 4; x += 2)
+            cairo_rectangle(cr, -12 + x * 6.5, -23 + y * 6, 6.5, 6);
+    cairo_fill(cr);
+    wheel_color(cr, hover ? 0xfffdf4 : 0x223641);
+    g_autoptr(PangoLayout) text = pango_cairo_create_layout(cr);
+    PangoFontDescription *font = pango_font_description_from_string("Avenir Next, Sans Heavy");
+    pango_font_description_set_absolute_size(font, 14.5 * PANGO_SCALE);
+    pango_layout_set_font_description(text, font);
+    pango_font_description_free(font);
+    pango_layout_set_text(text, "Race", -1);
+    int w, h;
+    pango_layout_get_pixel_size(text, &w, &h);
+    cairo_move_to(cr, -w / 2., 17 - h / 2.);
+    pango_cairo_show_layout(cr, text);
+}
+
+static void paint_wedge(cairo_t *cr, int i, int row, int col) {
+    const unsigned colors[] = {
+        0xffe4a7, 0xe2dcfb, 0xc3efe2, 0xe3eced, 0xffd3d6, 0xffcfb7, 0xcbe7fa, 0xffdc63
+    };
+    int action = wheel_order[i];
+    bool hover = action == sector;
+    double angle = i * 2 * G_PI / WEDGE_COUNT - G_PI_2;
+    double half = G_PI / WEDGE_COUNT;
+    cairo_save(cr);
+    cairo_new_path(cr);
+    cairo_arc(cr, 0, 0, 138, angle - half + .026, angle + half - .026);
+    cairo_arc_negative(cr, 0, 0, 49, angle + half - .07, angle - half + .07);
+    cairo_close_path(cr);
+    wheel_color(cr, hover ? (action == WHEEL_QUIT ? 0xac3544 : 0x225858) : colors[action]);
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_set_line_width(cr, 4);
+    cairo_stroke_preserve(cr);
+    cairo_fill_preserve(cr);
+    cairo_clip(cr);
+    cairo_translate(cr, round(102 * cos(angle)), round(102 * sin(angle)));
+    if (action == WHEEL_RACE) {
+        paint_race(cr, hover);
+    } else {
+        // Move the old artwork without rotating its text. Clip away all
+        // original dividing lines before compositing it on the new wedge.
+        double source = action * 2 * G_PI / WHEEL_SECTORS - G_PI_2;
+        double inset = G_PI / WHEEL_SECTORS - .055;
+        // Leave the longer Stop work label clear of the narrower dividers.
+        if (action == WHEEL_WORK && target->pet.working) cairo_scale(cr, .94, .94);
+        cairo_translate(cr, -round(99 * cos(source)), -round(99 * sin(source)));
+        cairo_arc(cr, 0, 0, 136, source - inset, source + inset);
+        cairo_arc_negative(cr, 0, 0, 55, source + inset, source - inset);
+        cairo_clip(cr);
+        cairo_scale(cr, .5, .5);
+        cairo_set_source_surface(cr, wheel_art, -WHEEL_SIZE * (2 * col + 1), -WHEEL_SIZE * (2 * row + 1));
+        cairo_paint(cr);
+    }
+    cairo_restore(cr);
+}
+
 static gboolean draw_wheel(GtkWidget *widget, cairo_t *cr, gpointer data) {
     if (!wheel_art) return FALSE;
     int row = wheel_tile(target->pet.working, target->pet.sleeping, can_break());
+    int col = sector == WHEEL_RACE ? 0 : sector + 1;
+    // Preserve the original center Close button, outline and drop shadow.
+    cairo_save(cr);
     cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-    cairo_scale(cr, 0.5, 0.5);
-    cairo_set_source_surface(cr, wheel_art, -2 * WHEEL_SIZE * (sector + 1), -2 * WHEEL_SIZE * row);
+    cairo_scale(cr, .5, .5);
+    cairo_set_source_surface(cr, wheel_art, -2 * WHEEL_SIZE * col, -2 * WHEEL_SIZE * row);
     cairo_paint(cr);
+    cairo_restore(cr);
+    cairo_save(cr);
+    cairo_translate(cr, WHEEL_SIZE / 2, WHEEL_SIZE / 2);
+    wheel_color(cr, 0xfffdf4);
+    cairo_arc(cr, 0, 0, 141, 0, 2 * G_PI);
+    cairo_arc_negative(cr, 0, 0, 45, 2 * G_PI, 0);
+    cairo_fill(cr);
+    for (int i = 0; i < WEDGE_COUNT; ++i) paint_wedge(cr, i, row, col);
+    cairo_restore(cr);
     return TRUE;
 }
 
@@ -936,17 +1050,18 @@ static gboolean wheel_event(GtkWidget *widget, GdkEvent *event, gpointer data) {
     // display edge. Only a separate button press may choose an action.
     if (event->type == GDK_BUTTON_RELEASE) return TRUE;
     if (event->type == GDK_MOTION_NOTIFY) {
-        int hit = wheel_hit(event->motion.x, event->motion.y);
+        int hit = wheel_action(event->motion.x, event->motion.y);
         if (sector != hit) {
             sector = hit;
             gtk_widget_queue_draw(wheel);
         }
     } else if (event->type == GDK_BUTTON_PRESS) {
         GdkEventButton *button = &event->button;
-        int hit = button->button == GDK_BUTTON_PRIMARY ? wheel_hit(button->x, button->y) : -1;
+        int hit = button->button == GDK_BUTTON_PRIMARY ? wheel_action(button->x, button->y) : -1;
         // Release both grabs before a native menu takes over.
         dismiss_wheel();
         switch (hit) {
+            case WHEEL_RACE: open_race(NULL, NULL); break;
             case WHEEL_WORK: toggle_mode(GTK_MENU_ITEM(work_item), NULL); break;
             case WHEEL_SLEEP: toggle_mode(GTK_MENU_ITEM(sleep_item), NULL); break;
             case WHEEL_SHOTS: show_history(NULL, NULL); break;
@@ -963,6 +1078,10 @@ static gboolean wheel_event(GtkWidget *widget, GdkEvent *event, gpointer data) {
                 else gtk_menu_popup_at_pointer(GTK_MENU(sizes), event);
                 break;
         }
+    } else if (event->type == GDK_KEY_PRESS && gdk_keyval_to_lower(event->key.keyval) == GDK_KEY_r &&
+               !(event->key.state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SUPER_MASK))) {
+        dismiss_wheel();
+        open_race(NULL, NULL);
     } else if ((event->type == GDK_KEY_PRESS && event->key.keyval == GDK_KEY_Escape) ||
                (event->type == GDK_FOCUS_CHANGE && !event->focus_change.in) ||
                event->type == GDK_GRAB_BROKEN) {
@@ -991,7 +1110,7 @@ static void open_wheel(PetView *view, double px, double py) {
     gdk_monitor_get_workarea(monitor, &area);
     int x = area.x + CLAMP((int)px - area.x - WHEEL_SIZE / 2, 0, MAX(0, area.width - WHEEL_SIZE));
     int y = area.y + CLAMP((int)py - area.y - WHEEL_SIZE / 2, 0, MAX(0, area.height - WHEEL_SIZE));
-    sector = wheel_hit(px - x, py - y);
+    sector = wheel_action(px - x, py - y);
     gtk_window_move(GTK_WINDOW(wheel), x, y);
     gtk_widget_show(wheel);
     // Owner events off routes outside clicks and Escape to the popup.
@@ -1054,6 +1173,9 @@ static void make_controls(GtkApplication *app) {
     g_signal_connect(work_item, "activate", G_CALLBACK(toggle_mode), NULL);
     break_item = append(gtk_menu_item_new_with_label("Take a Break Together"));
     g_signal_connect(break_item, "activate", G_CALLBACK(take_break), NULL);
+    GtkWidget *race = append(gtk_menu_item_new_with_label("Race (Beat Sprint)"));
+    gtk_widget_set_tooltip_text(race, "Open Beat Sprint in your browser");
+    g_signal_connect(race, "activate", G_CALLBACK(open_race), NULL);
     GtkWidget *fast = append(gtk_check_menu_item_new_with_label("Fast Mode"));
     gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(fast), fast_mode);
     g_signal_connect(fast, "toggled", G_CALLBACK(toggle_fast), NULL);
@@ -1148,6 +1270,14 @@ static void make_window(PetView *view, GtkApplication *app) {
 // No preferences, update checks, user files or synthetic mouse events.
 static gboolean verify_release(gpointer app) {
     bool valid = wiggle_test() && gtk_widget_get_mapped(group[0]->window);
+    valid &= wheel_action(150, 150) == -1 && wheel_action(150, 170) == -1 &&
+             wheel_action(150, 250) == WHEEL_RACE && wheel_action(150, 293) == -1;
+    for (int i = 0; i < WEDGE_COUNT; ++i) {
+        for (int offset = -20; offset <= 20; offset += 20) {
+            double a = (i * 45 + offset) * G_PI / 180;
+            valid &= wheel_action(150 + 100 * sin(a), 150 - 100 * cos(a)) == wheel_order[i];
+        }
+    }
     refresh_presets();
     g_autoptr(GList) items = gtk_container_get_children(GTK_CONTAINER(menu));
     int sheets = 0;

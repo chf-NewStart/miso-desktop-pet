@@ -1418,6 +1418,10 @@ static NSImage *menuIcon(void) {
     }
 }
 
+- (void)openRaceURL:(NSURL *)url {
+    [NSWorkspace.sharedWorkspace openURL:url];
+}
+
 - (void)performWheelAction:(int)action forSprite:(SpriteView *)sprite {
     if (![self hasSprite:sprite]) action = WheelClose;
     switch (action) {
@@ -1433,6 +1437,9 @@ static NSImage *menuIcon(void) {
         case WheelQuiet: [self toggleQuiet:nil]; break;
         case WheelFriends:
             [[self companionMenu] popUpMenuPositioningItem:nil atLocation:NSEvent.mouseLocation inView:nil];
+            break;
+        case WheelRace:
+            [self openRaceURL:[NSURL URLWithString:@"https://houfu72.com/miso-desktop-pet/Pocket/"]];
             break;
     }
     _wheel = nil;

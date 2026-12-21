@@ -4,7 +4,7 @@ import json
 import re
 import sys
 
-VERSION = (1, 4, 0)
+VERSION = (1, 4, 1)
 REPOSITORY = "chf-NewStart/miso-desktop-pet"
 
 

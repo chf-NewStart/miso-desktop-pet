@@ -15,8 +15,9 @@ if (!html.includes('data:image/webp;base64,') || html.includes('/*ATLAS*/{}'))
 if (!html.includes('</head>') || !html.includes('</body>') || html.includes('rel="manifest"'))
   throw Error('Expected the standalone Beat Sprint HTML');
 
+const theme = html.includes('class="glass"') ? '#15142c' : '#fbf6e9';
 const meta = `<meta name="application-name" content="Beat Sprint">
-<meta name="theme-color" content="#fbf6e9">
+<meta name="theme-color" content="${theme}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Beat Sprint">
@@ -46,7 +47,7 @@ const manifest = {
   name:'Beat Sprint', short_name:'Beat Sprint',
   description:'Race a musical rival. Tap to the beat to dash past the finish line.',
   id:'./', start_url:'./', scope:'./', display:'standalone',
-  background_color:'#fbf6e9', theme_color:'#fbf6e9', lang:'en',
+  background_color:theme, theme_color:theme, lang:'en',
   categories:['games','music'],
   icons:[
     {src:'./icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
