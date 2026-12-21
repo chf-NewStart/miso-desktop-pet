@@ -473,7 +473,7 @@ nav :is(select,button):disabled{opacity:.84;-webkit-text-fill-color:#f9f6ff}
   #controls .metric #charge{margin:1px auto}
   #controls.dual .metric:first-child{margin-bottom:2px}#controls.dual .metric:last-child{margin-top:0}
 }
-@media (min-width:741px) and (max-height:830px){
+@media (min-width:741px) and (min-height:561px) and (max-height:830px){
   #course{height:29dvh}#lane{height:10dvh}.arena{height:29dvh}
   #roster{max-width:min(660px,77dvh)}
   #controls.dual .pad{height:min(19dvh,144px)}
@@ -2051,7 +2051,11 @@ volumeKnob.addEventListener('pointerup',event=>{
   if(!grip.moved)setVolume((soundStep+1)%4);
   grip=null;
 });
-volumeKnob.onlostpointercapture=()=>{grip=null};
+function releaseDial(event){
+  if (grip?.id===event.pointerId)grip=null;
+}
+volumeKnob.onlostpointercapture=releaseDial;
+volumeKnob.onpointercancel=releaseDial;
 volumeKnob.onclick=e=>{if(e.detail===0)setVolume((soundStep+1)%4);volumeKnob.blur()};
 volumeKnob.onkeydown=e=>{
   const step={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
