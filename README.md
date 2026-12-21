@@ -43,8 +43,9 @@ or computer. On iPhone or iPad, open the game in Safari and use **Share → Add 
 - **Invite a friend** shares the two racers, difficulty and controls for a race against AI.
 - **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
 
-Start the race. After the count-in, tap when each note reaches the
-gold ring. Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
+Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
+
+**Restart race** starts a new countdown with the same lineup, difficulty and pads. After the finish, choose **Start race again** for a rematch. Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
 
 A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than a Good tap at the same combo until you reach the speed limit.
 
@@ -182,6 +183,7 @@ Run these commands from the repository root with Node.js, the WebP utility
 
 ```sh
 node tests/rhythm.cjs
+node tests/countdown.cjs
 mkdir -p build/site/Walk-and-Fast build/site/Playground build/site/Classic build/site/Pocket
 node art/demo.cjs build/site/Classic/index.html pets --beat
 node art/beat/pocket.cjs build/site/Classic/index.html build/Beat-Sprint.html

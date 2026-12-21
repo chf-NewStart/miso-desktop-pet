@@ -3,7 +3,7 @@ const images={},names=['Houfu','Ittisak','Nasser','Husam','Sardaar','Miso','Mapl
 const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('course');
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
 let doneAt=0;
-let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,token=0,lastFeedback=-1,flash=0,lastDraw=0;
+let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,lastFeedback=-1,flash=0,lastDraw=0;
 const timestamp=()=>performance.now()/1000;
 function fit(canvas){
   const rect=canvas.getBoundingClientRect();
@@ -41,7 +41,8 @@ function configure(){
   lastDraw=0;
 }
 function reset(){
-  ++token;music?.stop();music=null;
+  stopMusic();
+  $('restart').hidden=false;
   state='idle';flash=0;
   $('pause').disabled=true;$('pause').textContent='Pause';
   $('result').hidden=true;$('feedback').textContent=$('cue').textContent='';
@@ -52,94 +53,119 @@ function reset(){
   $('challenge').hidden=true;
   if(ready)configure();
 }
-function clockNow(){
-  if(!context)return timestamp();
-  const sample=context.getOutputTimestamp?.();
-  if(sample&&sample.contextTime>0&&sample.performanceTime>0){
-    const value=sample.contextTime+(performance.now()-sample.performanceTime)*.001;
-    if(value<=context.currentTime+.01&&value>=context.currentTime-.32)return value;
-  }
-  return context.currentTime-Math.min(.18,context.outputLatency||0);
+// Taps, movement and count-ins share a monotonic clock. WebKit can leave
+// resume() pending or report a running audio context with a frozen playhead.
+function beatNow(){return (timestamp()-origin)/race.q}
+// Beat zero is the first scoring target. The lane opens four beats earlier.
+const approach=4;
+let lastPlayhead=-1,remainingClicks=0,releaseBeat=-approach,countLength=4;
+function stopMusic(){
+  const previous=music;
+  music=null;
+  try{previous?.stop()}catch{} // A disconnected audio route may already be closed.
 }
-function beatNow(){return (clockNow()-origin)/race.q}
-async function begin(){
-  if(!ready||state==='loading')return;
-  reset();showTrack();state='loading';start.hidden=true;const id=token;
-  for(const s of settings)s.disabled=true;
+function updateMusic(){
+  if(muted){stopMusic();return}
+  if(state!=='run')return;
+  if(music){music.mute(false);return}
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
   try{
-    const Audio=window.AudioContext||window.webkitAudioContext;
-    if(Audio){
-      if(!context||context.state==='closed'){
-        context=new Audio({latencyHint:'interactive'});
-        context.onstatechange=()=>{
-          if(state==='run'&&context&&['interrupted','suspended'].includes(context.state))togglePause();
-        };
-      }
-      await context.resume();
-      if(id!==token)return;
-      music=createMusic(context);music.mute(muted);
-    }
-  }catch(e){
-    context=null;music=null;
-    $('sound').disabled=true;$('sound').querySelector('span').textContent='Visual only';
-  }
-  if(id!==token)return;
-  origin=(context?context.currentTime:timestamp())+.105+4*race.q;
-  nextNote=-4;state='run';$('pause').disabled=false;
+    if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
+    // Ask for playback inside the user gesture, without gating the first frame.
+    context.resume().catch(()=>{});
+    music=createMusic(context);
+    music.mute(false);
+    lastPlayhead=-1;
+    schedule();
+  }catch{stopMusic()}
+}
+function begin(){
+  if(!ready)return;
+  reset();showTrack();start.hidden=true;
+  for(const s of settings)s.disabled=true;
+  releaseBeat=-approach;
+  countLength=remainingClicks=4;
+  origin=timestamp()+.105+(countLength-releaseBeat)*race.q;
+  nextNote=releaseBeat;state='run';$('pause').disabled=false;
   go.querySelector('span').textContent='Tap to the beat';
-  schedule();
+  updateMusic();
 }
 function schedule(){
   if(!music)return;
-  while(nextNote<=beats && origin+nextNote*race.q<=context.currentTime+.32){
-    const when=origin+nextNote*race.q;
-    if(when>=context.currentTime-.04)music.schedule(nextNote,when,race.q);
-    nextNote++;
-  }
+  try{
+    const head=context.currentTime;
+    if(head===lastPlayhead||context.state!=='running')return;
+    lastPlayhead=head;
+    // Map each upcoming beat to the audio output timeline. On recovery
+    // skip expired sounds rather than playing a backlog or shifting the race.
+    const now=timestamp();
+    let heard=head-Math.min(.18,context.outputLatency||0);
+    const sample=context.getOutputTimestamp?.();
+    if(sample&&sample.contextTime>0&&sample.performanceTime>0){
+      const at=sample.contextTime+(now-.001*sample.performanceTime);
+      if(at<=head+.01&&at>=head-.32)heard=at;
+    }
+    const first=heard+(origin-now),q=race.q;
+    while(remainingClicks){
+      const when=first+(releaseBeat-remainingClicks)*q;
+      if(when>head+.32)return;
+      if(when>=head-.04)music.schedule(-remainingClicks,when,q);
+      remainingClicks--;
+    }
+    while(nextNote<=beats&&first+nextNote*q<=head+.32){
+      const when=first+nextNote*q;
+      if(when>=head-.04)music.schedule(nextNote,when,q);
+      nextNote++;
+    }
+  }catch{stopMusic()}
 }
 function done(){
   state='done';doneAt=timestamp();const outcome=race.result(),p=race.players[0],r=race.players[1];
-  if(music){music.stop();music=createMusic(context);music.mute(muted);music.hit(outcome)}
-  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Race again';$('pause').disabled=true;
+  $('restart').hidden=true;
+  if(music){
+    stopMusic();
+    try{music=createMusic(context);music.mute(muted);music.hit(outcome)}catch{stopMusic()}
+  }
+  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Start race again';$('pause').disabled=true;
   $('feedback').textContent=$('cue').textContent='';
   $('title').textContent={win:'You win!',loss:label()+' wins',tie:'Dead heat!'}[outcome];
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
-  go.querySelector('span').textContent='Race again';
+  go.querySelector('span').textContent='Start race again';
   $('challenge').hidden=false;
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
 function press(pad='beat'){
-  if(!ready||state==='loading')return;
+  if(!ready)return;
   if(state==='idle'||state==='done'){if(state==='idle'||timestamp()-doneAt>.65)begin();return}
   if(state==='paused'){togglePause();return}
   const b=beatNow(),button=race.dual?$(pad):go;
   button.classList.add('pressed');clearTimeout(button.release);
   button.release=setTimeout(()=>button.classList.remove('pressed'),86);
+  if(b<releaseBeat)return;
   if(race.dual)music?.pad(pad);
   race.tap(b,pad);if(race.over)done();
 }
 function togglePause(){
   if(state==='run'){
-    state='paused';music?.stop();music=null;
+    state='paused';stopMusic();
     $('cue').textContent='';$('feedback').textContent='';
     $('pause').textContent='Resume';$('result').hidden=false;$('resume').hidden=false;
     $('resume').textContent='Resume';$('title').textContent='Paused';$('details').textContent='Resume with a two-beat count-in.';
     go.querySelector('span').textContent='Resume';
   }else if(state==='paused'){
-    context?.resume();
-    if(context){music=createMusic(context);music.mute(muted)}
-    const now=context?context.currentTime:timestamp();
-    origin=now+.09+(2-race.b)*race.q;
-    if(music)for(let i=0;i<2;i++)music.schedule(-2+i,now+.09+i*race.q,race.q);
-    nextNote=Math.floor(race.b)+1;
-    $('pause').textContent='Pause';$('result').hidden=true;state='run';
+    releaseBeat=Math.max(-approach,race.b);
+    countLength=remainingClicks=2;
+    origin=timestamp()+.09+(countLength-releaseBeat)*race.q;
+    nextNote=race.b<-approach?-approach:Math.floor(race.b)+1;
+    $('pause').textContent='Pause';$('result').hidden=true;state='run';updateMusic();
     go.querySelector('span').textContent='Tap to the beat';
   }
 }
 function showLane(b){
-  const c=lane.ctx,w=lane.w,h=lane.h,cy=h/2,x=w*.18,step=Math.min(w*.205,167);
+  const c=lane.ctx,w=lane.w,h=lane.h,cy=h/2,x=w*.18,step=w*.205;
   const radius=Math.min(29,h*.307,w*(race.dual?.052:.069));
   c.fillStyle='#202c45';c.fillRect(0,0,w,h);
   const pulse=.5+.5*Math.cos(2*Math.PI*b);
@@ -158,6 +184,7 @@ function showLane(b){
     c.beginPath();const y=cy+s*(radius+10);
     c.moveTo(x,y);c.lineTo(x-6,y+s*7);c.lineTo(x+6,y+s*7);c.fill();
   }
+  if(b < -approach)return;
   for(let i=0;i<race.chart.length;i++){
     const note=race.chart[i],center=x+(note.at-b)*step;
     if(center<-radius||center>w+radius)continue;
@@ -213,20 +240,21 @@ function loop(now){
   let b=state==='idle'?-.6:race.b;
   if(state==='run'){
     schedule();b=beatNow();
-    const held=b<race.b-.01;
+    const held=b<releaseBeat;
     if(!held)race.advance(b);
     if(race.over)done();
     else{
-      $('cue').textContent=held?String(Math.ceil(race.b-b)):b<0?String(Math.min(4,Math.ceil(-b))):b<.68?'GO!':'';
+      $('cue').textContent=held?String(Math.min(countLength,Math.ceil(releaseBeat-b)))
+        :b<releaseBeat+.82?'GO!':'';
       if(timestamp()-lastFeedback>.38)$('feedback').textContent='';
     }
-    if(held)b=race.b;
+    if(held&&releaseBeat>-approach)b=releaseBeat;
   }
   drawTrack(course.ctx,course.w,course.h,images,race.players,now/1000);
   showLane(b);display();
 }
 $('sound').onclick=()=>{
-  muted=!muted;music?.mute(muted);
+  muted=!muted;updateMusic();
   $('sound').setAttribute('aria-pressed',String(!muted));
   $('sound').querySelector('span').textContent=muted?'Sound off':'Sound on';
   $('waves').setAttribute('opacity',muted?'0':'1');
@@ -235,7 +263,7 @@ $('sound').onclick=()=>{
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
 $('resume').onclick=()=>{if(state==='done')begin();else togglePause();$('resume').blur()};
 start.onclick=()=>{begin();start.blur()};
-$('restart').onclick=()=>{reset();$('restart').blur()};
+$('restart').onclick=()=>{begin();$('restart').blur()};
 for(const el of [go,lane,$('beat'),$('snap')]){
   const hit=()=>press(el.id==='snap'?'snap':'beat');
   el.addEventListener('pointerdown',e=>{

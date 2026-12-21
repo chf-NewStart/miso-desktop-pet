@@ -1,0 +1,106 @@
+// node tests/countdown.cjs — run the game's actual animation loop without a browser.
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const source=['game.js','player.js','lobby.js']
+  .map(file=>readFileSync(join(__dirname,'../art/beat',file),'utf8')).join('\n');
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+async function test(scenario){
+  let now=1000,frame,contexts=0,tiles=[];
+  const width=375,beat=60000/138,goAt=105+4*beat,firstNote=goAt+4*beat;
+  class AudioContext {
+    constructor(){contexts++}
+    currentTime=0;
+    state=scenario==='pending'?'suspended':'running';
+    resume(){return scenario==='pending'?new Promise(()=>{}):Promise.resolve()}
+  }
+  // Each dual-pad tile is painted at a translated origin on the lane.
+  const canvas={
+    translate(x){tiles.push(x)},setTransform(){},clearRect(){},drawImage(){},
+    fillRect(){},beginPath(){},arc(){},fill(){},stroke(){},moveTo(){},lineTo(){},
+    save(){},restore(){},rotate(){},roundRect(){}
+  };
+  const nodes={};
+  const element=()=>({
+    hidden:false,dataset:{},children:[],classList:{toggle(){},add(){},remove(){}},style:{},
+    add(){},append(){},blur(){},addEventListener(type,fn){this[type]=fn},setAttribute(){},
+    querySelector(){return this.span??={}},
+    getBoundingClientRect(){return {width,height:200}},getContext(){return canvas}
+  });
+  const $=id=>nodes[id]??=element();
+  const sandbox=vm.createContext({
+    document:{body:element(),createElement:element,getElementById:$,addEventListener(){}},
+    window:{AudioContext,scrollTo(){},addEventListener(){}},location:{hash:''},
+    performance:{now:()=>now},requestAnimationFrame(fn){frame=fn},
+    Image:class {async decode(){}},Option:class {},atlas:{},devicePixelRatio:2,
+    matchMedia:()=>({matches:true}),console,drawTrack(){},setTimeout(){},clearTimeout(){},
+    createMusic:()=>({mute(){},stop(){},schedule(){},hit(){},pad(){}})
+  });
+  const run=code=>vm.runInContext(code,sandbox);
+  $('mode').value='two';
+  $('level').value='2';
+  run(source);
+  await settle();
+  assert.equal(sandbox.document.body.dataset.ready,'true');
+  $('rival').value='Ittisak';
+  if(scenario==='muted')$('sound').onclick();
+  const tap=()=>$('beat').pointerdown({button:0,preventDefault(){}});
+  function tick(){
+    now+=50;
+    tiles=[];
+    const next=frame;
+    frame=null;
+    next(now);
+    return $('cue').textContent;
+  }
+  async function countdown(button){
+    // Never await an event handler. Safari may leave audio.resume() pending forever.
+    $(button).onclick();
+    await settle();
+    const start=now,cues=new Set();
+    while(now-start+50<goAt){
+      cues.add(tick());
+      assert.equal(tiles.length,0,'no tiles before GO');
+    }
+    tap();
+    assert.equal(run('race.recording.length'),0,'ignore count-in taps');
+    assert.deepEqual([...cues],['4','3','2','1'],scenario+' '+button);
+    assert.equal(tick(),'GO!');
+    assert.ok(tiles[0]>.95*width,'first tile enters on the right');
+    const entry=tiles[0];
+    while(now-start<firstNote)tick();
+    assert.ok(tiles[0]<entry && Math.abs(tiles[0]-.18*width)<6,'first tile reaches the ring after four beats');
+    tap();
+    assert.equal(run('race.players[0].perfect'),1);
+    assert.equal(run('state'),'run');
+    assert.ok(run('race.b>0'));
+  }
+  await countdown('play');
+  assert.equal(run('race.players.map(p=>p.name).join()'),'Houfu,Ittisak');
+  assert.ok(run('race.dual && race.level.bpm===138'));
+  assert.equal(run('muted'),scenario==='muted');
+  $('pause').onclick();
+  const paused=run('race.b');
+  for(let i=0;i<40;i++)tick();
+  assert.equal(run('state'),'paused');
+  assert.equal(run('race.b'),paused);
+  $('resume').onclick();
+  await settle();
+  const resumeCues=new Set();
+  for(let i=0;i<18;i++)resumeCues.add(tick());
+  assert.deepEqual([...resumeCues],['2','1']);
+  assert.equal(run('race.b'),paused,'hold position during the two-beat count-in');
+  for(let i=0;i<20;i++)tick();
+  assert.ok(run('race.b')>paused);
+  for(let i=0;i<600&&run('state')!=='done';i++)tick();
+  assert.equal(run('state'),'done');
+  assert.match($('resume').textContent,/race again/i);
+  await countdown('resume');
+  await countdown('restart');
+  assert.equal(contexts===0,scenario==='muted','only muted games skip audio setup');
+  console.log('PASS countdown, pause/resume, replay and restart with '+scenario+' audio');
+}
+(async()=>{for(const scenario of ['muted','frozen','pending'])await test(scenario)})()
+  .catch(error=>{console.error(error);process.exitCode=1});

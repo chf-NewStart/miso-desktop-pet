@@ -228,7 +228,9 @@ After playing, use Challenge a friend to share a replay of your run.
 Your friend can race your recording whenever they like.
 
 Set Pads to 1 or 2. Choose Easy, Normal or Hard. Tap the dial to cycle the
-game volume or drag it up or down. Start the race and wait for the count-in. Tap at the gold ring.
+game volume or drag it up or down. Notes enter after 4 → 3 → 2 → 1 → GO!
+Tap when each note reaches the gold ring. Restart race repeats the countdown
+with the same settings. Choose Start race again after the finish to replay.
 
     Two pads      Circle  → F or tap the left Beat pad
                   Diamond → J or tap the right Snap pad

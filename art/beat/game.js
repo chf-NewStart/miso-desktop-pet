@@ -162,7 +162,7 @@ class Match {
   }
   advance(beat){
     if(this.over||beat<=this.b)return;
-    // Audio clock in 1/120-beat steps. A note is scored *after* travelling to
+    // Race clock in 1/120-beat steps. A note is scored *after* travelling to
     // that instant, so equal hits at the same time give both racers equal distance.
     const target=Math.floor(beat*120+1e-7);
     const delta=1/120,dt=delta*this.q;

@@ -53,7 +53,7 @@ function setVolume(step) {
   volumeKnob.querySelector('span').textContent='VOL '+(soundStep||'OFF');
   volumeKnob.setAttribute('aria-label','Game volume, '+(soundStep?soundStep+' of 3':'off')+'. Tap to change');
   volumeKnob.style.setProperty('--knob-angle',(-120+80*soundStep)+'deg');
-  music?.mute(muted);
+  updateMusic();
 }
 let grip;
 volumeKnob.addEventListener('pointerdown',event=>{
