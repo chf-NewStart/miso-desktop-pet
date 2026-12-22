@@ -58,6 +58,8 @@ header{margin:0 2px 15px}
 #charge i.lit{background:#ffba2d;border-color:#c57814}
 .instructions{flex-wrap:wrap;font-size:14px;color:#4e5667;margin:17px 3px 0;gap:9px}
 .instructions p{margin:0}#restart{min-height:32px;border:0;background:transparent;font-size:14px;padding:2px}
+#tips #back{position:relative;display:inline-grid;place-items:center;min-width:48px;padding:0}
+#tips #back::after{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
 [hidden]{display:none!important}
 #result{position:absolute;background:#18253980;inset:0;display:grid;place-items:center}
 #result>div{padding:14px 24px;text-align:center;min-width:min(340px,90%);background:var(--paper);border:2px solid var(--ink);border-radius:18px;box-shadow:0 3px 0 var(--ink)}
@@ -183,7 +185,13 @@ main{max-width:100%;width:min(1080px,96%)}
 </div>
 </section>
 <div class="instructions" id="tips" hidden>
- <button id="back">Racers</button><button id="challenge" hidden>Challenge a friend</button>
+ <button id="back" type="button" aria-label="Racers">
+   <svg aria-hidden="true" focusable="false" width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+     <circle cx="9" cy="6" r="3.5"/>
+     <path d="M2 17.5v-1C2 13.8 5 12 9 12s7 1.8 7 4.5v1M16 2.8a3.5 3.5 0 0 1 0 6.4M18 12.5c2.5.7 4 2.1 4 4v1"/>
+   </svg>
+ </button>
+ <button id="challenge" hidden>Challenge a friend</button>
  <p><span id="hint">Match the shape at the gold ring.</span> <b>Four hits in a row</b> trigger Fast mode.</p><button id="restart">↺ Restart race</button>
  <p>Reach 100 m first or lead after 64 beats. <span class="keys">Press P to pause.</span></p>
 </div>
