@@ -422,10 +422,13 @@ body[data-console="on"] #raceStage.selecting .glass>:not(#lobby){visibility:hidd
   min-height:0;min-width:0;height:88%;padding:0 3%;font-size:clamp(11px,3.55cqh,16px);border-radius:18px;gap:4px
 }
 #pickerHelp{
-  flex:1;min-width:0;text-align:center;color:#fff4d9;font-size:clamp(11px,min(4.15cqw,5cqh),18px);
+  container-type:inline-size;flex:1;min-width:0;text-align:center;color:#fff4d9;font-size:clamp(11px,min(4.15cqw,5cqh),18px);
   font-weight:800;line-height:1.15;text-shadow:0 2px #0b0d20;text-wrap:balance
 }
-#continueHint strong{font-weight:950;color:#ff8c7f;white-space:nowrap}
+#continueHint{
+  display:flex;align-items:center;justify-content:center;gap:.55em;
+  font-size:min(100%,8.6cqw);font-weight:900;white-space:nowrap
+}
 .actions:has(#swap:not([hidden])) #pickerHelp,#pickerHelp:has(#selectedSong:not([hidden])){font-size:clamp(10px,min(3.3cqw,4cqh),16px)}
 #selectedSong{display:block;color:#8ff6ea;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:no-preference){
