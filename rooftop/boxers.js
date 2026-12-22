@@ -15,6 +15,19 @@ const path=d=>{if(paths.size>1200) paths.clear(); if(!paths.has(d))paths.set(d,n
 const {min,max,hypot,sin,cos,atan2,PI,sqrt}=Math
 const clamp=x=>min(1,max(0,x))
 const mix=(a,b,t)=>a+(b-a)*t
+// Sampled from our Kling jab / cross. Normalize around contact, cutting
+// the baked-in freeze (the match owns hitstop). Fill the two-frame jump
+// approaching contact so the glove travels through the intervening space.
+const tracks={
+ jab:{at:5/16, cuff:[0,.01,.027,.06,.101,.52,1], chest:[0,.045,.11,.15,.2,.6,1],
+      pull:[1,.667,.229,.056,0], unwind:[1,.86,.465,.093,0], dip:[0,9,1,-1,0]},
+ cross:{at:7/21, cuff:[0,0,0,.01,.018,.45,1], chest:[0,0,0,.09,.3,.65,1],
+        pull:[1,.887,.366,.099,0], unwind:[1,.936,.731,.231,0], dip:[0,2,14,6,0]}
+}
+function sample(points,u){
+ const frame=clamp(u)*(points.length-1), i=min(points.length-2,Math.floor(frame))
+ return mix(points[i],points[i+1],frame-i)
+}
 function joint(x,y,u,v,a,b){
  const dx=u-x,dy=v-y,d=max(.01,hypot(dx,dy))
  const w=(a*a-b*b+d*d)/(2*d),h=sqrt(max(0,a*a-w*w))
@@ -22,39 +35,46 @@ function joint(x,y,u,v,a,b){
 }
 export function drawBoxer(c,f,side,t,heads,gap=170){
  const [base,dark,edge,skin,tan]=kits[f.id], [red,ruby,hot,wine]=gloves[side]
+ const build=[1,.94,1.08,1.03][f.id]
+ const light=['#ffe1a8','#ffe1ac','#ffc388','#ecaa75'][f.id]
+ const deep=['#843d37','#883c33','#75362b','#592934'][f.id]
  const p=f.pose,phase=f.phase||0, move=p==='walk', hit=p==='hit', ko=p==='ko', win=p==='win'
  const upper=p==='uppercut', hook=p==='hook', heavy=p==='heavy', jab=p==='jab'
- const striking=jab||p==='cross'||heavy||hook||upper, tee=f.id===3
- const e=striking?clamp(f.extend||0):0
- const wind=p==='charge'?.42+.58*(f.charge||0):striking?(1-e)*max(0,1-3*phase)*(heavy?.95:.4):0
- // The hips initiate the turn. Shoulder and cuff finish their return later.
- const impact=heavy?.25:jab?.3125:upper?.346:hook?.357:.333
+ const striking=jab||p==='cross'||heavy||hook||upper
+ const track=tracks[p]
+ const impact=track?.at??(heavy?9/36:upper?9/26:10/28)
  const retract=striking?clamp((phase-impact)/(1-impact)):0
+ const start=clamp(phase/impact)
+ const e=track?(retract?sample(track.pull,retract):sample(track.cuff,start)):striking?clamp(f.extend||0):0
+ const load=track?sin(PI*start)*(.12+.18*Number(!jab)):0
+ const wind=p==='charge'?.42+.58*(f.charge||0):track?load:striking?(1-e)*max(0,1-3*phase)*(heavy?.95:.4):0
+ // The hips start the turn. On the return the chest trails the fist.
  const after=sin(PI*retract)*(1-retract)
- const drive=clamp(e+.26*sin(PI*e)*(retract?-.15:1)+.24*after)
- const roll=clamp(e+.48*after)
+ const roll=track?(retract?sample(track.unwind,retract):sample(track.chest,start)):clamp(e+.48*after)
+ const drive=track?clamp(roll+.15*sin(PI*start)-.1*after):clamp(e+.26*sin(PI*e)*(retract?-.15:1)+.24*after)
  const drop=ko?clamp(phase*1.85):0
  const fall=drop*drop*(3-2*drop)
  const shock=(hit||ko)?(ko?1-fall:1-phase*phase)*(.78+.22*sin((ko?drop:phase)*PI*2)):0
  const duck=p==='duck'?1:f.low?.7:0
  const guard=p==='block'?1:0
  const cycle=t*.137+side*1.1+f.id*.9
- const breath=sin(cycle), rock=sin(cycle*.5), step=move?sin(t*.31):0
+ const breath=sin(cycle), rock=sin(cycle*.5), stride=((f.stride||0)%36+36)%36
+ const walking=clamp(f.walkWeight??Number(move)), spread=min(stride,36-stride)*walking
  const beat=win?sin(t*.21):breath
- const bend=duck*24+guard*6+wind*10+42*fall
- const reach=upper||hook?0:min(12,max(-24,gap-(heavy?171:163)))
- const lean=((jab?13:heavy?21:16)+reach*.55)*drive
- const hx=lean+rock*2-8*wind-9*shock-20*fall+step*4
- const hy=-70+beat*2.5+bend+Math.abs(step)*3+drive*(upper?-5:-1)
- // The same spine rotates the jacket and anchors both shoulder sockets.
- const dx=6+roll*((jab?12:heavy?17:15)+reach*.45)-15*shock-9*wind+duck*5-13*fall-6*Number(win)
- const spine=54-5*duck-3*wind-5*fall
+ const bend=duck*29+guard*4+wind*7+65*fall
+ const reach=upper||hook?0:min(12,max(-24,gap-(heavy?178:170)))
+ const lean=((jab?11:heavy?17:13)+reach*.55)*drive
+ const hx=lean+rock*2-8*wind-9*shock-20*fall+spread*.1
+ const hy=-94+beat*1.9+bend+spread*.16+drive*(upper?-5:-1)
+ // The same spine rotates the chest and anchors both shoulder sockets.
+ const dx=3+roll*((jab?12:heavy?17:15)+reach*.45)-15*shock-9*wind+duck*5-13*fall-6*Number(win)
+ const spine=60-5*duck-3*wind-5*fall
  const dy=sqrt(spine*spine-dx*dx)
  const sx=hx+dx, sy=hy-dy
  const chinX=sx+4+roll*3-8*shock-7*fall+rock*1.3+2*after
- const chinY=sy+3+breath-6*shock+5*fall-3*roll
+ const chinY=sy-5+breath*.7-6*shock+5*fall-3*roll
  const twist=roll*(jab?-.18:1)
- const chest=mix(18,-14,twist)
+ const chest=mix(21,-17,twist)*build
  c.save()
  c.translate(f.x,386)
  c.scale(side?-1:1,1)
@@ -77,98 +97,105 @@ export function drawBoxer(c,f,side,t,heads,gap=170){
    c.scale(hypot(u-x,v-y)/len,1)
    fn();c.restore()
  }
- function check(d){
-   if(f.id!==1)return
-   c.save();c.clip(path(d))
-   for(let a=-56;a<56;a+=13){
-      line(-44,a,46,a+6,4,'#0d283c99')
-      line(a,-40,a-4,40,4,'#081c2c88')
-      line(a+4,-40,a,40,.9,'#a4ea9377')
-      line(-44,a+4,46,a+10,.9,'#fffcb74d')
-   }
-   c.restore()
- }
- // Rubber soles, two-tone leather uppers, ankle tape and laces.
- function shoe(x,y,r,far){
+ function boot(x,y,r,far){
    at(x,y,r)
-   art('M-11 -13L7 -12 9 -3Q15 0 21 1Q29 2 28 10Q28 14 17 14L-10 14Q-15 14 -14 7Z',far?shade:white,2.5)
-   art('M-12 -8L6 -9 16 1 7 5 -13 6Z',far?ruby:red,1.6)
-   art('M-12 -5L-3 3 12 -1 9 2 -4 6 -13 1Z',white)
-   art('M-14 6Q6 10 28 7L28 10Q28 14 17 14H-11Q-14 14 -14 10Z',far?'#727798':white,1.8)
-   art('M-11 10H-6M-2 11H9M8 -6L2 -4M12 -3L6 -1',null,1.7,ink)
-   art('M-12 -13L8 -14 9 -8 -12 -7Z',white,1.9)
-   art('M-10 -10H5',null,1.5,red)
+   const leather=far?'#212031':'#32324e'
+   art('M-10 -24L7 -25Q8 -4 16 -1L23 2Q30 3 27 11L-11 11Q-14 9 -12 3Z',leather,2.5)
+   art('M-11 -21L-6 -22 -6 -2 -10 5 -12 4Z',far?ruby:red)
+   art('M-6 -4L1 1 14 -1 9 3 -2 6 -7 2Z',far?shade:white)
+   art('M2 -21Q3 -4 14 0L16 -2Q10 -6 8 -22Z',far?ruby:red)
+   art('M-12 6Q8 9 27 6L27 10Q25 12 17 12L-10 12Q-13 12 -12 6Z',far?shade:white,1.8)
+   art('M-10 -23L7 -24 7 -20 -10 -19Z',white,1.5)
+   art('M-1 -16L7 -17M0 -12L8 -14M2 -8L9 -10M5 -5L11 -7M9 -2L14 -4',null,1.5,white)
+   art('M-7 9L1 9M16 9H23',null,1.3,ink)
    c.restore()
  }
  function leg(far){
-   const s=far?1:-1, lift=max(0,-s*step)
-   // The ball of the back foot stays planted while the heel turns.
-   const pivot=far?-.11*lift:(jab?.19:.39)*drive+.19*lift
-   const ax=s*(33+step*9)+fall*(far?19:34)+(far?drive*5:24*(1-cos(pivot))+14*sin(pivot))
-   const ay=-14-(far?4:0)-lift*10-(far?0:24*sin(pivot)+14*(cos(pivot)-1))
-   const x=hx+(13-4*max(0,twist))*s, y=hy+4+s*2*drive
-   const span=max(.1,hypot(x-ax,y-ay))
-   const bendRadius=far?32:30
-   const knee=min(far?21:15,sqrt(max(0,bendRadius*bendRadius-span*span*.25)))
-   const kx=mix((x+ax)*.5+knee*(ay-y)/span,far?24:-2,fall)
-   const ky=mix((y+ay)*.5-(far?knee*(ax-x)/span:2),far?-43:-24,fall)
-   const navy=far?'#23203a':'#373452', blue=far?'#414465':'#62658e'
-   line(x,y,kx,ky,33,ink);line(kx,ky,ax,ay,26,ink)
-   line(x,y,kx,ky,27,navy);line(kx,ky,ax,ay,21,navy)
-   segment(kx,ky,ax,ay,30,()=>{
-     art('M-5 -12L9 -13 15 -10 23 -11 26 -9 31 -9 31 9 21 9 11 12 -1 11Z',navy,1.8)
-     art('M-6 6L10 -5 8 1 16 -3 11 5 26 8 10 10 1 10Z','#17162e')
-     art('M2 -10L9 -11 18 -7 14 -6 26 -6 26 -3 12 -3Z',blue)
-     art('M2 -11L10 -11 19 -9 27 -9',null,1.8,far?edge:gold)
+   const sideSign=far?1:-1
+   // World translation cancels the planted foot's offset exactly during a slide.
+   const lift=(far?max(0,sin(stride*PI/18)):max(0,-sin(stride*PI/18)))*walking
+   // Load the back foot before extension and let the heel settle after the glove.
+   const heel=track?(retract?sample([1,.99,.82,.43,0],retract):
+     sample(jab?[0,.38,.7,.88,1]:[0,.02,.24,.7,1],start)):drive
+   const pivot=far?-.065*lift:.072+(track?(jab?.38:.56):.34)*heel+.06*lift
+   const ax=sideSign*(30+spread)+fall*(far?27:31)+(far?drive*5:22*(1-cos(pivot))+12*sin(pivot))
+   const ay=-12-(far?4:0)-lift*3.5-(far?0:22*sin(pivot)+12*(cos(pivot)-1))
+   const x=hx+(13-3*max(0,twist))*sideSign, y=hy+1+sideSign*2*drive
+   const span=max(.1,hypot(ax-x,ay-y))
+   const flex=min(far?25:17,sqrt(max(36,(far?44:42)**2-span*span*.25)))
+   const kx=mix((x+ax)*.5+flex*(ay-y)/span,far?23:-3,fall)
+   const ky=mix((y+ay)*.5-(far?flex*(ax-x)/span:1),far?-45:-26,fall)
+   line(x,y,kx,ky,26,ink);line(kx,ky,ax,ay,20,ink)
+   line(x,y,kx,ky,21,far?tan:skin);line(kx,ky,ax,ay,15,far?tan:skin)
+   segment(kx,ky,ax,ay,42,()=>{
+     art('M-5 -8L4 -9Q13 -12 23 -8L34 -7 35 7 27 7Q8 13 -6 7Z',far?tan:skin,1.8)
+     art('M-4 4L2 6 6 2 21 4 28 1 30 6Q16 10 0 8Z',far?deep:tan)
+     art('M1 -7L10 -8 19 -7 11 -5 4 -5Z',light)
    })
-   segment(x,y,kx,ky,32,()=>{
-     art('M-3 -13Q13 -17 33 -14Q44 -9 45 -2L41 7 26 12 10 14 -4 12Z',navy)
-     art('M2 11L13 2 12 8 24 3 19 8 35 9 24 13 5 14Z','#16152b')
-     art('M2 -13Q16 -16 34 -13L40 -8 28 -10 23 -8 10 -8Z',blue)
-     art('M-2 -8Q15 -11 32 -9L39 -6',null,3,far?dark:base)
-     art('M-2 -10Q17 -13 32 -11',null,1.5,far?edge:gold)
-     art('M24 -4L34 -7 28 -1 40 -3 28 3 32 -2Z',ink)
+   // Knit the knee into the calf without an outline cutting through the joint.
+   dot(kx,ky-2,9.2,8,far?tan:skin)
+   at(kx,ky)
+   art('M-8 -4Q-6 4 3 6L-4 6 -8 2Z',far?deep:tan)
+   art('M4 -5L8 -2 6 3 5 0Z',far?skin:light)
+   c.restore()
+   boot(ax,ay,pivot,far)
+   // Satin legs rotate independently beneath the gathered waistband.
+   segment(x,y,kx,ky,42,()=>{
+     const trunks='M-8 -14Q10 -18 29 -20L32 -4 33 15Q13 21 -7 15Z'
+     art(trunks,far?dark:base,2.5)
+     art('M-6 7L9 3 16 6 12 1 27 7 31 13Q8 18 -4 14Z',dark)
+     art('M-3 -11Q9 -10 23 -15L14 -10 24 -9 8 -6Z',edge)
+     art('M0 -13Q14 -15 29 -18L30 -13Q11 -10 1 -10Z',far?shade:white)
+     art('M27 -19L30 -19 33 14 30 15Z',gold,1)
+     art('M13 3L25 5 16 0 24 1',null,1.2,dark)
    })
-   shoe(ax,ay,pivot,far)
  }
  function torso(){
-   at(hx,hy,atan2(sx-hx,hy-sy))
-   c.scale(1,hypot(sx-hx,sy-hy)/52)
-   art('M-24 -8Q1 -1 24 -9L24 5Q7 13 -24 7Z',dark,2.7)
-   const jacket='M-26 -2L-29 -8 -26 -15Q-33 -41 -25 -53L-16 -59L16 -60Q31 -56 30 -34L27 -19 30 -11 28 -4Q12 6 -26 -2Z'
-   art(jacket,base,3.1);check(jacket)
-   art('M-26 -51Q-17 -37 -1 -30L-10 -29 6 -18 -4 -20Q5 -9 20 -10L15 -6 27 -7Q5 4 -25 -3L-28 -9 -24 -13Z',dark)
-   art('M24 -49Q31 -36 25 -20L28 -12 24 -9 20 -13Q25 -25 18 -34Z',edge)
-   art('M26 -39Q30 -31 26 -19L28 -15',null,1.7,gold)
-   art('M-23 -7Q0 -2 20 -6M-20 -12L-5 -9M16 -15L24 -18',null,1.5,ink)
-   const zip=9-19*twist
-   if(tee){
-     art('M-13 -55Q-2 -33 15 -51L13 -60Z',dark,2)
-     art('M6 -30L13 -31 6 -23 10 -23 -1 -14 2 -21 -3 -21Z',gold,1.25)
-   }else{
-     line(zip,-47,zip+2,0,3.5,ink);line(zip+.5,-42,zip+2,-4,1,shade)
-     line(zip-14,-20,zip-19,-12,3,ink)
-     if(f.id===2){
-       art('M-22 -59L0 -43 19 -58 22 -52 2 -32 -20 -42Z',dark,2.4)
-       art('M-23 -58L-13 -42 -2 -45 -8 -36 2 -33 0 -42Z',edge)
-       dot(zip-4,-23,2,2,gold,1)
-     }else{
-       const hood='M-28 -41Q-42 -60 -29 -70L18 -65 24 -54Q19 -43 6 -40L-11 -36Z'
-       art(hood,base,2.7);check(hood)
-       art('M-34 -59Q-30 -45 -18 -43L-24 -41 -8 -37 8 -41Q-17 -49 -15 -59Z',dark)
-       art('M-34 -57Q-31 -47 -22 -45',null,2,edge)
-       for(const s of [-1,1]){
-         let a=zip+s*6,b=a+s*2-6*e+8*after+3*shock+beat
-         dot(a,-43,2.4,2.4,ink)
-         line(a,-42,b,-25+3*s,3,ink);line(a,-42,b,-25+3*s,1.7,white)
-         dot(b,-24+3*s,1.5,2,gold,.9)
-       }
-     }
-   }
+   at(hx,hy,atan2(dx,dy))
+   c.scale(build,spine/60)
+   // Clavicle, pectorals and obliques turn as one with the shoulder girdle.
+   const outline='M-20 -1Q-18 -14 -25 -29Q-32 -41 -29 -53Q-26 -64 -13 -63L-9 -68 11 -68 15 -63Q30 -62 30 -48Q32 -42 26 -32Q21 -21 20 -3Z'
+   const turn=max(0,twist)
+   art(outline,skin,3)
+   c.save();c.clip(path(outline))
+   art('M-26 -55Q-21 -38 -12 -36L-8 -33 -16 -32 -8 -25 -12 -23 -4 -13 -4 -4 -20 -4Q-18 -19 -25 -32Q-30 -44 -26 -55Z',tan)
+   // On a rear-hand punch the visible flank widens and the sternum turns away.
+   c.save()
+   c.globalAlpha*=turn
+   art('M-28 -59Q-12 -54 8 -47L16 -39Q2 -35 -5 -26L-2 -19 -12 -7 -25 -11Z',tan)
+   art('M-25 -56Q-8 -58 7 -46L-6 -45 -16 -33 -20 -35Z',skin)
+   art('M-21 -52Q-11 -54 -4 -49L-14 -48Z',light)
+   art('M-14 -24Q-9 -31 4 -34',null,1.45,deep)
    c.restore()
+   c.save()
+   c.translate(21*turn+9*min(0,twist),-2*turn)
+   c.scale(1-.38*turn,1)
+   art('M-16 -56Q-5 -55 4 -51L18 -56 15 -63 -13 -62Z',tan)
+   art('M-19 -39Q-6 -34 6 -38Q16 -35 27 -41L24 -35 9 -32 5 -34 -7 -31 -16 -34Z',tan)
+   art('M-12 -35Q0 -32 6 -36M9 -35Q18 -32 25 -38M6 -38L6 -44',null,1.4,deep)
+   art('M-12 -54L1 -50M9 -50L18 -54M-12 -29L-5 -24M20 -28L17 -21',null,1.4,tan)
+   c.restore()
+   art('M25 -55Q31 -49 27 -41L24 -44 20 -51 16 -51Z',light)
+   art('M21 -30L17 -20 18 -14 16 -9 19 -7 20 -22 24 -32Z',light)
+   c.translate(13*turn,0)
+   art('M-9 -31L1 -28 6 -30 4 -26 -3 -26Z',light)
+   c.restore()
+   art(outline,null,2.5)
+   c.restore()
+   at(hx,hy,drive*.055-.06*shock)
+   art('M-24 -10L22 -11 27 9 12 17 2 14 -20 18 -28 10Z',base)
+   art('M-23 -2L-10 13 -7 6 3 15 11 8 22 2 7 5 -8 -6Z',dark)
+   art('M-24 -17Q1 -14 24 -17L24 -4Q1 0 -24 -4Z',white,2.5)
+   art('M-23 -13Q1 -10 24 -13M-22 -8Q0 -5 23 -8',null,1.3,shade)
+   art('M-22 -16L-12 -15 -12 -4 -22 -5Z',shade)
+   at(7+9*twist,-10)
+   art('M-8 -6H8V6H-8Z',ink,1)
+   art('M-4 -3H5L2 0H-1L-3 4H-5Z',gold)
+   c.restore();c.restore()
  }
  function glove(x,y,a,far,active){
    at(x,y,a)
+   c.scale(.92,.92)
    if(active&&e>.38){
      c.save();c.globalAlpha*=clamp((e-.38)*2)*.8
      c.scale(e,1)
@@ -197,71 +224,72 @@ export function drawBoxer(c,f,side,t,heads,gap=170){
    const active=striking&&far===jab
    const socket=(far?chest:-chest)
    const x=sx+(socket*dy-4*dx)/spine
-   const y=sy+7+socket*dx/spine*.5-(active?roll*13:0)
-   let u=chinX+(far?44:1)+sin(cycle+.3)*2, v=chinY+(far?-9:-3)+beat*1.7
-   if(!far&&(p==='idle'||move)){u-=2;v+=8}
+   const y=sy+5+socket*dx/spine*.5-(active?roll*(track?18:13):0)
+   let u=chinX+(far?41:1)+sin(cycle+.3)*2, v=chinY+(far?-7:-4)+beat*1.7
+   if(!far&&(p==='idle'||move)){u-=3;v+=4}
    if(guard){u=chinX+(far?37:16);v=chinY+(far?-15:-12)}
    if(wind){u-=wind*(far?2:3);v+=wind*(far?-5:4)}
    if(far&&!jab&&striking){u-=20*e;v-=5*e}
    if(win){u=x+(far?39:-40);v=y-52+9*(far?beat:-beat)}
-   if(hit||ko){u+=shock*(far?-4:5);v+=shock*(far?15:4)}
+   if(hit||ko){
+      // Keep the rear knuckles near the cheek. The lead hand folds toward
+      // the sternum a fraction later, then recovers inside the guard.
+      const recoil=hit?clamp(shock+.35*sin(PI*phase)):shock
+      u+=far?-5*recoil:5*shock
+      v+=far?24*recoil:4*shock
+   }
    if(ko){u=mix(u,x+25,fall);v=mix(v,y+44,fall)}
    if(active){
       const arc=sin(e*PI)
       const target=min(max(92,gap-(upper?44:29)),151)
-      u=mix(u,target,e)+after*5
-      v=mix(v,f.low?-93:upper?-155:hook?-140:-131,e)+arc*(upper?28:hook?-16:heavy?8:0)+after*7
+      u=mix(u,target,e)+(track?(jab?0:-19*load):after*5)
+      v=mix(v,f.low?-126:upper?-189:hook?-175:-171,e)+arc*(upper?28:hook?-16:heavy?8:0)+(track?sample(track.dip,retract):after*7)
    }
-   const a=34,b=50
+   const a=39,b=54
    const distance=hypot(u-x,v-y), length=max(b-a+2,min(a+b-.48,distance))
    const angle=atan2(v-y,u-x)
    u=x+cos(angle)*length; v=y+sin(angle)*length
    let [ex,ey]=joint(x,y,u,v,a,b)
    if(win&&!far){ex=2*(x+cos(angle)*((a*a-b*b+length*length)/(2*length)))-ex; ey=2*(y+sin(angle)*((a*a-b*b+length*length)/(2*length)))-ey}
-   line(x,y,ex,ey,29,ink)
-   line(ex,ey,u,v,23,ink)
-   line(ex,ey,u,v,18,skin)
-   segment(ex,ey,u,v,b,()=>{
-     art('M-7 -6L6 -3 15 -7 29 -6 29 7 1 9 -8 6Z',tan)
-     art('M-2 -8L11 -8 20 -6 10 -6 7 -3Z','#ffe0a3')
-     art('M13 -10L22 -11 23 10 13 10Z',white,1.8)
-     art('M16 -9L17 9',null,1.5,shade)
-   })
+   line(x,y,ex,ey,26,ink)
+   line(ex,ey,u,v,21,ink)
+   line(x,y,ex,ey,21,skin)
+   line(ex,ey,u,v,16,skin)
    segment(x,y,ex,ey,a,()=>{
-     if(tee){
-       art('M11 -12L32 -11Q46 -10 44 1Q41 13 29 12L15 11Z',skin)
-       art('M18 0L21 6 32 8 41 5Q37 15 23 11L16 10Z',tan)
-       art('M18 -9L32 -9 26 -6Z','#ffdd98')
-       c.scale(.58,1)
-     }
-     const sleeve='M-9 -10Q-1 -16 12 -14L22 -13 31 -15 40 -10Q47 -4 43 6L38 12 23 14 15 13Q-4 17 -11 8Q-17 1 -9 -10Z'
-     art(sleeve,base,2.5);check(sleeve)
-     art('M-11 2Q-1 9 12 6L9 2 24 7 19 2 31 6 39 -1 37 8 42 5 37 11 24 13 16 12Q-8 16 -11 2Z',dark)
-     art('M-11 -5Q-4 -15 10 -13L17 -10 9 -10 14 -7 1 -9Z',edge)
-     art('M-10 -6Q-5 -12 2 -12',null,1.7,gold)
-     art('M14 9L27 7 24 10 34 6M22 -12L29 -9',null,1.5,ink)
-     if(tee)art('M33 -14L31 12 39 10 41 -9Z',dark,2)
+      art('M-10 -7Q-2 -17 12 -11Q26 -14 33 -10L42 -9 46 -3 43 6Q33 12 21 11Q12 10 9 12Q-6 16 -11 5Z',skin)
+      art('M-11 2Q-4 10 9 6L5 3Q19 8 29 5L34 2 43 4 41 8Q29 12 18 10Q-10 15 -11 2Z',tan)
+      art('M-9 -6Q-4 -14 10 -10L4 -8 9 -7 -2 -7Z',light)
+      art('M12 -7Q19 -11 28 -9L21 -7Z',light)
+      art('M-6 9Q0 13 10 10M10 -7L14 -4',null,1.4,deep)
+   })
+   segment(ex,ey,u,v,b,()=>{
+      art('M-7 -6Q0 -13 14 -10L30 -7 30 7 9 10Q-5 13 -9 4Z',skin)
+      art('M-6 0Q0 6 16 4L26 2 26 7 7 10Q-6 11 -6 0Z',tan)
+      art('M-5 -7Q7 -11 25 -7M-6 6Q-3 12 13 9L27 7',null,1.7,ink)
+      art('M-2 -6L9 -8 20 -6 10 -5 6 -3Z',light)
+      art('M20 -9L29 -9 29 9 19 9Z',white,1.7)
+      art('M23 -8L23 8',null,1.4,shade)
    })
    glove(u,v,atan2(v-ey,u-ex),far,active)
  }
  dot(0,-1,68+lean*.42,10,'rgba(17,9,39,.39)')
  dot(0,-1,52,6,'rgba(20,6,31,.33)')
  leg(true);leg(false)
- line(hx-12,hy,hx+13,hy,22,'#212037')
+ line(hx-12,hy,hx+13,hy,22,base)
  arm(true)
  torso()
- // Taper the neck inside the collar, with the upper end hidden by the jaw.
+ // Taper the neck into the clavicle, with the upper end hidden by the jaw.
  const neckX=sx-dx*.12
  at(neckX,sy+6,atan2(chinX-neckX,sy+16-chinY))
  art('M-13 -4L-10 -24 9 -24 13 -5Q3 8 -13 -4Z',tan,2.6)
- art('M-12 -4Q1 3 12 -6L10 -1Q1 8 -12 -1Z',dark,1.6)
+ art('M-11 -3Q1 3 12 -6L9 0 2 3Z',skin)
  c.restore()
  const mood=win?3:hit||ko?2:striking||guard||wind||duck?1:0
  const img=heads?.[f.id]?.[mood]||heads?.[f.id]?.[0]
  at(chinX,chinY,.04*rock+.1*e+.14*duck-.36*shock-.38*fall-.1*Number(win))
  if(img?.width){
    const ratio=img.width/img.height*(f.id===0?1.08:1)
-   const height=min(94,105/ratio),width=height*ratio
+   const height=min(86,97/ratio),width=height*ratio
    c.drawImage(img,-width*.56,-height,width,height)
  }else{
    dot(-6,-43,43,45,skin,3)
@@ -271,4 +299,3 @@ export function drawBoxer(c,f,side,t,heads,gap=170){
  arm(false)
  c.restore()
 }
-

@@ -11,7 +11,7 @@
 <meta property="og:description" content="Four boxers. One rooftop. Sixty seconds to win.">
 <meta property="og:image" content="https://d2ol7oe51mr4n9.cloudfront.net/user_3NoQDD8jb8dAYHMg6tn9f9HOCsu/0b0ef1cc-3cb5-4edb-a0e6-1c77f2f61d8c.png">
 <link rel="icon" href="art/icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=ring2">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -53,7 +53,8 @@
 <b>Guard</b><span>Hold blue <kbd>J</kbd> or time a parry</span>
 </div>
 <p>Win by KO or lead on health at the bell.</p>
-<button id="closeHelp">BACK</button>
+<div id="lessonButtons"><button class="demoKey" data-reel="2">▶ JAB–CROSS</button><button class="demoKey" data-reel="3">▶ GUARD</button><button id="closeHelp">BACK</button></div>
+<div id="study" hidden><video id="lesson" muted loop playsinline preload="none" aria-label="Boxing demonstration"></video><button id="backToHelp">BACK</button></div>
 </div>
 </div>
 </section>
@@ -69,5 +70,5 @@
 <button id="punch" class="pad" aria-label="Punch"><svg><use href="#glove"/></svg><small>F</small></button></div>
 </div>
 </main>
-<script type="module" src="client.js"></script>
+<script type="module" src="client.js?v=ring2"></script>
 </body></html>

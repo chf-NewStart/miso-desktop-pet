@@ -15,6 +15,7 @@ const moves = {
 function boxer(id, x) {
   return {
     id, x, hp: 100, energy: 100, pose: "idle", phase: 0, extend: 0, combo: 0,
+    vx: 0, stride: 0, walkBlend: 0, walkWeight: 0,
     charge: 0, low: false, push: 0, stun: 0, stunLength: 0, frame: 0,
     guard: 0, parryCooldown: 0, comboTime: 0, doubleTap: 0,
     held: false, queued: "", buffer: 0, winding: "", windTime: 0,
@@ -71,21 +72,27 @@ function opponent(s) {
       ai.follow = cpu.pose === "jab" && random(s) < [0.15, 0.35, 0.68][level];
       plan("idle", ai.follow ? 1 : [72, 37, 13][level] + range(21));
     }
-  } else if (ai.wait <= 0 || (ai.action === "close" && d <= 158)) {
+  } else if (ai.action === "retreat" && (ai.wait <= 0 || d >= 188 || cpu.x >= 720)) {
+    // Set the feet after a backstep before committing to another approach.
+    plan("idle", 7 + range(6));
+  } else if (ai.action === "close" && d <= 160) {
+    plan("set", 4);
+  } else if (ai.wait <= 0) {
     const danger = d < 195 && (you.pose === "charge" || moves[you.pose]);
     const body = you.low || you.pose === "block";
     if (ai.follow && cpu.energy >= 12 && d <= 185) {
       plan("punch", 1);
     } else if (d > 175) {
-      plan("close", 16 + range(20), -1);
+      plan("close", Math.ceil((d - 160) / 3.35) + 8, -1);
     } else if (cpu.energy < 18) {
-      plan("rest", 23 + range(18), 1);
+      plan("rest", 23 + range(18), d < 155 && cpu.x < 690 ? 1 : 0);
     } else if (danger && random(s) < [0.15, 0.45, 0.72][level]) {
       const low = random(s) < 0.55 + 0.18 * level ? you.low : !you.low;
       plan("guard", 10 + range(13), 0, low ? 1 : 0);
     } else {
       const roll = random(s);
-      if (roll < 0.10) plan("retreat", 9 + range(8), 1);
+      if (ai.action !== "set" && cpu.x < 695 && roll < (d < 140 ? 0.20 : 0.10))
+        plan("retreat", 9 + range(5), 1);
       else if (roll < 0.20) plan("guard", 10 + range(14), 0, range(4) === 0 ? 1 : 0);
       else if (roll < 0.25) plan("slip", 12 + range(9), 0, 1);
       else {
@@ -102,6 +109,7 @@ function opponent(s) {
     }
     ai.follow = false;
   }
+  if (ai.action === "rest" && d >= 180) ai.x = 0;
   const input = { x: ai.x, y: ai.y, punch: ai.action === "punch", block: ai.action === "guard" };
   if (--ai.wait <= 0 && input.punch) plan("release", 1);
   return input;
@@ -152,7 +160,6 @@ function advance(b, input, dir) {
     ++b.guard;
     b.queued = "";
     cancelWind(b);
-    b.x += input.x * 1.12;
     b.energy = Math.min(100, b.energy + 0.11);
     return;
   }
@@ -167,7 +174,6 @@ function advance(b, input, dir) {
     if (input.punch && ++b.windTime < CHARGE) {
       b.pose = "charge";
       b.phase = b.charge = b.windTime / CHARGE;
-      b.x += input.x * 0.95;
       return;
     }
     let name = b.windTime >= CHARGE ? "heavy" :
@@ -182,7 +188,6 @@ function advance(b, input, dir) {
   }
   cancelWind(b);
   b.pose = b.low ? "duck" : input.x ? "walk" : "idle";
-  b.x += input.x * (b.low ? 1.5 : 3.35);
   b.energy = Math.min(100, b.energy + 0.48);
 }
 
@@ -195,6 +200,40 @@ function swing(b, m, dir) {
   } else {
     b.extend = Math.max(0, 1 - (b.frame - m.at) / (m.end - m.at - 3)) ** 2;
   }
+}
+
+// Locomotion is independent of attack lunges and recoil. Reversals pass
+// through zero velocity even when the player changes direction in one tick.
+function footwork(b, input) {
+  const origin = b.x;
+  if (moves[b.pose] || b.pose === "hit") {
+    b.vx = 0;
+    return origin;
+  }
+  const pace = b.pose === "charge" ? 0.95 : b.pose === "block" ? 1.12 : b.low ? 1.5 : 3.35;
+  const target = input.x * pace;
+  const reverse = target * b.vx < 0 || (target && Math.abs(b.vx) <= 1.675 && b.walkWeight > 0.5);
+  const accel = reverse ? 1.675 : target ? 1.12 : 1.05;
+  b.vx += Math.max(-accel, Math.min(accel, target - b.vx));
+  if (Math.abs(b.vx) < 0.001) b.vx = 0;
+  b.x += b.vx;
+  if (b.pose === "idle" && b.vx) b.pose = "walk";
+  return origin;
+}
+
+// Measure the actual distance after collision resolution. Being pushed, lunging
+// or walking into the ropes must never cycle the feet in place.
+function stride(b, origin, x, facing) {
+  const travel = Math.max(Math.min(b.vx, 0), Math.min(Math.max(b.vx, 0), b.x - origin));
+  b.stride += facing * travel;
+  if (Math.abs(travel) < 0.001) {
+    b.vx = 0;
+    if (b.pose === "walk") b.pose = "idle";
+  }
+  const stepping = x && Math.abs(travel) > 0.001;
+  b.walkBlend = Math.max(0, Math.min(20, b.walkBlend + (stepping ? 5 : -4)));
+  const w = b.walkBlend / 20;
+  b.walkWeight = w * w * (3 - 2 * w);
 }
 
 function separate([left, right]) {
@@ -225,6 +264,7 @@ function stun(b, frames, push) {
   b.stun = b.stunLength = frames;
   b.pose = "hit";
   b.push = push;
+  b.vx = 0;
   b.frame = b.phase = b.extend = b.guard = b.combo = b.doubleTap = 0;
   b.queued = "";
   cancelWind(b);
@@ -268,7 +308,11 @@ export function applyAction(state, player, a) {
     sample(s.f[1], cpu, -1);
     advance(s.f[0], a, 1);
     advance(s.f[1], cpu, -1);
+    const left = footwork(s.f[0], a);
+    const right = footwork(s.f[1], cpu);
     separate(s.f);
+    stride(s.f[0], left, a.x, 1);
+    stride(s.f[1], right, cpu.x, -1);
     // Evaluate both punches first so a simultaneous knockout is possible.
     s.events = [contact(s, 0), contact(s, 1)].filter(Boolean);
     for (const event of s.events) resolve(s, event);
@@ -279,6 +323,7 @@ export function applyAction(state, player, a) {
     s.f.forEach((b, i) => {
       b.pose = !b.hp ? "ko" : i === s.winner ? "win" : "idle";
       b.phase = b.extend = b.charge = 0;
+      b.vx = b.walkWeight = b.walkBlend = 0;
       b.low = false;
     });
   }

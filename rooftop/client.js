@@ -1,5 +1,5 @@
-import {setup,applyAction} from './logic.js';
-import {drawBoxer} from './boxers.js';
+import {setup,applyAction} from './logic.js?v=ring2';
+import {drawBoxer} from './boxers.js?v=ring2';
 import {unlock,mute,music,sound} from './audio.js';
 
 const $=id=>document.getElementById(id);
@@ -14,7 +14,7 @@ const faceCache=new Map();
 const decodeSprite=src=>new Promise((ok,fail)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=()=>fail(new Error(src));img.src=src});
 async function load(src) {
  for(let retry=0; ; ++retry) {
-   try {return await decodeSprite(retry ? src+'?retry='+retry : src)}
+   try {return await decodeSprite(retry ? src+(src.includes('?')?'&':'?')+'retry='+retry : src)}
    catch(error) {
      if(retry>=2)throw error;
      await new Promise(done=>setTimeout(done,160*(retry+1)));
@@ -61,7 +61,7 @@ function portrait(id,who){
  const key=who*10+id;
  if(faceCache.has(key))return faceCache.get(key);
  const pic=document.createElement('canvas');pic.width=608;pic.height=564;
- const c=pic.getContext('2d');c.scale(4,4);c.translate(76,-159);
+ const c=pic.getContext('2d');c.scale(4,4);c.translate(76,-130);
  drawBoxer(c,{id,x:0,pose:'idle',phase:0,extend:0,charge:0,low:false},who,5,heads,204);
  const data=pic.toDataURL();faceCache.set(key,data);return data;
 }
@@ -115,7 +115,7 @@ function buttons(){
 }
 function newFight(){
  s=applyAction(setup(['local']),'local',{type:'start',you:choice[0],cpu:choice[1],level,seed:Math.floor(Math.random()*2147483647)});
- anim=0;fx=[];shake=0;acc=0;
+ anim=0;fx=[];shake=0;acc=0;cameraX=400;lens=0;
  bars.forEach((el,i)=>el.querySelector('b').textContent=names[s.f[i].id]);
  meters();change('intro');sound('start');
 }
@@ -134,7 +134,25 @@ function pause(){
   change(pausedAt==='intro'?'intro':'fight');sound('press');
  }
 }
+
+const clip=$('lesson');
+function closeLesson(){
+ clip.pause();clip.removeAttribute('src');clip.load();
+ $('study').hidden=true;
+}
+for(const b of document.querySelectorAll('[data-reel]')){
+ b.onclick=()=>{
+   if(!help)return;
+   clip.src='art/drill'+b.dataset.reel+'.mp4';
+   $('study').hidden=false;
+   clip.muted=true;clip.play().catch(()=>{ if(!$('study').hidden)closeLesson() });
+ }
+}
+$('backToHelp').onclick=closeLesson;
+clip.onerror=()=>{if(clip.hasAttribute('src'))closeLesson()};
+
 function showHelp(value){
+ if(!value)closeLesson();
  if(!active())return;
  if(value&&live())pause();
  help=value;$('help').hidden=!help;resetInput();sound('press');
@@ -253,7 +271,7 @@ function tick(){
   const f=s.f[e.target],heavy=e.move==='heavy',hit=e.type==='hit';
   sound(hit&&heavy?'heavy':e.type);
   const combo=s.f[1-e.target].combo;
-  fx.push({x:f.x+(e.target?-38:38),y:e.low?305:247,dir:e.target?1:-1,age:0,heavy,hit,
+  fx.push({x:f.x+(e.target?-38:38),y:e.low?260:215,dir:e.target?1:-1,age:0,heavy,hit,
     text:e.type==='parry'?'PARRY!':e.type==='block'?'GUARD':combo>=2?combo+' HIT!':heavy?'BOOM!':''});
   shake=hit?(heavy?8:4):2;
  }
@@ -283,9 +301,10 @@ function sparks(a){
  }
  c.restore();
 }
-let width=0,height=0;
+let width=0,height=0,cameraX=400, lens=0;
 function size(){
  const ratio=Math.min(2.5,window.devicePixelRatio||1);
+ lens=0;
  width=ring.width=Math.max(1,Math.round(ring.clientWidth*ratio));
  height=ring.height=Math.max(1,Math.round(ring.clientHeight*ratio));
 }
@@ -294,8 +313,18 @@ function render(dt){
  if(ring.hidden||!s||!stage)return;
  if(width<10)size();
  const gap=s.f[1].x-s.f[0].x;
- const w=Math.min(800,Math.max(487,450*width/height,gap+218)), h=w*height/width;
- const mid=Math.max(w/2,Math.min(800-w/2,(s.f[0].x+s.f[1].x)/2));
+ // The camera tracks footwork. Small changes of distance during a strike stay in frame.
+ const target=Math.min(800,Math.max(500,450*width/height,gap+240));
+ const lag=1-Math.exp(-dt/8);
+ lens=lens?lens+(target-lens)*lag:target;
+ const w=Math.min(800,Math.max(lens,gap+174)), h=w*height/width;
+ const center=(s.f[0].x+s.f[1].x)*.5;
+ const drift=center-cameraX;
+ if(Math.abs(drift)>24)cameraX+=(drift-Math.sign(drift)*24)*lag;
+ const margin=Math.max(0,(w-gap)/2-88);
+ cameraX=Math.min(center+margin,Math.max(center-margin,cameraX));
+ const mid=Math.max(w/2,Math.min(800-w/2,cameraX));
+
  const scale=width/w, floor=h*.855;
  const c=ctx;
  c.setTransform(scale,0,0,scale,0,0);
@@ -311,7 +340,7 @@ function render(dt){
  }
  for(const a of fx){sparks(a);a.age+=dt}
  fx=fx.filter(a=>a.age<37);
- shake=Math.max(0,shake-dt*.8);
+ shake=Math.max(0,shake-dt*.95);
  c.restore();
  if(mode==='over'&&clock>=32&&$('banner').hidden){
   banner(s.winner===-1?'DRAW':names[s.f[s.winner].id].toUpperCase()+' WINS!',
@@ -332,7 +361,7 @@ function loop(now){
 }
 async function boot(){
  try{
-  for(let i=0;i<names.length;i++)heads[i]=await Promise.all([0,1,2,3].map(j=>load('art/'+i+'-'+j+'.webp')));
+  for(let i=0;i<names.length;i++)heads[i]=await Promise.all([0,1,2,3].map(j=>load('art/'+i+'-'+j+'.webp'+(i===3?'?v=stubble':''))));
   stage=await load('art/ring.webp');buttons();ready=true;change('pick');requestAnimationFrame(loop);
  }catch(error){
   console.error('Ring load failed',error);banner('TIME OUT','Press START to reload');$('start').onclick=()=>location.reload()
