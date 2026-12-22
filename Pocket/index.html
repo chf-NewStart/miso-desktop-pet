@@ -3163,12 +3163,13 @@ function detectSong(channels,sampleRate){
 
   // Pitch can come from a voice or an instrument. Keep this independent
   // of the onset detector so a held sound never retimes the underlying beat.
-  const holds=times.map(()=>0);
+  // Keep timing refinements separate from the grid used to locate later beats.
+  const holds=times.map(()=>0),hitTimes=times.slice();
   const stride=Math.round(sampleRate/4000),rate=sampleRate/stride;
   const size=Math.floor(.032*rate),stepSec=.04;
   const minLag=Math.floor(rate/620),maxLag=Math.ceil(rate/100);
   const start=Math.max(0,times[0]-.24),stop=Math.min(length/sampleRate,times.at(-1)+.8);
-  const pitch=new Uint8Array(Math.ceil((stop-start)/stepSec));
+  const pitch=new Float32Array(Math.ceil((stop-start)/stepSec));
   const power=new Float32Array(pitch.length);
   let x=new Float32Array(size),temp=new Float32Array(size),loudest=0;
   for(let f=0;f<pitch.length;f++){
@@ -3202,7 +3203,9 @@ function detectSong(channels,sampleRate){
       for(let j=lag;j<size;j++)dot+=x[j]*x[j-lag];
       const corr=2*dot/(den+1e-12);
       if(lag>minLag&&peak>.68&&peak>left&&peak>=corr){
-        pitch[f]=lag-1;
+        // Interpolate the maximum between lag bins. Rounding a short period
+        // to whole samples exaggerates the range of a high, rising note.
+        pitch[f]=lag-1+.5*(corr-left)/(2*peak-left-corr);
         break;
       }
       left=peak;peak=corr;
@@ -3211,16 +3214,34 @@ function detectSong(channels,sampleRate){
   // Follow a smooth pitch bend from one voiced frame to the next. Keep
   // the overall range within half an octave so a scale cannot become one hold.
   const threshold=loudest*.0004;
+  // A decay followed by a new attack separates plucked notes even when
+  // the two pitches match. A drum on a steady tone lacks the decay.
+  function reattack(j){
+    const rebound=Math.max(power[j],power[j+1]||0);
+    if(rebound<threshold||power[j-1]>=.12*Math.min(rebound,power[j-4])||
+       power[j-2]>=.48*power[j-4])return false;
+    const at=Math.round((start+j*stepSec)*hz);
+    for(let k=at-6;k<=at+6;k++)if(pulse[k]>.2)return true;
+    return false;
+  }
   let beat=0,lastHold=-4;
   for(let f=0;f<pitch.length;f++){
     if(!pitch[f]||power[f]<threshold)continue;
-    let last=f,count=1,low=pitch[f],high=pitch[f];
+    let last=f,count=1,low=pitch[f],high=pitch[f],wideStep=false;
     for(let j=f+1;j<pitch.length&&j<=last+3;j++){
+      if(j-f>=4&&reattack(j))break;
       const lag=pitch[j];
       if(!lag||power[j]<threshold)continue;
-      if(Math.abs(lag-pitch[last])>Math.max(1,.10*pitch[last]))continue;
+      // A percussion attack can mask one frame of a continuing slide.
+      // Allow two frames of motion across it only if the sound stayed up.
+      const masked=j===last+2&&!pitch[j-1]&&power[j-1]>.25*Math.min(power[last],power[j]);
+      const tolerance=Math.max(1,.10*pitch[last])*(masked?2:1);
+      if(Math.abs(lag-pitch[last])>tolerance)continue;
       const min=Math.min(low,lag),max=Math.max(high,lag);
       if(max>min*Math.SQRT2)continue;
+      // A leap of a minor third or more across a masked frame makes
+      // the lead-in ambiguous. Keep its distinct strikes playable.
+      if(masked&&Math.max(lag,pitch[last])>Math.min(lag,pitch[last])*2**(3/12))wideStep=true;
       low=min;high=max;last=j;count++;
     }
     const span=last-f+1,onset=start+f*stepSec,end=Math.min(stop,start+(last+1)*stepSec);
@@ -3234,32 +3255,42 @@ function detectSong(channels,sampleRate){
     const q=times[beat+1]-times[beat];
     if(times[beat+1]-onset<.35*q)head++;
     if(head>=times.length-1)break;
-    // A run of syncopated accents resolving into a pitch slide plays as
-    // one gesture. Require an accent between beats in each interval,
-    // with a real dip before each, to exclude a continuous backing tone.
+    // Locate the actual attacks before a syncopated slide. A smooth
+    // pickup plays as one gesture. For a wide step, chart the two
+    // short hits separately and start the hold on the final attack.
+    let strikes;
     if(beat>=2&&head===beat&&high>=1.15*low&&end-times[beat-2]<=2.4){
-      let pickup=true;
+      const pickup=[];
       for(let i=beat-2;i<=beat;i++){
         const spacing=times[i+1]-times[i];
         const middle=times[i]+spacing/2;
         const before=Math.round((middle-start-.09)/stepSec);
         const after=Math.round((middle-start+.08)/stepSec);
         const center=Math.round(middle*hz),radius=Math.round(.1*spacing*hz);
-        let accent=0;
-        for(let k=center-radius;k<=center+radius;k++)accent=Math.max(accent,pulse[k]);
-        if(accent<.45||!(power[after]>=threshold&&power[before]<=.08*power[after])){
-          pickup=false;break;
-        }
+        let peak=center;
+        for(let k=center-radius;k<=center+radius;k++)if(pulse[k]>pulse[peak])peak=k;
+        if(pulse[peak]<.45||!(power[after]>=threshold&&power[before]<=.08*power[after]))break;
+        pickup.push(peak/hz);
       }
-      if(pickup)head-=2;
+      if(pickup.length===3){
+        if(wideStep)strikes=pickup;
+        else head-=2;
+      }
     }
-    const duration=end-times[head];
+    // A release measured just short of a beat (within half a pitch
+    // frame) belongs to that beat. Otherwise the chart inserts a tap
+    // there and trims the hold to make room for a separate press.
+    let release=head+1;
+    while(release<times.length&&times[release]<end)release++;
+    const tail=release<times.length&&times[release]-end<=stepSec/2?times[release]:end;
+    const duration=tail-(strikes?strikes[2]:times[head]);
     if(duration>=.48&&head>=lastHold+4){
+      if(strikes)hitTimes.splice(head-2,3,...strikes);
       holds[head]=duration;
       lastHold=head;
     }
   }
-  return {bpm,times,pads,holds};
+  return {bpm,times:hitTimes,pads,holds};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={detectSong};
 
@@ -3520,7 +3551,7 @@ async function decodeSong(source,current){
   return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
 }
 // Unversioned maps predate the updated hold detector.
-const songDetectorVersion=2;
+const songDetectorVersion=3;
 function analyzeSong(buffer){
   const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
   return {...detectSong(channels,buffer.sampleRate),detectorVersion:songDetectorVersion};
