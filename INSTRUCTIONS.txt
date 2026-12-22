@@ -220,8 +220,10 @@ Play in the browser
 Beat Sprint
     https://houfu72.com/miso-desktop-pet/
 
-Press the power button to turn on the console. Your browser remembers
-whether you left it on or off when local storage is available.
+Press the power button to see the pixel logo and hear the startup chime.
+Press it again for a wave goodbye and a descending chime.
+Set the volume to off to silence both chimes. Your browser
+remembers whether you left the console on or off when storage is available.
 Tap one of the large portraits. The gold outline shows which side you
 are editing. Choose a racer from the grid. Tap the opposite portrait to
 pick your rival. Invite a friend shares the matchup with an AI rival.

@@ -38,7 +38,7 @@ or computer. On iPhone or iPad, open the game in Safari and use **Share → Add 
 
 [<img src="media/play.png" width="148" alt="Scan to play Beat Sprint on your phone">](https://houfu72.com/miso-desktop-pet/)
 
-Press **⏻** to turn on the console. Your browser remembers the power setting when local storage is available. If you leave it on, the next visit opens at racer selection.
+Press **⏻** to see the pixel logo and hear the rising startup chime. Press it again for a wave goodbye and a descending chime. You can set the volume before powering on. If you leave the console on, the next visit opens quietly at racer selection when browser storage is available.
 
 **Tap a large portrait**, then pick from the grid. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
 

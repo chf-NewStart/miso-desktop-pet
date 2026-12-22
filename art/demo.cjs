@@ -29,7 +29,7 @@ add('engine', 'nasser-start.png', 1);
 add('roll', 'houfu-roll.png', 1);
 let source = readFileSync(join(__dirname, beat ? 'beat/index.html' : plain ? 'fast.html' : 'demo.html'), 'utf8');
 if (beat) {
-  for (const [token, file] of Object.entries({TRACK:'beat-track', MUSIC:'beat-audio', RULES:'game', PLAYER:'player', LOBBY:'lobby'}))
+  for (const [token, file] of Object.entries({TRACK:'beat-track', MUSIC:'beat-audio', RULES:'game', POWER:'power', PLAYER:'player', LOBBY:'lobby'}))
     source = source.replace('/*'+token+'*/', () => readFileSync(join(__dirname,'beat',file+'.js'),'utf8'));
   const read=name=>readFileSync(join(__dirname,'beat',name),'utf8');
   source=source.replace('<!--SELECT-->',()=>read('lobby.html').replace('<!--ARENA-->',()=>read('arena.svg')))

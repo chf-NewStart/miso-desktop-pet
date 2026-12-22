@@ -124,6 +124,28 @@ function createMusic(ctx) {
     }
   }
 
+  // Power-on motif in the same key as Meadow Hop. Each note cues a piece
+  // of the pixel logo. Leave a little silence before the roster appears.
+  function boot() {
+    if (stopped || muted) return;
+    const at = ctx.currentTime + .025;
+    for (const [delay, note, length] of [[0,74,.105],[.11,78,.105],[.22,81,.13],[.39,86,.30]]) {
+      tone('square', at+delay, hz(note), .047, length, 0, .003, .48);
+      tone('triangle', at+delay, hz(note-12), .071, length+.032, 0, .005, .56);
+    }
+    tone('square', at+.61, hz(81), .013, .15);
+  }
+
+  // Answer the startup phrase an octave lower, with a longer final note.
+  function shutdown() {
+    if (stopped || muted) return;
+    const at = ctx.currentTime + .025;
+    for (const [delay, note, length] of [[0,81,.14],[.16,78,.14],[.32,74,.18],[.55,62,.43]]) {
+      tone('square', at+delay, hz(note), .036, length, 0, .004, .48);
+      tone('triangle', at+delay, hz(note-12), .082, length+.025, 0, .007, .56);
+    }
+  }
+
   function hit(quality) {
     if (stopped || muted) return;
     const at = ctx.currentTime + .002;
@@ -221,5 +243,5 @@ function createMusic(ctx) {
     for (const source of playing) source.stop(end);
     if (!playing.size) out.disconnect();
   }
-  return {schedule, hit, pad, mute, stop};
+  return {schedule, hit, pad, mute, stop, boot, shutdown};
 }

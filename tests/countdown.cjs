@@ -3,13 +3,15 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
-const source=['game.js','player.js','lobby.js']
+const source=['game.js','power.js','player.js','lobby.js']
   .map(file=>readFileSync(join(__dirname,'../art/beat',file),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
 async function test(scenario){
   let now=1000,frame,contexts=0,tiles=[];
-  let power=scenario==='pending'?'on':null,finishBoot;
+  let power=scenario==='remembered'?'on':null;
+  let audioAttempts=0,scheduled=0;
+  const chimes=[],powerTimers=[],durations={boot:900,shutdown:1100};
   const localStorage={
     getItem(key){
       if(scenario==='muted')throw Error('Storage blocked');
@@ -22,8 +24,12 @@ async function test(scenario){
   };
   const width=375,beat=60000/138,goAt=105+4*beat,firstNote=goAt+4*beat;
   class AudioContext {
-    constructor(){contexts++}
-    currentTime=0;
+    constructor(){
+      audioAttempts++;
+      if(scenario==='blocked')throw Error('Audio blocked');
+      contexts++;
+    }
+    get currentTime(){return this.state==='running'&&scenario!=='frozen'?now/1000:0}
     state=scenario==='pending'?'suspended':'running';
     resume(){return scenario==='pending'?new Promise(()=>{}):Promise.resolve()}
   }
@@ -47,32 +53,88 @@ async function test(scenario){
     performance:{now:()=>now},requestAnimationFrame(fn){frame=fn},
     Image:class {async decode(){}},Option:class {},atlas:{},devicePixelRatio:2,
     localStorage,matchMedia:()=>({matches:scenario==='muted'}),console,drawTrack(){},
-    setTimeout(fn,delay){if(delay===900)finishBoot=fn},clearTimeout(){},
-    createMusic:()=>({mute(){},stop(){},schedule(){},hit(){},pad(){}})
+    setTimeout(fn,delay){if(Object.values(durations).includes(delay))powerTimers.push({fn,delay})},clearTimeout(){},
+    createMusic:()=>({
+      mute(value){this.muted=value},
+      boot(){chimes.push({name:'boot',sound:this})},
+      shutdown(){chimes.push({name:'shutdown',sound:this})},
+      stop(){this.stopped=true},
+      schedule(){scheduled++},
+      hit(){},pad(){}
+    })
   });
   const run=code=>vm.runInContext(code,sandbox);
   $('mode').value='two';
+  $('powerArt').clientWidth=320;
+  $('powerArt').clientHeight=300;
   $('level').value='2';
   $('startPrompt').hidden=true;
   run(source);
   await settle();
   assert.equal(sandbox.document.body.dataset.ready,'true');
   const phase=()=>sandbox.document.body.dataset.console;
-  if(scenario==='pending')assert.equal(phase(),'on','previously powered on');
+  if(phase()==='off'){
+    assert.equal(frame,undefined,'no display animation while powered off');
+    assert.equal($('powerArt').hidden,true);
+    assert.equal($('powerScreen').onclick,undefined,'the dark screen cannot turn on the console');
+  }
+  assert.equal(audioAttempts,0,'loading the page is silent');
+  assert.equal(chimes.length,0);
+  async function changePower(button,target){
+    const before=chimes.length,turningOn=target==='on';
+    const transition=turningOn?'boot':'shutdown',duration=durations[transition];
+    $(button).onclick();
+    await settle();
+    assert.equal(phase(),transition);
+    assert.ok($('controls').inert);
+    assert.ok($('powerKey').disabled&&!$('powerArt').hidden);
+    assert.equal(powerTimers.length,1,transition+' does not wait for audio');
+    for(const ms of [0,150,300,550,duration-1])frame(now+ms);
+    assert.equal($('powerArt').width,82);
+    if(scenario!=='muted')assert.equal(power,target);
+    if(scenario==='running'){
+      assert.equal(chimes.length,before+1,'the chime begins in the power gesture');
+      $('sound').onclick();
+      assert.equal(chimes[before].sound.muted,true,'volume changes reach the active chime');
+      $('sound').onclick();
+    }
+    // Taps during either transition must never wake or power down the console.
+    $('powerKey').onclick();
+    assert.equal(phase(),transition);
+    assert.equal(powerTimers.length,1,'no additional power transitions queued');
+    const timer=powerTimers.shift();
+    assert.equal(timer.delay,duration);
+    now+=duration;
+    timer.fn();
+    await settle();
+    assert.equal(phase(),target);
+    assert.equal($('powerArt').hidden,true);
+    if(!turningOn){
+      const last=frame;frame=null;last(now);
+      assert.equal(frame,null,'the display stops drawing after shutdown');
+    }
+    assert.equal($('controls').inert,!turningOn);
+    assert.ok(!$('powerKey').disabled);
+    if(scenario!=='muted')assert.equal(power,target);
+    if(scenario==='muted'||scenario==='blocked')assert.equal(chimes.length,before);
+    else if(scenario==='pending')assert.ok(chimes.length<=before+1);
+    else assert.equal(chimes.length,before+1,'one chime per '+transition);
+    for(const {name,sound} of chimes.slice(before)){
+      assert.equal(name,transition,'play the correct power cue');
+      assert.equal(sound.muted,false);
+      assert.ok(sound.stopped,'release the '+transition+' sound at the end of its animation');
+    }
+  }
+  if(scenario==='remembered')assert.equal(phase(),'on','previously powered on');
   else{
     assert.equal(phase(),'off');
     $('play').onclick();
     assert.ok(!$('lobby').hidden,'cannot race with power off');
-    $('powerScreen').onclick();
-    if(scenario==='frozen'){
-      assert.equal(phase(),'boot');
-      assert.equal(power,'on');
-      assert.ok($('controls').inert);
-      finishBoot();
-    }
-    assert.equal(phase(),'on');
-    assert.ok(!$('controls').inert);
+    if(scenario==='muted')$('sound').onclick();
+    await changePower('powerKey','on');
+    assert.equal(audioAttempts,scenario==='muted'?0:1);
   }
+  const bootCount=chimes.length;
   assert.equal($('name0').textContent,'Houfu');
   assert.equal($('name1').textContent,'Ittisak');
   const matchup=scenario==='frozen'?'Houfu,Sardaar':'Houfu,Ittisak';
@@ -80,7 +142,6 @@ async function test(scenario){
     $('side1').onclick();
     run("pick('Sardaar')");
   }
-  if(scenario==='muted')$('sound').onclick();
   const tap=(pad='beat')=>$(pad).pointerdown({button:0,preventDefault(){}});
   const space=()=>sandbox.window.keydown({code:'Space',target:{tagName:'BODY'},preventDefault(){}});
   function checkMatchup(){
@@ -146,8 +207,10 @@ async function test(scenario){
   if(scenario==='muted')space();
   else $('play').onclick();
   await checkLineup();
-  assert.equal(contexts,0,'no race audio before Start');
+  assert.equal(scheduled,0,'no count-in or race music before Start');
+  if(scenario==='remembered')assert.equal(contexts,0,'saved power-on skips audio setup');
   await countdown(scenario==='frozen'?'startPrompt':'start');
+  if(scenario==='running'||scenario==='remembered')assert.ok(scheduled>0,'race music starts');
   $('pause').onclick();
   const paused=run('race.b');
   for(let i=0;i<40;i++)tick();
@@ -177,13 +240,12 @@ async function test(scenario){
     await checkLineup();
     await countdown();
   }
-  $('powerKey').onclick();
-  assert.equal(phase(),'off');
+  assert.equal(chimes.length,bootCount,'new races never play power cues');
+  await changePower('powerKey','off');
   assert.equal(run('state'),'paused');
-  assert.ok($('controls').inert);
-  if(scenario!=='muted')assert.equal(power,'off');
-  assert.equal(contexts===0,scenario==='muted','only muted games skip audio setup');
-  console.log('PASS lineup, countdown, pause/resume, replay and restart with '+scenario+' audio');
+  await changePower('powerKey','on');
+  assert.equal(contexts,scenario==='muted'||scenario==='blocked'?0:1,'reuse the audio context');
+  console.log('PASS boot, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio');
 }
-(async()=>{for(const scenario of ['muted','frozen','pending'])await test(scenario)})()
+(async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked'])await test(scenario)})()
   .catch(error=>{console.error(error);process.exitCode=1});

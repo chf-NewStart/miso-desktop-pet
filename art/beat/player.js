@@ -4,33 +4,47 @@ const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('cou
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
 let doneAt=0;
 let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,lastFeedback=-1,flash=0,lastDraw=0;
-const powerKey=$('powerKey'),powerScreen=$('powerScreen'),powerSetting='beat-sprint:power';
+const powerKey=$('powerKey'),powerSetting='beat-sprint:power';
+let chime=null,powerSince=0,frameQueued=false;
 const isOn=()=>document.body.dataset.console==='on';
 function setPower(phase){
   document.body.dataset.console=phase;
-  powerKey.setAttribute('aria-pressed',String(phase!=='off'));
-  powerKey.disabled=phase==='boot';
-  powerScreen.disabled=phase!=='off';
-  for(const id of ['settings','controls','tips'])$(id).inert=phase!=='on';
+  powerSince=performance.now();
+  powerKey.setAttribute('aria-pressed',String(phase==='on'||phase==='boot'));
+  powerKey.disabled=phase==='boot'||phase==='shutdown';
+  $('powerArt').hidden=phase!=='boot'&&phase!=='shutdown';
+  if(phase!=='off'&&!frameQueued){
+    frameQueued=true;
+    requestAnimationFrame(loop);
+  }
+  // The volume knob still works before power-on and during the chime.
+  for(const id of ['raceSettings','pause','controls','tips'])$(id).inert=phase!=='on';
   if(phase==='on'&&ready)size();
 }
 function switchPower(){
-  if(document.body.dataset.console==='boot')return;
+  if(powerKey.disabled)return;
   const turningOn=!isOn();
   try{localStorage.setItem(powerSetting,turningOn?'on':'off')}catch{} // Private or offline storage may be unavailable.
   if(!turningOn){
     if(state==='run')togglePause();
     stopMusic();
-    setPower('off');
-  }else if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-    setPower('on');
-  }else{
-    setPower('boot');
-    setTimeout(()=>setPower('on'),900);
+  }
+  setPower(turningOn?'boot':'shutdown');
+  // Bound each cue even if the browser leaves audio suspended.
+  setTimeout(()=>{
+    setPower(turningOn?'on':'off');
+    try{chime?.stop()}catch{}
+    chime=null;
+  },turningOn?900:1100);
+  if(!muted){
+    try{
+      chime=openAudio();
+      if(turningOn)chime?.boot();else chime?.shutdown();
+    }catch{} // The console also works without Web Audio.
   }
   powerKey.blur();
 }
-powerScreen.onclick=powerKey.onclick=switchPower;
+powerKey.onclick=switchPower;
 let rememberedPower=false;
 try{rememberedPower=localStorage.getItem(powerSetting)==='on'}catch{}
 setPower(rememberedPower?'on':'off');
@@ -99,18 +113,24 @@ function stopMusic(){
   music=null;
   try{previous?.stop()}catch{} // A disconnected audio route may already be closed.
 }
+function openAudio(){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return null;
+  if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
+  // Request playback in the user gesture, without gating the first frame.
+  context.resume().catch(()=>{});
+  const sound=createMusic(context);
+  sound.mute(false);
+  return sound;
+}
 function updateMusic(){
+  if(chime)chime.mute(muted);
   if(muted){stopMusic();return}
   if(state!=='run')return;
   if(music){music.mute(false);return}
-  const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio)return;
   try{
-    if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
-    // Ask for playback inside the user gesture, without gating the first frame.
-    context.resume().catch(()=>{});
-    music=createMusic(context);
-    music.mute(false);
+    music=openAudio();
+    if(!music)return;
     lastPlayhead=-1;
     schedule();
   }catch{stopMusic()}
@@ -266,8 +286,12 @@ function display(){
   [...$('charge').children].forEach((el,i)=>el.classList.toggle('lit',i<p.energy||p.boost>.80));
 }
 function loop(now){
+  if(document.body.dataset.console==='off'){frameQueued=false;return}
   requestAnimationFrame(loop);
-  if(!isOn())return;
+  if(!isOn()){
+    drawPowerScreen(document.body.dataset.console,Math.max(0,now-powerSince));
+    return;
+  }
   if(ready&&!lobby.hidden){
     if(now-lastDraw>=110){drawSelection(now);lastDraw=now}
     return;
@@ -339,7 +363,7 @@ async function load(){
     }reset();sel.blur()};
   });
   for(const select of [$('level'),mode])select.onchange=()=>{reset();select.blur()};
-  prepareLobby();size();ready=true;reset();requestAnimationFrame(loop);
+  prepareLobby();size();ready=true;reset();
   document.body.dataset.ready='true';
 }
 load().catch(error=>{console.error(error);$('play').textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
