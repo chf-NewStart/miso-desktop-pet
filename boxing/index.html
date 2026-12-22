@@ -1523,6 +1523,9 @@ function decorate(f){
    c.strokeStyle='#6cffe7';c.lineWidth=4;c.beginPath();c.ellipse(f.x,345,57,9,0,0,PI*2);c.stroke();
  }
 }
+function resultText(){
+ return match.winner===-1?'Draw':match.fighters[match.winner].name+' wins!';
+}
 function render(){
  c.setTransform(2,0,0,2,0,0);
  if(mode==='off'){rect(0,0,640,400,'#141627');return}
@@ -1549,7 +1552,7 @@ function render(){
  if(mode==='paused'||mode==='result'){
    rect(0,71,640,329,mode==='paused'?'#10112799':'#14122b37');
    const winner=match.winner;
-   const text=mode==='paused'?'PAUSED':winner===0?'YOU WIN!':winner===1?'AI WINS':'DRAW';
+   const text=mode==='paused'?'PAUSED':resultText();
    headline(text,320,mode==='paused'?191:127,6.1);
    if(mode==='result'){
      const how=match.fighters.some(f=>f.hp<=0)?'KNOCKOUT':winner===-1?'TIME UP':'ON POINTS';
@@ -1587,7 +1590,7 @@ function sync(){
  const text=overlay==='menu'?'Confirm selection':overlay==='help'?'Close help':running?'Pause':mode==='paused'?'Resume':mode==='result'?'Rematch':'Start fight';
  $('start').title=text+' · Enter';$('start').setAttribute('aria-label',text);
  $('fight').setAttribute('aria-label',text);
- $('live').textContent=overlay==='menu'?'Select fighters':overlay==='help'?'How to play':mode==='off'?'Off':mode==='result'?['Draw','You win','AI wins'][match.winner+1]:picked.join(' against ')+', '+mode;
+ $('live').textContent=overlay==='menu'?'Select fighters':overlay==='help'?'How to play':mode==='off'?'Off':mode==='result'?resultText():picked.join(' against ')+', '+mode;
 }
 function transition(to){
  mode=to;age=0;sync();
