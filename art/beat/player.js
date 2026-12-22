@@ -112,7 +112,6 @@ function reset(){
   $('promptVerb').textContent='to start';
   for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
-  $('challenge').hidden=true;
   if(ready)configure();
 }
 function lineUp(){
@@ -163,6 +162,7 @@ function begin(){
   countLength=remainingClicks=4;
   origin=timestamp()+.105+(countLength-releaseBeat)*race.q;
   nextNote=releaseBeat;state='run';$('pause').disabled=false;
+  syncSharing();
   go.querySelector('span').textContent='Tap to the beat';
   updateMusic();
 }
@@ -222,7 +222,7 @@ function done(){
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
   go.querySelector('span').textContent='Tap to the beat';
-  $('challenge').hidden=!!race.song;
+  syncSharing();
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
@@ -415,7 +415,11 @@ $('sound').onclick=()=>{
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
 $('resume').onclick=()=>{togglePause();$('resume').blur()};
 function pressStart(){
-  if(!isOn()||!lobby.hidden)return;
+  if(!isOn())return;
+  if(!lobby.hidden){
+    if(handheld)pressReady();
+    return;
+  }
   const launch=state==='idle'||state==='done';
   if(state!=='idle')lineUp();
   if(launch)begin();
@@ -473,5 +477,5 @@ async function load(){
   prepareLobby();size();ready=true;reset();
   document.body.dataset.ready='true';
 }
-load().catch(error=>{console.error(error);$('play').textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
+load().catch(error=>{console.error(error);($('play')||$('continueHint')).textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
 

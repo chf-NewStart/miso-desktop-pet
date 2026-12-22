@@ -19,8 +19,23 @@ function inviteIn(){
   level.value=tempo;mode.value=style==='2'?'two':'one';
   selectors[0].value=names[guest];selectors[1].value=names[host];
 }
+// Classic has separate Invite and Challenge actions. The handheld keeps
+// one share key in the same position for both parts of a match.
+const readyKey=$('play')||start;
+const handheld=readyKey===start;
+function syncSharing(){
+  const invite=$('invite'),finished=state==='done';
+  $('challenge').hidden=handheld||!finished||!!localSong;
+  invite.hidden=!handheld&&!!localSong;
+  invite.disabled=!!localSong||(!finished&&state!=='idle');
+  const text=localSong?'Sharing is available for Meadow Hop':
+    finished?'Challenge a friend':invite.disabled?'Finish the race to share':'Invite a friend';
+  invite.title=text;
+  invite.setAttribute('aria-label',text);
+}
 function openInvitation(){
-  if(localSong)return;
+  if(localSong||!isOn()||!ready||!['idle','done'].includes(state))return;
+  cancelReady();
   const played=state==='done'&&race.over;
   const base=location.protocol==='https:'?
     location.origin+location.pathname:'https://houfu72.com/miso-desktop-pet/';
@@ -79,11 +94,14 @@ function syncRoster(){
   $('songs').hidden=!!ghost;
   $('songs').disabled=false;
   $('songs').setAttribute('aria-pressed',String(!!localSong));
-  $('invite').hidden=!!localSong;
+  syncSharing();
   $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
-  $('play').textContent='Ready';
-  $('play').setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
-  $('play').disabled=$('swap').disabled=$('invite').disabled=false;
+  $('swap').disabled=false;
+  if(!handheld){
+    readyKey.textContent='Ready';
+    readyKey.setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
+    readyKey.disabled=false;
+  }
   $('lobbyTip').textContent=localSong?'♫ '+localSong.map.name+' · '+localSong.bpm+' BPM':
     badInvite?'That matchup is unavailable. Pick two racers to play.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
@@ -187,7 +205,6 @@ $('swap').onclick=()=>{
 };
 // Touch :active is inconsistent on iOS. Show contact on pointerdown, but
 // only a completed click (or the keyboard shortcut) can confirm the roster.
-const readyKey=$('play');
 let readyTimer=null,readyClick=null;
 function cancelReady(){
   clearTimeout(readyTimer);readyTimer=null;
@@ -219,7 +236,7 @@ function pressReady(){
     try{readyClick=openAudio();readyClick?.pad('snap')}catch{}
   }
 }
-readyKey.onclick=pressReady;
+if(!handheld)readyKey.onclick=pressReady;
 powerKey.addEventListener('click',cancelReady);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelReady()});
 $('back').onclick=showLobby;

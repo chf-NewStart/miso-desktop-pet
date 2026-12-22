@@ -42,13 +42,16 @@ const syncTempo=installSelector(level,'Speed',['Easy','Normal','Hard']);
 // throughout the race, even when either hand can play a single-pad chart.
 const glass=track.querySelector('.glass'),backKey=$('back');
 glass.append(lobby);
-tips.append($('songs'));
-$('songs').setAttribute('aria-label','Music');
-$('resume').after($('challenge'));
-const pickerActions=lobby.querySelector('.actions');
-const playing=document.createElement('span');
-playing.id='selectedSong';
-$('play').after(playing);
+// Remove the text nodes as well. A zero-size text label would still
+// occupy a second grid row and push the note above the key's centre.
+for(const [id,label] of [['songs','Music'],['invite','Invite a friend']]){
+  const key=$(id);
+  key.replaceChildren(key.querySelector('svg'));
+  key.setAttribute('aria-label',label);
+  key.setAttribute('aria-haspopup','dialog');
+  tips.append(key);
+}
+const pickerActions=lobby.querySelector('.actions'),playing=$('selectedSong');
 for(const dir of [-1,1]){
   const arrow=document.createElement('button');
   arrow.className='rosterArrow';
@@ -69,8 +72,6 @@ for(const [id,dir] of [['beat',-1],['snap',1]]){
   $(id).addEventListener('pointerdown',e=>{if(e.button===0)moveSelection(dir)});
   $(id).addEventListener('click',e=>{if(e.detail===0)moveSelection(dir)});
 }
-const raceStart=start.onclick;
-start.onclick=()=>{if(lobby.hidden)raceStart();else pressReady()};
 backKey.onclick=()=>{if(lobby.hidden)showLobby();else if(canConfirm()&&!ghost)selectSide(1-choosing)};
 window.addEventListener('keydown',e=>{
   if(e.defaultPrevented||!canConfirm()||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
@@ -110,7 +111,7 @@ syncRoster=()=>{
   pads.setAttribute('aria-label',picking?'Racer selection':'Drum pads');
   backKey.disabled=picking&&!!ghost;
   backKey.setAttribute('aria-label',picking?'Switch between you and the AI':'Racers');
-  start.setAttribute('aria-label',picking?'Ready, line up racers':'Start race');
+  start.setAttribute('aria-label',picking?'Continue to the starting line':'Start race');
   $('beat').setAttribute('aria-label',picking?'Previous racer':'Left pad, circle');
   $('snap').setAttribute('aria-label',picking?'Next racer':race.dual?'Right pad, diamond':'Right pad, same beat');
   if(!picking)scoreDisplay(0);

@@ -9,6 +9,9 @@ function replace(from,to){
   if(!text.includes(from))throw Error('Missing game source: '+from);
   text=text.replace(from,()=>to);
 }
+// Pocket uses the red plunger for both roster confirmation and the start.
+replace('<button id="play" disabled>Loading…</button>',
+  '<div id="pickerHelp"><span id="continueHint">Press the <strong>small red button</strong> to continue</span><span id="selectedSong" hidden></span></div>');
 replace('const $=id=>document.getElementById(id);',`const $=id=>document.getElementById(id);
 const touchDeck = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches || !!window.webkit?.messageHandlers?.beat;
 if(touchDeck) document.documentElement.classList.add('touchDeck');

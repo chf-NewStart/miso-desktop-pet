@@ -226,13 +226,14 @@ Set the volume to off to silence both chimes. Your browser
 remembers whether you left the console on or off when storage is available.
 Tap one of the large portraits. The gold outline shows which side you
 are editing. Choose a racer from the grid. Tap the opposite portrait to
-pick your rival. Invite a friend shares the matchup with an AI rival.
+pick your rival. The share key at the bottom right invites a friend
+to race the same matchup against an AI rival.
 A locked silhouette reserves Nasser's slot pending his permission.
 Random chooses from the six playable racers. Use the on-screen arrows
 or the two pads to cycle through available racers. The racers key
 switches sides. The music key opens your library and pauses a live race.
 
-Music → Choose file → Preview → Use song → Ready → red button
+Music → Choose file → Preview → Use song → red button to line up → red button to start
 Choose a local song or screen recording with audio in a supported format.
 Beat Sprint reads the sound from standard AAC screen recordings locally.
 Use First hit to pick a section. Preview plays eight clicks to check the
@@ -246,12 +247,13 @@ Use the pencil to rename a track without changing your original file.
 Clearing site data erases saved songs. Choose Music → Meadow Hop
 to share races again.
 
-After playing, use Challenge a friend to share a replay of your run.
+After playing, press the same share key to send a replay of your run.
 Your friend can race your recording whenever they like.
 
 Set Pads to 1 or 2. Choose Easy, Normal or Hard. Tap the dial to cycle the
-game volume or drag it up or down. Choose Ready to line up. Press the round
-red button, tap the matching screen prompt or press Enter to start.
+game volume or drag it up or down. Press the small red button to line up.
+Press it again to start the countdown. Enter also works at each step.
+In Classic, choose Ready to line up.
 Notes enter after 4 → 3 → 2 → 1 → GO! Tap when each note reaches the gold ring.
 During a run the red button resets the game to the starting line.
 After the finish one press starts a new countdown with the same racers.

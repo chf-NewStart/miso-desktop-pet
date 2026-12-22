@@ -48,7 +48,9 @@ async function test(scenario){
     querySelector(){return this.span??={}},
     getBoundingClientRect(){return {width,height:200}},getContext(){return canvas}
   });
-  const $=id=>nodes[id]??=element();
+  const pocket=scenario==='handheld';
+  const $=id=>pocket&&id==='play'?null:(nodes[id]??=element());
+  const key=$(pocket?'start':'play');
   const sandbox=vm.createContext({
     document:{body:element(),createElement:element,getElementById:$,addEventListener(){}},
     window:{AudioContext,scrollTo(){},addEventListener(type,fn){this[type]=fn},
@@ -146,7 +148,7 @@ async function test(scenario){
   if(scenario==='remembered')assert.equal(phase(),'on','previously powered on');
   else{
     assert.equal(phase(),'off');
-    $('play').onclick();
+    key.onclick();
     assert.ok(!$('lobby').hidden,'cannot race with power off');
     if(scenario==='muted')$('sound').onclick();
     await changePower('powerKey','on');
@@ -226,6 +228,7 @@ async function test(scenario){
     // Never await an event handler. Safari may leave audio.resume() pending forever.
     $(key).onclick();
     await settle();
+    if(pocket)assert.ok($('invite').disabled&&!$('invite').hidden,'share key stays in place while racing');
     checkMatchup();
     assert.ok($('startPrompt').hidden);
     const start=now,cues=new Set();
@@ -253,9 +256,10 @@ async function test(scenario){
     assert.equal(run('state'),'run');
     assert.ok(run('race.b>0'));
   }
-  assert.ok(!$('play').hidden&&!$('play').disabled);
+  assert.ok(!key.hidden&&!key.disabled);
+  if(pocket)assert.equal($('invite')['aria-label'],'Invite a friend');
   if(scenario==='remembered')assert.equal(contexts,0,'saved power-on skips audio setup');
-  const key=$('play'),finger={button:0,isPrimary:true};
+  const finger={button:0,isPrimary:true};
   key.onpointerdown(finger);
   assert.ok('down' in key.dataset,'touch sinks the key immediately');
   key.onpointercancel(finger);
@@ -325,6 +329,10 @@ async function test(scenario){
   }
   for(let i=0;i<600&&run('state')!=='done';i++)tick();
   assert.equal(run('state'),'done');
+  if(pocket){
+    assert.ok($('challenge').hidden&&!$('invite').disabled&&!$('invite').hidden);
+    assert.equal($('invite')['aria-label'],'Challenge a friend');
+  }
   if(custom){
     assert.ok($('challenge').hidden);
     assert.equal(run('race.replayCode()'),'');
@@ -353,5 +361,5 @@ async function test(scenario){
   assert.equal(contexts,scenario==='muted'||scenario==='blocked'?0:1,'reuse the audio context');
   console.log('PASS boot, Ready press, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio');
 }
-(async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked','custom'])await test(scenario)})()
+(async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked','custom','handheld'])await test(scenario)})()
   .catch(error=>{console.error(error);process.exitCode=1});

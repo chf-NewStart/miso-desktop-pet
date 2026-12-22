@@ -47,7 +47,7 @@ The web beta has six playable racers. A locked ponytail silhouette reserves Nass
 **Race to your own music on the web**
 
 ```text
-Music → Choose file → Preview → Use song → Ready → 🔴
+Music → Choose file → Preview → Use song → 🔴 Line up → 🔴 Start
 ```
 
 Pick an audio file or a screen recording with sound. On iPhone or iPad, choose a recording from Photos or a song from Files. Beat Sprint can read the AAC audio track directly from standard MP4 and QuickTime recordings on your device. Try MP3, WAV or M4A if your browser can't read a video. Choose a file up to 200 MB and 10 minutes long with at least 16 clear beats.
@@ -58,10 +58,12 @@ A long, steady vocal or instrument can become a hold. Press when the head reache
 
 Imports are temporary by default. Choose **Save on this device** to keep audio, beat map and timing settings in this browser. Open **♪ → My songs** to replay, rename or delete saved tracks. Tap the pencil to change a title without changing the original file. Clearing site data removes this library. No songs are uploaded or shared in race links. Select **Music → Meadow Hop** to restore the built-in music and share races.
 
+The **share key** at the bottom right of the console opens both options.
+
 - **Invite a friend** shares the two racers, difficulty and controls for a race against AI.
 - **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
 
-Press **Ready** to line up. Tap the round **red button** or the matching prompt on the screen to start. On a keyboard, press **Enter** at the starting line. Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
+Press the **small red button** to line up, then press it again to start the countdown. You can also press **Enter** at each step. In Classic, use **Ready** for the first step. Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
 
 **Pause** sits below the counter between the two pads. The music key also pauses the race when you open it. Press **P** on a keyboard to pause or resume.
 
