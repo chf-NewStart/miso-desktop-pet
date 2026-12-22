@@ -235,13 +235,15 @@ main{max-width:100%;width:min(1080px,96%)}
 .locked svg{background:#303c55;display:block;width:100%;border-radius:6px 6px 0 0}
 .locked strong{position:absolute;top:39%;left:50%;transform:translate(-50%,-50%);font-weight:1000;color:#8390a9;font-size:clamp(22px,3.7vw,38px)}
 .locked b{color:#768299}.locked{border-color:#435068}
-.tile.pending{container-type:size;border-color:#ac8753;overflow:hidden;background:linear-gradient(145deg,#94745f,#454262 72%)}
-.pending svg{position:absolute;inset:2% 0 auto;width:100%;height:calc(95% - 25px)}
-.pending>span{position:absolute;inset:auto 0 0;background:#15152c;color:#ffda88;font-weight:800;
+.tile.pending{container-type:size;display:grid;grid-template: minmax(0,1fr) auto / 100%;
+  border-color:#ac8753;overflow:hidden;background:linear-gradient(145deg,#e4bc85,#857099)}
+.pending svg{width:100%;height:100%;min-height:0;display:block}
+.pending .padlock{position:absolute;left:3%;top:3%;width:max(8px,18%);height:auto}
+.pending>span{background:#15152c;color:#ffda88;font-weight:800;
   font-size:clamp(8px,10cqw,11px);line-height:1.2;padding:2% 0;letter-spacing:-.025em}
 .pending strong{display:block;color:#fff6d9;font-size:clamp(10px,15cqw,15px)}
 @container (max-width:89px) or (max-height:78px){.pending .permission{display:none}}
-@container (max-height:61px){.pending svg{height:calc(100% - 22px)}.pending>span{padding:0}}
+@container (max-height:61px){.pending>span{padding:0}}
 #roster .tile em{font-size:clamp(24px,5dvh,50px);line-height:1}
 .arena{height:clamp(205px,min(35dvh,32vw),350px)}
 @media(max-width:575px) and (orientation:portrait){
@@ -2340,12 +2342,22 @@ function prepareLobby(){
       slot.disabled=true;
       slot.title=name+' · Pending permission';
       slot.setAttribute('aria-label',slot.title);
-      // A simple ponytail outline, independent of the private character art.
-      slot.innerHTML=`<svg viewBox="0 0 100 90" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
-        <path fill="#101327" d="M3 90Q4 76 31 72L35 66Q26 60 24 49Q17 49 17 39Q9 45 12 57Q2 52 4 39Q5 30 17 27C19 8 32 2 50 2Q82 1 84 32Q93 38 84 47L80 48Q76 60 67 66L72 72Q96 75 99 90Z"/>
-        <g fill="#ffdb83"><path d="M42 37V33a9 9 0 0 1 18 0v4h-4v-4a5 5 0 0 0-10 0v4Z"/>
-        <rect x="39" y="36" width="24" height="18" rx="4"/></g>
-        <path fill="#292137" d="M50 46a3 3 0 1 1 2 0v4h-2Z"/>
+      // Outer alpha contour of Nasser’s first standing frame (60, 0, 176, 154).
+      // Only this solid outline ships with the race. Keep it out of the playable atlas.
+      slot.innerHTML=`<svg viewBox="0 0 176 154" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+        <path fill="#000" d="M91.5 7.4 88.5 8.4 84.5 11 75.5 11.3 66.5 14.2 51.5 24.3 48.2 27.5 46.1 30.5 44.1 35.5 42.9 42.5
+          43.7 44.5 38.2 50.5 35.1 55.5 33.1 60.5 31.4 69.5 28.2 71.5 27.1 73.5 20.8 77.5 17 82.5 15.1 88.5
+          14.8 95.5 13.7 100.5 11.5 104.3 8.3 107.5 8.1 109.5 10.5 110.9 16.5 110.7 17.1 111.5 16.8 114.5 18.5 115.8
+          23.5 114.7 27.5 112.9 31.8 109.5 34.6 105.5 36 101.5 36.5 91.8 41 98.5 47.5 104.7 55.5 108.6 63.7 110.5
+          54.5 114.2 51 117.5 49.1 120.5 40.2 151.5 39.9 153.5 40.5 154 151.5 154 152.8 128.5 151.8 122.5 148.1 116.5
+          141 111.5 144.5 105.7 147.5 105.5 151 100.5 154.9 90.5 156.1 82.5 162 79.5 163.8 77.5 165.8 73.5 166.6 66.5
+          163.8 56.5 167.3 54.5 167.8 52.5 163 48.5 165.6 38.5 165.3 37.5 163.5 36.1 160.5 37.1 157.7 29.5 154.5 24.9
+          151.5 22.2 147.5 20 143.5 16.2 136.5 12.2 132.5 11.2 127.5 11 119.5 8.1 114.5 7.2 107.5 7.2 101.5 8.7
+          96.5 7.4Z"/>
+      </svg>
+      <svg class="padlock" viewBox="0 0 24 26" aria-hidden="true">
+        <path fill="#ffdc81" stroke="#342437" stroke-width="2" d="M4 11V9a8 8 0 0 1 16 0v2q3 0 3 3v8q0 3-3 3H4q-3 0-3-3v-8q0-3 3-3Zm5 0h6V9a3 3 0 0 0-6 0Z"/>
+        <path fill="#292137" d="M10.5 18.5a2.5 2.5 0 1 1 3 0V22h-3Z"/>
       </svg><span><strong></strong>Pending<span class="permission"> permission</span></span>`;
       slot.querySelector('strong').textContent=name;
       roster.append(slot);
