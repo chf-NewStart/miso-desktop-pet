@@ -18,7 +18,7 @@ function boxer(id, x) {
     vx: 0, stride: 0, walkBlend: 0, walkWeight: 0,
     charge: 0, low: false, push: 0, stun: 0, stunLength: 0, frame: 0,
     guard: 0, parryCooldown: 0, comboTime: 0, doubleTap: 0,
-    held: false, queued: "", buffer: 0, winding: "", windTime: 0,
+    held: false, queued: "", winding: "", windTime: 0,
   };
 }
 
@@ -44,7 +44,8 @@ export function validateAction(s, player, a) {
   }
   if (s.winner === null && a?.type === "step" && [-1, 0, 1].includes(a.x) &&
       [-1, 0, 1].includes(a.y) && typeof a.punch === "boolean" &&
-      typeof a.block === "boolean") return { ok: true };
+      typeof a.block === "boolean" &&
+      (a.pressed === undefined || typeof a.pressed === "boolean")) return { ok: true };
   return { ok: false, error: "Invalid action" };
 }
 
@@ -120,14 +121,21 @@ function cancelWind(b) {
   b.winding = "";
 }
 
-// Keep short presses through hit freeze and the last frames of recovery.
+// Lock the direction on the press. "pressed" also covers a release and
+// re-press between simulation ticks. Hold at most one follow-up through the
+// current strike and hitstop. A fresh press can replace it, never stack it.
 function sample(b, input, dir) {
-  if (input.punch && !b.held) {
-    b.queued = input.y > 0 ? "body" : input.y < 0 ? "uppercut" :
-      input.x === dir ? "hook" : "jab";
-    b.buffer = 10;
-  }
+  const press = input.pressed || (input.punch && !b.held);
   b.held = input.punch;
+  if (input.block) {
+    b.queued = "";
+    b.doubleTap = 0;
+    cancelWind(b);
+  } else if (press && b.stun < 10) {
+    b.queued = input.y > 0 ? "body" : input.y < 0 ? "uppercut" :
+      input.x === dir ? "hook" :
+      (b.doubleTap || b.winding === "jab") ? "cross" : "jab";
+  }
 }
 
 function advance(b, input, dir) {
@@ -137,7 +145,6 @@ function advance(b, input, dir) {
   if (b.comboTime && !--b.comboTime) b.combo = 0;
   if (b.doubleTap) --b.doubleTap;
   if (b.parryCooldown) --b.parryCooldown;
-  if (b.buffer && !--b.buffer) b.queued = "";
   if (b.stun) {
     b.pose = "hit";
     b.phase = 1 - --b.stun / b.stunLength;
@@ -153,13 +160,12 @@ function advance(b, input, dir) {
   }
 
   b.frame = b.extend = 0;
+  b.reaction = "";
   b.phase = 0;
   b.low = input.y > 0;
   if (input.block) {
     b.pose = "block";
     ++b.guard;
-    b.queued = "";
-    cancelWind(b);
     b.energy = Math.min(100, b.energy + 0.11);
     return;
   }
@@ -171,13 +177,14 @@ function advance(b, input, dir) {
   }
   if (b.winding && b.energy >= moves.jab.cost) {
     b.low = b.winding === "body";
-    if (input.punch && ++b.windTime < CHARGE) {
+    // A second press means the first button-up occurred between samples.
+    // Release that strike now, preserving the new one for the next opening.
+    if (input.punch && !b.queued && ++b.windTime < CHARGE) {
       b.pose = "charge";
       b.phase = b.charge = b.windTime / CHARGE;
       return;
     }
-    let name = b.windTime >= CHARGE ? "heavy" :
-      b.low ? "jab" : b.winding === "jab" && b.doubleTap ? "cross" : b.winding;
+    let name = b.windTime >= CHARGE ? "heavy" : b.low ? "jab" : b.winding;
     if (b.energy < moves[name].cost) name = "jab";
     cancelWind(b);
     b.pose = name;
@@ -280,6 +287,7 @@ function resolve(s, e) {
   other.hp = Math.max(0, other.hp - e.damage);
   if (e.type === "parry") {
     stun(b, 22, -dir * 3);
+    b.reaction = "parry";
     other.energy = Math.min(100, other.energy + 8);
     s.freeze = Math.max(s.freeze, 5);
   } else if (e.type === "block") {
@@ -289,6 +297,7 @@ function resolve(s, e) {
     s.freeze = Math.max(s.freeze, 2);
   } else {
     stun(other, m.stun, dir * m.push * 0.3);
+    other.reaction = e.low ? "body" : e.move;
     ++b.combo;
     b.comboTime = 43;
     s.freeze = Math.max(s.freeze, e.move === "heavy" ? 6 : e.move === "jab" ? 3 : 4);

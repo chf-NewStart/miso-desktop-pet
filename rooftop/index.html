@@ -11,7 +11,7 @@
 <meta property="og:description" content="Four boxers. One rooftop. Sixty seconds to win.">
 <meta property="og:image" content="https://d2ol7oe51mr4n9.cloudfront.net/user_3NoQDD8jb8dAYHMg6tn9f9HOCsu/0b0ef1cc-3cb5-4edb-a0e6-1c77f2f61d8c.png">
 <link rel="icon" href="art/icon.png">
-<link rel="stylesheet" href="style.css?v=ring2">
+<link rel="stylesheet" href="style.css?v=ring3">
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -38,23 +38,23 @@
 <div id="slots"></div>
 <div class="hint" id="hint" aria-live="polite"></div>
 </div>
-<div id="hud" hidden><div class="meters" id="p1"><b></b><i></i><s></s></div><div id="timer">60</div><div class="meters" id="p2"><b></b><i></i><s></s></div></div>
+<div id="hud" hidden><div class="meters" id="p1"><b></b><i></i><s></s><strong id="move" hidden></strong></div><div id="timer">60</div><div class="meters" id="p2"><b></b><i></i><s></s></div></div>
 <div id="banner" aria-live="polite"><b>POCKET PUNCH</b><small>Entering the ring…</small></div>
 <div id="help" hidden>
 <h2>HOW TO PLAY</h2>
 <div class="how">
-<b>Move</b><span>Stick left / right <kbd>A D</kbd></span>
-<b>Duck</b><span>Stick down <kbd>S</kbd></span>
-<b>Punch</b><span>Tap red <kbd>F</kbd> twice for a jab–cross</span>
-<b>Power</b><span>Hold red for 0.4s</span>
-<b>Hook</b><span>Forward + red</span>
-<b>Uppercut</b><span>Up <kbd>W</kbd> + red</span>
-<b>Body</b><span>Down + red or blue</span>
-<b>Guard</b><span>Hold blue <kbd>J</kbd> or time a parry</span>
+<b>Move</b><span>← → move <kbd>A D</kbd> · ↓ duck <kbd>S</kbd></span>
+<button class="moveKey" data-move="jab">Jab</button><span>Tap red <kbd>F</kbd> with stick centered</span>
+<button class="moveKey" data-move="combo">Jab → Cross</button><span>Tap red twice quickly <kbd>F F</kbd></span>
+<button class="moveKey" data-move="uppercut">Uppercut</button><span>↑ <kbd>W</kbd> + tap red <kbd>F</kbd> up close</span>
+<button class="moveKey" data-move="hook">Hook</button><span>→ <kbd>D</kbd> + tap red <kbd>F</kbd></span>
+<button class="moveKey" data-move="body">Body jab</button><span>↓ <kbd>S</kbd> + tap red <kbd>F</kbd></span>
+<button class="moveKey" data-move="heavy">Power</button><span>Hold red <kbd>F</kbd> for 0.4 s</span>
+<b>Guard</b><span>Hold blue <kbd>J</kbd> · ↓ for body</span>
 </div>
-<p>Win by KO or lead on health at the bell.</p>
-<div id="lessonButtons"><button class="demoKey" data-reel="2">▶ JAB–CROSS</button><button class="demoKey" data-reel="3">▶ GUARD</button><button id="closeHelp">BACK</button></div>
-<div id="study" hidden><video id="lesson" muted loop playsinline preload="none" aria-label="Boxing demonstration"></video><button id="backToHelp">BACK</button></div>
+<p>Tap a ▶ move to watch it at half speed.</p>
+<div id="lessonButtons"><button class="demoKey" data-reel="2">Kling · 1–2</button><button class="demoKey" data-reel="3">Kling · Guard</button><button id="closeHelp">BACK</button></div>
+<div id="study" hidden><canvas id="drill" width="1000" height="600" hidden></canvas><span id="drillName" hidden></span><video id="lesson" muted loop playsinline preload="none" aria-label="Boxing demonstration"></video><button id="backToHelp">BACK</button></div>
 </div>
 </div>
 </section>
@@ -70,5 +70,5 @@
 <button id="punch" class="pad" aria-label="Punch"><svg><use href="#glove"/></svg><small>F</small></button></div>
 </div>
 </main>
-<script type="module" src="client.js?v=ring2"></script>
+<script type="module" src="client.js?v=ring3"></script>
 </body></html>

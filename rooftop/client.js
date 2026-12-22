@@ -1,6 +1,6 @@
-import {setup,applyAction} from './logic.js?v=ring2';
-import {drawBoxer} from './boxers.js?v=ring2';
-import {unlock,mute,music,sound} from './audio.js';
+import {setup,applyAction} from './logic.js?v=ring3';
+import {drawBoxer} from './boxers.js?v=ring3';
+import {unlock,mute,music,sound} from './audio.js?v=ring3';
 
 const $=id=>document.getElementById(id);
 const names=['Houfu','Ittisak','Husam','Sardaar'];
@@ -8,8 +8,8 @@ const glass=$('glass'),ring=$('ring'),ctx=ring.getContext('2d'),levelButtons=[..
 const heads=[], slots=[], choice=[0,1], heroes=[$('you'),$('rival')], bars=[$('p1'),$('p2')];
 let stage, mode='loading',side=0,level=1,ready=false,help=false,muted=false;
 let s,clock=0,anim=0,shake=0,fx=[],lastTime=0,acc=0;
-let hintTimeout,pressedFrames=0,stickId=null,stickX=0,stickY=0;
-const held=new Set(),touches=new Map();
+let hintTimeout,moveUntil=0,stickId=null,stickX=0,stickY=0;
+const held=new Set(),touches=new Map(),punchEdges=[];
 const faceCache=new Map();
 const decodeSprite=src=>new Promise((ok,fail)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=()=>fail(new Error(src));img.src=src});
 async function load(src) {
@@ -29,12 +29,13 @@ const banner=(title='',sub='')=>{
  b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')
 };
 function resetInput(){
- held.clear();touches.clear();pressedFrames=0;stickId=null;joystick(0,0);
+ held.clear();touches.clear();punchEdges.length=0;stickId=null;joystick(0,0);
  for(const id of ['block','punch','start'])$(id).classList.remove('pressed');
 }
 function change(next){
  if(next!=='pick')clearTimeout(hintTimeout);
- mode=next;clock=0;$('machine').dataset.mode=next;
+ mode=next;clock=0;
+ if(next==='intro'||next==='over'||next==='pick'){$('move').hidden=true;moveUntil=0}$('machine').dataset.mode=next;
  resetInput();
  $('pick').hidden=next!=='pick';
  ring.hidden=!active()||next==='pick';
@@ -136,7 +137,48 @@ function pause(){
 }
 
 const clip=$('lesson');
+// Run the same simulation as a bout against a stationary partner.
+// Keep lesson time and input separate from any paused round.
+let practice=null
+const drill=$('drill'), marker=$('drillName')
+for(const key of document.querySelectorAll('.moveKey')){
+ key.onclick=()=>{
+   if(!help)return
+   closeLesson()
+   const move=key.dataset.move
+   marker.textContent=key.textContent.toUpperCase()+'  ·  ½×'
+   drill.hidden=marker.hidden=$('study').hidden=false
+   clip.hidden=true
+   practice={move,elapsed:0,state:null}
+ }
+}
+function playDrill(dt){
+ const d=practice, m=d.move
+ d.elapsed+=dt*.5
+ if(!d.state||d.elapsed>=78){
+   d.elapsed=0
+   d.state=applyAction(setup(['local']),'local',{type:'start',you:choice[0],cpu:choice[1],seed:1})
+   d.state.f[0].x=327;d.state.f[1].x=473
+   d.state.ai.wait=1000
+ }
+ while(d.state.t<Math.floor(d.elapsed)){
+   const t=d.state.t
+   const punch=m==='heavy'?(t>=10&&t<35):(t===12||m==='combo'&&t===22)
+   d.state=applyAction(d.state,'local',{type:'step',x:punch&&m==='hook'?1:0,
+    y:!punch?0:m==='body'?1:m==='uppercut'?-1:0,punch,block:false})
+ }
+ const c=drill.getContext('2d'),[l,r]=d.state.f
+ const width=drill.clientWidth,height=drill.clientHeight
+ const k=Math.min(width/425,height/335)
+ if(!k)return
+ const w=Math.round(width*2),h=Math.round(height*2)
+ if(drill.width!==w||drill.height!==h){drill.width=w;drill.height=h}
+ c.resetTransform();c.clearRect(0,0,w,h)
+ c.translate(w/2,h*.88);c.scale(k*2,k*2);c.translate(-400,-386)
+ for(const side of [1,0])drawBoxer(c,d.state.f[side],side,d.state.t,heads,r.x-l.x)
+}
 function closeLesson(){
+ practice=null;drill.hidden=marker.hidden=true;clip.hidden=false
  clip.pause();clip.removeAttribute('src');clip.load();
  $('study').hidden=true;
 }
@@ -209,6 +251,14 @@ stick.onpointerdown=e=>{
 };
 stick.onpointermove=e=>{if(stickId===e.pointerId)moveStick(e)};
 const pressed=id=>held.has(id==='punch'?'KeyF':'KeyJ')||[...touches.values()].includes(id);
+function direction(){
+ const key=(k,d)=>Number(held.has('Key'+k)||held.has('Arrow'+d));
+ return {x:stickX||(key('D','Right')-key('A','Left')),y:stickY||(key('S','Down')-key('W','Up'))};
+}
+// A press and the stick can both end before the next 60 Hz frame.
+function punchDown(){
+ if(punchEdges.length<2)punchEdges.push(direction());
+}
 function refreshPads(){
  for(const id of ['block','punch'])$(id).classList.toggle('pressed',pressed(id))
 }
@@ -218,7 +268,7 @@ for(const id of ['block','punch']){
   e.preventDefault();$(id).setPointerCapture(e.pointerId);
   touches.set(e.pointerId,id);refreshPads();
   if(mode==='pick'){if(id==='block'){side=1-side;updatePick();sound('press')}else stepRoster(1)}
-  else if(id==='punch'&&canPlay())pressedFrames=1;
+  else if(id==='punch'&&canPlay())punchDown();
  }
 }
 function lift(e){
@@ -245,7 +295,7 @@ document.addEventListener('keydown',e=>{
   else {side=1-side;updatePick();sound('press')}
   return;
  }
- held.add(k);refreshPads();if(k==='KeyF'&&canPlay())pressedFrames=1;
+ held.add(k);refreshPads();if(k==='KeyF'&&canPlay())punchDown();
 });
 document.addEventListener('keyup',e=>{
  held.delete(e.code);refreshPads();
@@ -254,6 +304,7 @@ document.addEventListener('keyup',e=>{
 function suspend(){resetInput();if(live())pause()}
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+const moveNames={jab:'JAB',cross:'JAB → CROSS',hook:'HOOK',uppercut:'UPPERCUT',heavy:'POWER'};
 function tick(){
  if(help||mode==='paused')return;
  clock++;
@@ -261,19 +312,28 @@ function tick(){
  if(mode==='intro'){anim++;if(clock>=52){change('fight');sound('bell')}return}
  if(!canPlay())return;
  if(clock===25)banner();
- const key=(k,d)=>Number(held.has('Key'+k)||held.has('Arrow'+d));
- const x=stickX||(key('D','Right')-key('A','Left')),y=stickY||(key('S','Down')-key('W','Up'));
- s=applyAction(s,'local',{type:'step',x,y,punch:pressedFrames>0||pressed('punch'),block:pressed('block')});
- pressedFrames=0;
+ const tap=punchEdges.shift(), {x,y}=tap||direction();
+ const blocking=pressed('block');
+ if(blocking)punchEdges.length=0;
+ const frozen=s.freeze>0;
+ s=applyAction(s,'local',{type:'step',x,y,punch:pressed('punch'),pressed:!!tap,block:blocking});
+ const player=s.f[0];
+ if(!frozen&&player.frame===1&&moveNames[player.pose]){
+  const name=player.low&&player.pose==='jab'?'BODY JAB':moveNames[player.pose];
+  $('move').textContent=name;
+  $('move').hidden=false;
+  moveUntil=s.t+41;
+ }else if(s.t>=moveUntil&&!$('move').hidden)$('move').hidden=true;
  if(!s.freeze)anim++;
  for(const e of s.events){
-  if(e.type==='whiff'){sound('whiff');continue}
+  const strike=e.low?'body':e.move;
+  if(e.type==='whiff'){sound('whiff',strike);continue}
   const f=s.f[e.target],heavy=e.move==='heavy',hit=e.type==='hit';
-  sound(hit&&heavy?'heavy':e.type);
+  sound(e.type,strike);
   const combo=s.f[1-e.target].combo;
-  fx.push({x:f.x+(e.target?-38:38),y:e.low?260:215,dir:e.target?1:-1,age:0,heavy,hit,
+  fx.push({x:f.x+(e.target?-34:34),y:e.low?260:e.move==='uppercut'?201:215,dir:e.target?1:-1,age:0,heavy,hit,move:strike,
     text:e.type==='parry'?'PARRY!':e.type==='block'?'GUARD':combo>=2?combo+' HIT!':heavy?'BOOM!':''});
-  shake=hit?(heavy?8:4):2;
+  shake=hit?(heavy?8:e.move==='jab'?2:e.move==='cross'?5:6):2;
  }
  meters();
  if(s.winner!==null){
@@ -286,13 +346,27 @@ function sparks(a){
  const c=ctx,age=a.age,frac=Math.min(age/16,1),tone=a.hit?'#ffcd48':'#73ecff';
  c.save();c.translate(a.x,a.y);
  if(frac<1){
+  c.save()
   c.globalAlpha=1-frac*frac;
-  for(let i=0;i<12;i++){
-   c.save();c.rotate(i*Math.PI/6+.11);
-   const start=frac*58,end=start+(i%2?46:28)*(a.heavy?1.65:1)*(1-frac);
+  const small=a.move==='jab'||a.move==='body'
+  const rays=small?8:12
+  c.scale(a.dir,1)
+  if(a.move==='uppercut')c.rotate(-1.22)
+  if(!small&&a.hit){
+    c.save()
+    c.scale(a.move==='hook'?1.48:.72,1)
+    c.beginPath();c.arc(0,0,9+frac*59,0,Math.PI*2)
+    c.strokeStyle='#fff2bd';c.lineWidth=(1-frac)*3.2;c.stroke();c.restore()
+  }
+  for(let i=0;i<rays;i++){
+   const angle=i*Math.PI*2/rays+.11
+   c.save();c.rotate(angle);
+   const strength=small?.64:a.heavy?1.45:1
+   const start=frac*48,end=start+(i%2?38:24)*strength*(1-frac)*(1+.56*Math.cos(angle));
    c.beginPath();c.moveTo(start,-6*(1-frac));c.lineTo(end,0);c.lineTo(start,6*(1-frac));c.closePath();
    c.fillStyle=i%3?tone:'#fff6d0';c.fill();c.restore()
   }
+  c.restore()
  }
  if(a.text){
   c.globalAlpha=Math.max(0,Math.min(1,(37-age)/11));c.rotate(-.14*a.dir);
@@ -300,6 +374,35 @@ function sparks(a){
   c.fillStyle=tone;c.strokeText(a.text,0,-76-age*.82);c.fillText(a.text,0,-76-age*.82)
  }
  c.restore();
+}
+// A short push on hard contact follows the glove. Keep the HUD and
+// controls fixed, and reserve the central area for the two silhouettes.
+function impactCamera(c,w,h,focusX,focusY){
+ if(!shiftOK)return
+ const hit=fx.find(a=>a.hit&&a.age<15&&['cross','heavy','hook','uppercut'].includes(a.move))
+ if(!hit)return
+ const progress=hit.age/15
+ const punch=hit.heavy?.085:hit.move==='cross'?.037:.062
+ const kick=punch*(1-progress)**2
+ c.translate(focusX,focusY);c.scale(1+kick,1+kick);c.translate(-focusX,-focusY)
+}
+function streaks(c,a,w,h,x,y){
+ if(!shiftOK||!a.hit||a.age>=12||!['heavy','hook','uppercut'].includes(a.move))return
+ const {min,max,cos,sin,PI}=Math
+ const fade=1-a.age/12
+ c.save();c.translate(x,y)
+ c.globalAlpha=fade*.72
+ for(let i=0;i<36;i++){
+  const angle=i*PI/18+.035*sin(i*7)
+  const dx=cos(angle),dy=sin(angle)
+  const radius=min((dx<0?x:w-x)/max(.01,Math.abs(dx)),(dy<0?y:h-y)/max(.01,Math.abs(dy)))
+  const len=(.14+.18*(.5+sin(i*147)*.5))*fade
+  c.save();c.rotate(angle)
+  c.beginPath();c.moveTo(radius*(1-len),0)
+  c.lineTo(radius+60,-1.5);c.lineTo(radius+60,i%3?3:9);c.closePath()
+  c.fillStyle=i%3?'#fff7d6':a.dir===1?'#ffce57':'#9ceaff';c.fill();c.restore()
+ }
+ c.restore()
 }
 let width=0,height=0,cameraX=400, lens=0;
 function size(){
@@ -329,11 +432,14 @@ function render(dt){
  const c=ctx;
  c.setTransform(scale,0,0,scale,0,0);
  c.save();
+ impactCamera(c,w,h,w/2+center-mid,floor-145)
  if(shiftOK&&shake)c.translate(Math.sin(clock*2)*shake,Math.cos(clock*3)*shake*.53);
  const bw=Math.max(800,h*16/9)+20,bh=bw*9/16;
  c.drawImage(stage,(w-bw)/2-(mid-400)*.35,(h-bh)*.84,bw,bh);
+ for(const a of fx)streaks(c,a,w,h,w/2+a.x-mid,a.y+floor-386)
  c.translate(w/2-mid,floor-386);
- for(const i of [0,1]){
+ const lead=s.f[1].pose==='hit'&&moveNames[s.f[0].pose]
+ for(const i of (lead?[1,0]:[0,1])){
   const f=s.f[i];
   const box=mode==='over'?{...f,phase:Math.min(1,clock/46)}:f;
   drawBoxer(c,box,i,anim,heads,gap);
@@ -352,6 +458,7 @@ const shiftOK=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(now){
  const elapsed=Math.max(0,Math.min(90,now-lastTime))*0.06;
  lastTime=now;
+ if(help&&practice&&!document.hidden)playDrill(elapsed)
  if(active()&&!ring.hidden&&!help&&mode!=='paused'&&!document.hidden){
   acc+=elapsed;
   while(acc>=1){acc--;tick()}

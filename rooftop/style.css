@@ -89,6 +89,7 @@ canvas,#pick,#banner,#help{position:absolute;inset:0;width:100%;height:100%}
 #p2 i:before{background:linear-gradient(#70efff,#2596ff);transform-origin:right}
 .meters s:before{background:#ffdf65;transform:scaleX(var(--en,1))}
 #p2 s:before{transform-origin:right}
+#move{justify-self:start;margin-top:.65cqw;font-size:min(3.3cqw,4.8cqh);line-height:1.1;letter-spacing:.025em;font-weight:1000;font-style:italic;color:var(--sun);-webkit-text-stroke:.72cqw #17142b;paint-order:stroke fill;text-shadow:0 .32cqw #141132}
 #timer{margin-top:1cqw;background:#181332;border:.42cqw solid #ffe7ab;padding:.46cqw 1.6cqw;border-radius:1.4cqw;font:900 5.7cqw/1.14 'Courier New',monospace}
 #banner{display:grid;place-content:center;justify-items:center;pointer-events:none;text-align:center;gap:1.7cqw}
 #banner b,#help h2{font-weight:1000;color:#ffdd59;font-size:7.6cqw;letter-spacing:-.05em;font-style:italic;-webkit-text-stroke:1.5cqw #18142b;paint-order:stroke fill;text-shadow:0 .83cqw #ed4431,0 1.3cqw #130e24}
@@ -101,7 +102,17 @@ canvas,#pick,#banner,#help{position:absolute;inset:0;width:100%;height:100%}
 #help{background:#151432f7;flex-direction:column;gap:2.3cqh;z-index:7}
 #help h2{font-size:9cqh;margin:0 0 .5cqh}
 .how{display:grid;grid-template-columns:auto 1fr;column-gap:3cqw;row-gap:1.15cqh;font-size:min(3.45cqw,4.45cqh)}
-.how b{color:var(--sun)}#help p{font-size:min(3.2cqw,3.75cqh);margin:0}
+.how b,.moveKey{color:var(--sun);font-weight:900;text-align:left}
+@media(max-aspect-ratio:9/10){
+ .how{align-items:center;row-gap:0;grid-auto-rows:7.3cqh;font-size:min(3.8cqw,4.25cqh)}
+ .moveKey{height:100%}
+ #help p{font-size:3.55cqw}
+}
+.moveKey:before{content:"▶ ";font-size:.8em;color:var(--ice)}
+.moveKey:active{transform:translateX(.45cqw);color:white}
+#drill{background:url(art/ring.webp) center/cover;object-fit:contain}
+#drillName{position:absolute;top:3%;left:3%;padding:1.1cqh 2cqw;border-radius:1.4cqw;color:var(--sun);background:#13132ce8;font-weight:950;font-size:min(4cqw,5cqh);font-style:italic}
+#help p{font-size:min(3.2cqw,3.75cqh);margin:0}
 kbd{font:inherit;color:var(--ice)}
 #closeHelp{background:var(--sun);color:#14122c;padding:1.5cqh 4cqw;border-radius:1.7cqw;font-size:min(4cqw,4cqh);font-weight:950}
 @media (pointer:coarse){kbd{display:none}}

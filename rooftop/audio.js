@@ -110,7 +110,80 @@ function flourish(at, notes, spacing, length, level) {
   })
 }
 
-export function sound(type) {
+// The glove's path stays audible on a miss, without the impact transient.
+function swing(t, move) {
+  switch (move) {
+    case 'jab':
+      air(t, 4500, 1300, 0.11, 0.32, 0.019)
+      break
+    case 'cross':
+      air(t, 3200, 450, 0.185, 0.35, 0.035)
+      air(t + 0.018, 1130, 340, 0.18, 0.25, 0.038)
+      break
+    case 'uppercut':
+      air(t, 460, 5100, 0.22, 0.39, 0.11)
+      air(t + 0.065, 1280, 6000, 0.15, 0.21, 0.066)
+      break
+    case 'hook':
+      air(t, 860, 2050, 0.155, 0.38, 0.06)
+      air(t + 0.065, 1520, 270, 0.23, 0.39, 0.05)
+      break
+    case 'body':
+      air(t, 970, 300, 0.16, 0.48, 0.038)
+      break
+    case 'heavy':
+      air(t, 2850, 245, 0.31, 0.45, 0.09)
+      break
+    default:
+      air(t, 2200, 355, 0.205, 0.31, 0.052)
+  }
+}
+
+function impact(t, move) {
+  const shift = 0.94 + Math.random() * 0.12
+  switch (move) {
+    case 'jab':
+      tone(t, 'triangle', 410 * shift, 115, 0.089, 0.36)
+      air(t, 4900 * shift, 1580, 0.063, 0.56)
+      air(t + 0.008, 1940, 560, 0.081, 0.32)
+      break
+    case 'cross':
+      tone(t, 'triangle', 278 * shift, 61, 0.18, 0.46)
+      air(t, 3350 * shift, 760, 0.108, 0.51)
+      tone(t + 0.015, 'sine', 149 * shift, 50, 0.24, 0.33)
+      air(t + 0.023, 1710, 365, 0.14, 0.37)
+      break
+    case 'uppercut':
+      tone(t, 'triangle', 210 * shift, 57, 0.17, 0.46)
+      air(t, 2750, 655, 0.09, 0.52)
+      air(t + 0.009, 650, 5600, 0.197, 0.34, 0.084)
+      tone(t + 0.022, 'triangle', 234 * shift, 1030, 0.197, 0.24)
+      tone(t + 0.083, 'triangle', 496 * shift, 1190, 0.141, 0.12)
+      break
+    case 'hook':
+      tone(t, 'triangle', 192 * shift, 58, 0.205, 0.49)
+      air(t, 1770 * shift, 840, 0.115, 0.5)
+      air(t + 0.008, 1670, 250, 0.265, 0.46, 0.059)
+      break
+    case 'body':
+      tone(t, 'sine', 155 * shift, 65, 0.25, 0.5)
+      tone(t + 0.007, 'triangle', 315 * shift, 98, 0.116, 0.23)
+      air(t, 740, 260, 0.138, 0.55)
+      break
+    default: {
+      const heavy = move === 'heavy'
+      tone(t, 'triangle', 255 * shift, heavy ? 38 : 68, heavy ? 0.23 : 0.134, 0.46)
+      air(t, 3550 * shift, 910, 0.073, 0.54)
+      air(t + 0.009, 1070, 190, heavy ? 0.28 : 0.16, 0.43)
+      if (heavy) {
+        tone(t + 0.024, 'sine', 105, 40, 0.36, 0.36)
+        air(t + 0.047, 2000, 510, 0.15, 0.24)
+      }
+    }
+  }
+}
+
+export function sound(type, move) {
   if (!master || muted || !visible() || ctx.state === 'closed') return
   const t = ctx.currentTime
   switch (type) {
@@ -133,19 +206,11 @@ export function sound(type) {
       }
       break
     case 'hit':
-    case 'heavy': {
-      const heavy = type === 'heavy', shift = 0.94 + Math.random() * 0.12
-      tone(t, 'triangle', 255 * shift, heavy ? 38 : 68, heavy ? 0.23 : 0.134, 0.46)
-      air(t, 3550 * shift, 910, 0.073, 0.54)
-      air(t + 0.009, 1070, 190, heavy ? 0.28 : 0.16, 0.43)
-      if (heavy) {
-        tone(t + 0.024, 'sine', 105, 40, 0.36, 0.36)
-        air(t + 0.047, 2000, 510, 0.15, 0.24)
-      }
+    case 'heavy':
+      impact(t, type === 'heavy' ? 'heavy' : move)
       break
-    }
     case 'whiff':
-      air(t, 2200, 355, 0.205, 0.31, 0.052)
+      swing(t, move)
       break
     case 'parry':
       air(t, 3800, 1640, 0.092, 0.31)
