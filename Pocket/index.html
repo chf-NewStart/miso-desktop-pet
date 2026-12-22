@@ -268,35 +268,110 @@ main{max-width:100%;width:min(1080px,96%)}
 @media(max-width:575px){.selection path{stroke-width:5px}#choose{font-size:16px;margin-bottom:11px}.actions #swap{min-width:0}.fighter[aria-pressed=true] canvas{filter:drop-shadow(2px 0 #ffffc4) drop-shadow(-2px 0 #ffffc4) drop-shadow(0 -2px #ffffc4)}}
 @media(orientation:landscape) and (max-height:560px){#choose{font-size:14px;margin:0 0 8px}.selection path{stroke-width:5px}.arena{height:36dvh}}
 
-/* The START key sits in a dark socket on the case, below the screen. */
-.actions .startKey,#tips .startKey{
-  position:relative;isolation:isolate;flex:none;white-space:nowrap;
-  width:clamp(100px,23vw,136px);min-width:0;height:46px;min-height:44px;
-  padding:0 0 4px 3px;border:3px solid #20162d;border-radius:28px;
-  background:#511928;color:#fff8e9;
-  box-shadow:0 -2px 1px #251736,0 2px 1px #fff7,inset 0 2px 4px #180817;
-  font:950 15px/1 ui-rounded,system-ui,sans-serif;letter-spacing:.14em;
-  text-transform:uppercase;text-shadow:0 -1px 1px #891122,0 1px #960d25;
-  transition:padding 80ms ease-out
+/* Confirm the roster with a yellow key. Only the red plunger starts the clock. */
+.actions #play{
+  padding:6px 18px;border-radius:22px;border:2px solid #231c36;color:#231c36;
+  background:linear-gradient(#ffe995,#ffcf39 75%,#ffbe26);
+  box-shadow:inset 0 2px 1px #fff7d0,0 3px #835027,0 5px #18162e,0 6px 1px #fff5;
+  font-weight:950;letter-spacing:.07em;text-transform:uppercase
 }
-.startKey::before{
-  content:'';position:absolute;inset:1px 1px 5px;z-index:-1;border-radius:inherit;
-  background:linear-gradient(#ff6860 0%,#f13338 32%,#db1829 80%,#b71122);
-  box-shadow:inset 0 2px 1px #ffb7a6,inset 0 -2px 2px #b30922,0 4px #800b1c;
-  transition:transform 80ms ease-out,box-shadow 80ms ease-out
+#play:enabled:after{
+  content:'';display:inline-block;margin-left:9px;width:0;height:0;
+  border-block:.38em solid transparent;border-left:.6em solid;vertical-align:.01em
 }
-.actions .startKey:active:enabled,#tips .startKey:active:enabled{
-  padding-top:6px;transform:none;transition:none
+#play:enabled:active{box-shadow:inset 0 2px 2px #88500a88,0 2px #18162e}
+#raceStage:focus{outline:none}
+.glass,.rhythmLane{position:relative}
+#startPrompt{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:none;
+  display:flex;align-items:center;justify-content:center;gap:.72em;border-radius:0;
+  color:#ffefbe;background:radial-gradient(ellipse at center,#303a59,#18223b 80%);
+  font:900 clamp(14px,2.5vw,24px)/1 ui-monospace,monospace;letter-spacing:.08em;
+  text-transform:uppercase;text-shadow:0 2px #0a0e26,0 0 12px #ffd97435;
+  transform:none;outline-offset:-5px
 }
-.startKey:active:enabled::before{
-  transform:translateY(3px);box-shadow:inset 0 2px 3px #9d1222,0 1px #800b1c;transition:none
+#startPrompt::before,#startPrompt::after{
+  content:'';height:.8em;width:1.25em;background:#fdd251;
+  clip-path:polygon(0 0,28% 0,54% 50%,28% 100%,0 100%,26% 50%,0 0,46% 0,74% 0,100% 50%,74% 100%,46% 100%,72% 50%,46% 0)
+}
+#startPrompt::after{transform:scaleX(-1)}
+/* The on-screen illustration and the actual button share their cap and rim. */
+#tips #start,#startPrompt i{
+  position:relative;display:inline-block;flex:none;width:var(--size);height:var(--size);
+  min-height:0;min-width:0;border:0;padding:0;border-radius:50%;background:#200f22;
+  box-shadow:inset 0 .05em .1em #100d23,0 -1px 1px #20162d,0 2px 1px #e1d9ff99;
+  transform:none
+}
+#tips #start{--size:clamp(50px,6.5dvh,60px);--depth:4px}
+#startPrompt i{--size:1.8em;--depth:2px}
+#tips #start:before,#startPrompt i:before{
+  content:'';position:absolute;inset:8.5%;border-radius:50%;
+  background:radial-gradient(ellipse at 32% 12%,#fff9 0%,transparent 33%),
+    linear-gradient(165deg,#ff6156,#fa2631 48%,#db0d25 82%,#b20e23);
+  transform:translateY(calc(var(--depth) * -.6));
+  box-shadow:0 var(--depth) #880e24,inset 0 2px 1px #ffb39f,inset 0 -2px 3px #a80e21;
+  transition:transform 85ms ease-out,box-shadow 85ms ease-out
+}
+#tips #start:active:enabled:before,#startPrompt:active i:before{
+  transform:translateY(1px);box-shadow:inset 0 2px 5px #70091a;transition:none
+}
+@media(prefers-reduced-motion:no-preference){
+  #startPrompt i,body[data-console="on"] #raceStage:has(#startPrompt:not([hidden])) + #tips #start:before{animation:readyLight 1.75s ease-in-out infinite}
+  @keyframes readyLight{50%{filter:brightness(1.16) drop-shadow(0 0 5px #ff635899)}}
 }
 @media(orientation:landscape) and (max-height:560px){
-  .actions .startKey,#tips .startKey{height:32px;min-height:32px;width:96px;font-size:12px}
+  #tips #start{--size:38px}#startPrompt{font-size:14px}
 }
 @media(max-width:370px){
-  .actions .startKey,#tips .startKey{width:88px;font-size:13px}
-  .actions button{min-width:0;padding-inline:6px}
+  .actions button,.actions #play{min-width:0;padding-inline:6px}
+  #startPrompt{font-size:12px;gap:.6em}
+}
+
+/* The display sleeps independently of the physical controls. */
+#powerKey{
+  display:grid;place-items:center;position:relative;flex:none;margin:0 4px 0 8px;
+  height:38px;min-height:0;width:38px;padding:0;border:2px solid #16152a;border-radius:50%;
+  color:#ffda79;background:linear-gradient(145deg,#4d5068,#25253a 82%);
+  box-shadow:inset 0 2px 1px #fff5,0 3px #16152a,0 4px 1px #ffffff8c
+}
+#powerKey:after{content:'';position:absolute;inset:-6px;border-radius:50%}
+#powerKey svg{display:block;width:65%;height:auto;filter:drop-shadow(0 0 3px currentColor)}
+#powerKey[aria-pressed=true]{color:#93ffda}
+#powerKey:enabled:active{box-shadow:inset 0 2px 4px #101022,0 1px #14152a}
+body:not([data-console="on"]) #lobby{display:none}
+body:not([data-console="on"]) #raceStage{display:block!important}
+body:not([data-console="on"]) #tips{display:flex!important}
+body:not([data-console="on"]) #tips :is(p,#challenge){display:none}
+body:not([data-console="on"]) .glass>:not(#powerScreen){visibility:hidden}
+body:not([data-console="on"]) #controls .metric>div{opacity:.12;filter:grayscale(1)}
+body:not([data-console="on"]) #controls .pad{opacity:1}
+body:not([data-console="on"]) :is(nav,#controls,#tips){pointer-events:none}
+#powerScreen{
+  display:grid;place-items:center;position:absolute;inset:0;border:0;width:100%;height:100%;
+  min-height:0;padding:0;border-radius:0;transform:none;outline-offset:-6px;
+  color:#ffdc88;background:linear-gradient(122deg,#ffffff08 0 19%,transparent 19% 24%,#9ebcff05 24% 27%,transparent 27%),
+    radial-gradient(ellipse at 50% 45%,#222537,#0e101d 79%);
+  box-shadow:inset 0 0 24px #040411b0;opacity:1
+}
+.standby{display:grid;place-items:center;gap:1.25em;text-align:center;
+  font:800 clamp(12px,1.9vw,17px)/1 ui-monospace,monospace;
+  letter-spacing:.2em;text-transform:uppercase;text-shadow:0 0 12px #ffb5345c}
+.standby svg{width:clamp(43px,9dvh,80px);height:auto;filter:drop-shadow(0 0 9px #ffb33794)}
+.startup{width:min(72%,360px,55dvh);text-align:center}
+.startup svg{display:block;width:100%;stroke:#ffda4b;fill:none;stroke-width:4;stroke-linejoin:round;stroke-dasharray:1}
+.startup b{display:block;color:#fff;font:italic 1000 min(10vw,51px,8dvh)/1.5 system-ui,sans-serif;letter-spacing:-.06em;text-shadow:0 3px #6d61c6}
+.startup i{color:#ffda4b}
+body[data-console="on"] #powerScreen,body[data-console="off"] .startup,body[data-console="boot"] .standby{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .standby svg{animation:standbyGlow 2.8s infinite ease-in-out}
+  .startup svg{animation:tracePulse 500ms ease-out both}
+  .startup b{animation:bootMark 350ms 210ms both}
+  @keyframes standbyGlow{50%{opacity:.64}}
+  @keyframes tracePulse{from{stroke-dashoffset:1}}
+  @keyframes bootMark{from{opacity:0;transform:translateY(8px)}}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #powerKey{height:29px;width:29px}
 }
 
 /* The pad's hit area stays put as its keycap travels down into the socket. */
@@ -403,7 +478,6 @@ main{
 header{position:relative;margin:0 1% 12px}
 header .brand{gap:8px}.brand svg{width:32px;height:32px}
 h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.055em}
-header .brand:after{content:'';display:inline-block;width:7px;height:7px;margin-left:3px;background:#95ffd5;border-radius:100%;border:1px solid #314558;box-shadow:0 0 6px 1px #68ffdf,inset 0 1px 2px white}
 nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px solid #171629;box-shadow:inset 0 2px 1px #ffffff30,0 2px 1px #181133,0 3px 1px #d9d1fe6e;font-size:14px;min-height:37px}
 #lobbyTip{color:#f3f0ff;text-shadow:0 1px #262040;margin-bottom:4px}
 .arena,.selectPanel{border:clamp(5px,1.1vw,10px) solid #11121d}
@@ -465,7 +539,7 @@ nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px sol
   #controls.dual .pad,#controls #go{height:clamp(43px,14dvh,70px);font-size:11px}
   #controls .pad i,#controls #snap i{width:14px}#controls.dual .metric b{font-size:14px}
   #controls .pad kbd{font-size:12px;padding:1px 3px;min-width:17px}
-  .glass{border-width:4px}#course{height:max(71px,calc(100dvh - 260px - env(safe-area-inset-bottom)))}#lane{height:12dvh}
+  .glass{border-width:4px}#course{height:max(71px,calc(74dvh - 180px - env(safe-area-inset-bottom)))}#lane{height:12dvh}
   #tips{margin:5px 0 0}#tips button{min-height:26px;font-size:11px;padding:2px 9px}
   .arena{height:33dvh}#lobbyTip{margin:7px 0 0;font-size:11px}
   .selectPanel{padding-bottom:10px}
@@ -601,14 +675,15 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   header{flex-wrap:nowrap;align-items:center}header .brand{width:auto;min-height:0}
   header nav{width:auto;gap:5px}
   header nav .rocker button{min-height:23px;font-size:10px;padding:2px 6px}
-  header nav #sound i{width:31px;height:31px}
+  header nav #sound,header nav #sound:active{height:auto}
+  header nav #sound i{width:31px;height:31px;flex:none}
   header nav #sound i:after{top:1px;height:9px;transform-origin:50% 11.5px}
   header nav #sound,header nav #sound:active{min-width:40px}
   header nav #sound span,.rocker>span{font-size:8px;padding-bottom:0}
   header nav #bests,header nav #pause{min-height:28px;font-size:11px;padding:3px 6px}
 }
 @media(orientation:landscape) and (max-height:560px) and (max-width:660px){
-  header .brand:after{display:none}header h1{font-size:14px}header .brand{gap:0}
+  header h1{font-size:14px}header .brand{gap:0}
 }
 @media(prefers-reduced-motion:reduce){header nav #sound i:after{transition:none}}
 
@@ -648,17 +723,60 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
 #lobby .actions #invite,#lobby .actions #swap{min-width:0}
 #tips .startKey{order:1}
 #tips #challenge{order:2}
+#controls .pad:disabled,#controls #go:disabled{opacity:1;filter:saturate(.75)}
+#controls .pad:disabled,#controls #go:disabled,#pause:disabled{cursor:default}
+@media(max-width:900px) and (min-height:561px){
+  header .brand{justify-content:flex-start}
+  header .brand #powerKey{margin-left:auto}
+  header nav #pause{right:55px}
+}
+@media(max-width:370px) and (min-height:561px){
+  header h1{font-size:20px}
+  header .brand>svg{width:24px}
+  header nav #pause{min-width:0;padding-inline:5px;font-size:10px}
+}
 @media(orientation:landscape) and (max-height:560px){
   #lobby .actions{margin-top:8px}
+}
+/* Leave room below the plunger for the case lip and home indicator. */
+@media(orientation:portrait) and (max-height:810px){
+  body{padding-top:calc(5px + env(safe-area-inset-top))}
+  main{padding-block:9px 11px}
+  header{gap:4px;margin-bottom:8px}
+  .stats{padding-block:4px}
+  #course{height:clamp(120px,calc(100dvh - 494px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),27dvh)}
+  #controls,#controls.dual{padding:14px 0 4px}
+  #tips{margin:4px 0 0}
+  #tips p{display:none}
+  #tips #start{--size:46px}
+}
+@media(orientation:portrait) and (max-height:660px){
+  main{padding-block:6px 8px}
+  #lane{height:clamp(46px,9dvh,58px)}
+  .stats{padding-block:1px}
+  #controls.dual{grid-template-rows:38px 38px 40px}
+  #controls.dual:before{height:74px}
+  #controls.dual #combo svg{height:17px}
+  #controls.dual .metric small{font-size:8px}
+  #controls.dual .metric #charge i{height:6px}
+  #controls.dual .pad{height:min(25vw,93px)}
+  #controls.dual #power{display:none}
+  #tips #start{--size:44px}
+  #lobbyTip{margin-top:9px;margin-bottom:0}
+  #choose{font-size:14px;gap:5px}
 }
 
 </style>
 </head>
-<body>
+<body data-console="off">
 <main>
 <header>
-  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="#ffda4b" stroke="#222d45" stroke-width="2.5"/><path d="M11 26h5l4-12 6 20 5-16 3 8h4" stroke="#222d45" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>Beat <span>Sprint</span></h1></div>
-  <nav aria-label="Race settings">
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="#ffda4b" stroke="#222d45" stroke-width="2.5"/><path d="M11 26h5l4-12 6 20 5-16 3 8h4" stroke="#222d45" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>Beat <span>Sprint</span></h1>
+    <button type="button" id="powerKey" aria-label="Console power" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="powerIcon" d="M12 3v9M6.6 6.4a8.5 8.5 0 1 0 10.8 0" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <nav id="settings" aria-label="Race settings">
     <select aria-label="Controls" id="mode"><option value="two">Two pads</option><option value="one">One pad</option></select>
     <select aria-label="AI difficulty and music tempo" id="level"><option value="0">Easy · 108 BPM</option><option value="1" selected>Normal · 120 BPM</option><option value="2">Hard · 138 BPM</option></select>
     <button id="sound" class="sound" aria-label="Toggle sound" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l6-5v16l-6-5H2z" fill="currentColor"/><path id="waves" d="M15 7q3 3 0 6M17 4q6 6 0 12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Sound on</span></button>
@@ -805,7 +923,7 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   </div>
   <div class="actions">
     <button id="swap" hidden>Play AI</button>
-    <button id="play" class="startKey" aria-label="Start race" disabled>Loading…</button>
+    <button id="play" disabled>Loading…</button>
     <button class="invite" id="invite" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10L16 5M8 14L16 19" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4.5" r="4"/><circle cx="18" cy="19.5" r="4"/></svg>Invite<span> a friend</span></button>
   </div>
   <p id="lobbyTip" aria-live="polite"></p>
@@ -818,8 +936,16 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   <small id="copyStatus" aria-live="polite"></small>
 </dialog>
 
-<section class="stage" id="raceStage" hidden aria-label="Rhythm race against AI">
-<div class="glass"><div class="stats">
+<section class="stage" id="raceStage" hidden tabindex="-1" aria-label="Rhythm race">
+<div class="glass">
+<button type="button" id="powerScreen" aria-label="Turn on Beat Sprint" disabled>
+  <span class="standby" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#powerIcon"/></svg>Power on</span>
+  <span class="startup" aria-hidden="true">
+    <svg viewBox="0 0 240 48"><path d="M1 28h94l9-14 11 28 12-37 10 23h102" pathLength="1"/></svg>
+    <b>Beat <i>Sprint</i></b>
+  </span>
+</button>
+<div class="stats">
  <div class="runner"><canvas class="portrait" id="portrait0" width="120" height="120"></canvas><div class="who"><label><strong>YOU</strong><select id="player" aria-label="Your racer"></select></label><div class="meter"><i id="distance0"></i></div></div><div class="distance" id="meters0">0 m</div></div>
  <div id="remaining"><div id="beats">64</div><small>BEATS LEFT</small></div>
  <div class="runner"><canvas class="portrait" id="portrait1" width="120" height="120"></canvas><div class="who"><label><strong id="opponent">AI</strong><select id="rival" aria-label="AI racer"></select></label><div class="meter"><i id="distance1"></i></div></div><div class="distance" id="meters1">0 m</div></div>
@@ -829,8 +955,14 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
  <div id="cue"></div><div id="feedback"></div>
  <div id="result" hidden><div><h2 id="title"></h2><p id="details"></p><button id="resume" hidden>Resume</button></div></div>
 </div>
-<canvas id="lane" aria-label="Match circles and diamonds when they reach the gold ring"></canvas>
-</div><div class="controls" id="controls">
+<div class="rhythmLane">
+ <canvas id="lane" aria-label="Match circles and diamonds when they reach the gold ring"></canvas>
+ <button id="startPrompt" type="button" aria-label="Press the red button to start" hidden>
+   <span>Press</span><i aria-hidden="true"></i><span>to start</span>
+ </button>
+</div>
+</div>
+<div class="controls" id="controls">
  <div class="metric"><div><small>COMBO</small><b id="combo">0×</b></div></div>
  <div id="pads" role="group" aria-label="Drum pads">
    <button id="beat" class="pad" disabled aria-keyshortcuts="F D Space" aria-label="Left pad, circle"><i aria-hidden="true"></i><kbd>F</kbd></button>
@@ -847,7 +979,7 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
      <path d="M2 17.5v-1C2 13.8 5 12 9 12s7 1.8 7 4.5v1M16 2.8a3.5 3.5 0 0 1 0 6.4M18 12.5c2.5.7 4 2.1 4 4v1"/>
    </svg>
  </button>
- <button id="start" class="startKey" type="button" aria-label="Start race" disabled>Start</button>
+ <button id="start" class="startKey" type="button" aria-label="Start race" aria-keyshortcuts="Enter" disabled></button>
  <button id="challenge" hidden>Challenge a friend</button>
  <p><span id="hint">Match the shape at the gold ring.</span> <b>Four hits in a row</b> trigger Fast mode.</p>
  <p>Reach 100 m first or lead after 64 beats. <span class="keys">Press P to pause.</span></p>
@@ -1617,6 +1749,36 @@ const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('cou
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
 let doneAt=0;
 let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,lastFeedback=-1,flash=0,lastDraw=0;
+const powerKey=$('powerKey'),powerScreen=$('powerScreen'),powerSetting='beat-sprint:power';
+const isOn=()=>document.body.dataset.console==='on';
+function setPower(phase){
+  document.body.dataset.console=phase;
+  powerKey.setAttribute('aria-pressed',String(phase!=='off'));
+  powerKey.disabled=phase==='boot';
+  powerScreen.disabled=phase!=='off';
+  for(const id of ['settings','controls','tips'])$(id).inert=phase!=='on';
+  if(phase==='on'&&ready)size();
+}
+function switchPower(){
+  if(document.body.dataset.console==='boot')return;
+  const turningOn=!isOn();
+  try{localStorage.setItem(powerSetting,turningOn?'on':'off')}catch{} // Private or offline storage may be unavailable.
+  if(!turningOn){
+    if(state==='run')togglePause();
+    stopMusic();
+    setPower('off');
+  }else if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    setPower('on');
+  }else{
+    setPower('boot');
+    setTimeout(()=>setPower('on'),900);
+  }
+  powerKey.blur();
+}
+powerScreen.onclick=powerKey.onclick=switchPower;
+let rememberedPower=false;
+try{rememberedPower=localStorage.getItem(powerSetting)==='on'}catch{}
+setPower(rememberedPower?'on':'off');
 const timestamp=()=>performance.now()/1000;
 function fit(canvas){
   const rect=canvas.getBoundingClientRect();
@@ -1660,14 +1822,16 @@ function reset(){
   $('result').hidden=true;$('feedback').textContent=$('cue').textContent='';
   for(const s of settings)s.disabled=false;
   start.disabled=!ready;start.setAttribute('aria-label','Start race');
+  $('startPrompt').hidden=!lobby.hidden;
   for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=true;
   if(ready)configure();
 }
-function prepareRematch(){
-  reset();
-  start.focus({preventScroll:true});
+function lineUp(){
+  if(!ready||!isOn())return;
+  showTrack();reset();
+  track.focus({preventScroll:true});
 }
 // Taps, movement and count-ins share a monotonic clock. WebKit can leave
 // resume() pending or report a running audio context with a frozen playhead.
@@ -1697,8 +1861,9 @@ function updateMusic(){
   }catch{stopMusic()}
 }
 function begin(){
-  if(!ready)return;
-  reset();showTrack();start.setAttribute('aria-label','Restart race');
+  if(!ready||!isOn()||!lobby.hidden||state!=='idle')return;
+  $('startPrompt').hidden=true;
+  start.setAttribute('aria-label','Return to starting line');
   for(const el of [go,$('beat'),$('snap')])el.disabled=false;
   for(const s of settings)s.disabled=true;
   releaseBeat=-approach;
@@ -1739,7 +1904,6 @@ function schedule(){
 }
 function done(){
   state='done';doneAt=timestamp();const outcome=race.result(),p=race.players[0],r=race.players[1];
-  start.setAttribute('aria-label','Start race');
   if(music){
     stopMusic();
     try{music=createMusic(context);music.mute(muted);music.hit(outcome)}catch{stopMusic()}
@@ -1755,8 +1919,8 @@ function done(){
   lastDraw=0;
 }
 function press(pad='beat'){
-  if(!ready||state==='idle')return;
-  if(state==='done'){if(timestamp()-doneAt>.65)prepareRematch();return}
+  if(!ready||!isOn()||state==='idle')return;
+  if(state==='done'){if(timestamp()-doneAt>.65)lineUp();return}
   if(state==='paused'){togglePause();return}
   const b=beatNow(),button=race.dual?$(pad):go;
   button.classList.add('pressed');clearTimeout(button.release);
@@ -1864,6 +2028,7 @@ function display(){
 }
 function loop(now){
   requestAnimationFrame(loop);
+  if(!isOn())return;
   if(ready&&!lobby.hidden){
     if(now-lastDraw>=110){drawSelection(now);lastDraw=now}
     return;
@@ -1887,8 +2052,9 @@ function loop(now){
   showLane(b);display();
 }
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
-$('resume').onclick=()=>{if(state==='done')prepareRematch();else togglePause();$('resume').blur()};
-start.onclick=()=>{begin();start.blur()};
+$('resume').onclick=()=>{if(state==='done')lineUp();else togglePause();$('resume').blur()};
+start.onclick=()=>{if(state==='idle')begin();else lineUp();start.blur()};
+$('startPrompt').onclick=begin;
 for(const el of [go,lane,$('beat'),$('snap')]){
   const hit=()=>press(el.id==='snap'?'snap':'beat');
   el.addEventListener('pointerdown',e=>{
@@ -1900,11 +2066,14 @@ for(const el of [go,lane,$('beat'),$('snap')]){
 }
 const keys={Space:'beat',KeyD:'beat',KeyF:'beat',KeyJ:'snap',KeyK:'snap'};
 window.addEventListener('keydown',e=>{
-  if(shareBox.open||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+  if(!isOn()||shareBox.open||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
   if(e.code==='Space'&&e.target.tagName==='BUTTON')return;
   if(!lobby.hidden){
-    if(e.code==='Space'){e.preventDefault();if(!e.repeat)begin()}
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)lineUp()}
     return;
+  }
+  if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat&&state==='idle'){
+    e.preventDefault();begin();return;
   }
   if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code])}
   if(!e.repeat&&(e.code==='KeyP'||e.code==='Escape')){e.preventDefault();togglePause()}
@@ -2003,8 +2172,8 @@ function syncRoster(){
   $('enemy').textContent=ghost?'Replay':'AI RIVAL';$('opponent').textContent=ghost?'FRIEND':'AI';
   $('swap').hidden=!ghost;
   $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
-  $('play').textContent='Start';
-  $('play').setAttribute('aria-label',ghost?'Race replay':'Start race');
+  $('play').textContent='Ready';
+  $('play').setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
   $('play').disabled=$('swap').disabled=$('invite').disabled=false;
   $('lobbyTip').textContent=badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
@@ -2076,7 +2245,7 @@ $('swap').onclick=()=>{
   if(location.protocol.startsWith('http'))history.replaceState(null,'',location.pathname);
   reset();
 };
-$('play').onclick=()=>begin();
+$('play').onclick=lineUp;
 $('back').onclick=showLobby;
 
 
