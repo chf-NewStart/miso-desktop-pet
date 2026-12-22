@@ -7,6 +7,39 @@ const source=['game.js','power.js','player.js','lobby.js','recording.js','song.j
   .map(file=>readFileSync(join(__dirname,'../art/beat',file),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
+// Check automation on the actual song bus as well as calls from the game.
+// The metronome can mask a dip if we only inspect the combined output.
+function checkSongGain(){
+  const gains=[],starts=[];
+  const ctx={
+    currentTime:0,sampleRate:8000,
+    createPeriodicWave(){},
+    createBuffer(_,size){return {getChannelData:()=>new Float32Array(size)}},
+    createGain(){
+      const events=[];
+      gains.push(events);
+      return {connect(){},gain:{
+        setValueAtTime(v,t){events.push(['set',v,t])},
+        linearRampToValueAtTime(v,t){events.push(['ramp',v,t])}
+      }};
+    },
+    createBufferSource(){return {connect(){},start(...args){starts.push(args)}}}
+  };
+  const create=vm.runInNewContext(readFileSync(join(__dirname,'../art/beat/beat-audio.js'),'utf8')+'\ncreateMusic');
+  for(const offset of [.23,-1.76,-3.98]){
+    starts.length=gains.length=0;
+    create(ctx).playRace({duration:50},0,offset,2,.5);
+    assert.equal(starts.length,offset>=0?1:2,'only fill missing audio before file time zero');
+    const [when,from]=starts.at(-1);
+    assert.ok(Math.abs(from-when-offset)<1e-7,'the original song stays aligned');
+    const bus=gains[1];
+    assert.equal(bus.filter(e=>e[0]==='ramp').length,1,'a single volume lift');
+    assert.ok(bus[0][1]>0&&bus[0][1]<.4);
+    assert.ok(bus.slice(0,-1).every(e=>e[1]===bus[0][1]),'stay quiet until the lift');
+    assert.deepEqual(bus.at(-1),['ramp',1,2]);
+  }
+}
+
 async function test(scenario,customIndex=null){
   let now=1000,frame,contexts=0,tiles=[];
   let power=scenario==='remembered'?'on':null;
@@ -158,6 +191,7 @@ async function test(scenario,customIndex=null){
     $('songFile').files=[{size:32000,name:'local.wav',async arrayBuffer(){return new ArrayBuffer(1)}}];
     await $('songFile').onchange();
     assert.equal($('songBpm').textContent,'135 BPM');
+    assert.equal(run('draftSong.index'),8,'keep a continuous recording under the count and approach');
     $('songStart').value=String(customIndex);
     $('songStart').oninput();
     $('later').onclick();
@@ -265,7 +299,7 @@ async function test(scenario,customIndex=null){
         assert.equal(file.buffer,run('race.song.map.buffer'));
         checkTime(file,goAt-4*beat);
         assert.ok(Math.abs(file.goAt*1000-start-goAt)<.001,'full volume when the first tile enters');
-        assert.equal(file.offset<0,customIndex===0,'early clips need signed time before the first sample');
+        assert.equal(file.offset<0,.61+customIndex*beat/1000<8*beat/1000,'early clips need signed time before the first sample');
         assert.ok(Math.abs(file.offset+8*beat/1000-(.61+customIndex*beat/1000))<1e-6,'first hit maps to selected sample');
       }else{
         assert.deepEqual(intro.map(e=>e.n),[-8,-7,-6,-5,-4,-3,-2,-1],'four quiet beats then four full beats');
@@ -393,8 +427,10 @@ async function test(scenario,customIndex=null){
   console.log('PASS boot, Ready press, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio'+(custom?' at selection '+customIndex:''));
 }
 (async()=>{
+  checkSongGain();
   for(const scenario of ['running','remembered','muted','frozen','pending','blocked','handheld'])await test(scenario);
   await test('custom',10);
+  await test('custom',4);
   for(const scenario of ['custom','muted','blocked'])await test(scenario,0);
 })()
   .catch(error=>{console.error(error);process.exitCode=1});

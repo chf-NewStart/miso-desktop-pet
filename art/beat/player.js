@@ -198,7 +198,7 @@ function schedule(){
       // paused sample after its two clicks, even mid-approach.
       const from=countLength===4?releaseBeat-countLength:releaseBeat;
       const when=Math.max(head+.005,first+from*q);
-      music.playRace(map.buffer,when,offset+(when-first),first-approach*q,q,map.times[0]);
+      music.playRace(map.buffer,when,offset+(when-first),first-approach*q,q);
       fileQueued=true;
       return;
     }

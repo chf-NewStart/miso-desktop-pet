@@ -178,8 +178,9 @@ songFile.onchange=async()=>{
     // Allow native playback in that case, but never persist a movie.
     if(container?source!==file&&source.type==='audio/mp4':await standaloneAudio(file))map.source=source;
     if(!current())return;
-    // Leave four beats of audio for the approach where possible.
-    draftSong=songSection(map,Math.min(4,Math.max(0,map.times.length-beats)));
+    // Reserve one bar for the countdown and one for tile travel. Never
+    // shorten a race for this, or move a saved or manually selected hit.
+    draftSong=songSection(map,Math.min(4+approach,Math.max(0,map.times.length-beats)));
     error='';
   }catch(e){
     if(e.name==='NotReadableError'||e.name==='NotFoundError')error='Couldn’t open this file. Save it to Files and choose it again.';
