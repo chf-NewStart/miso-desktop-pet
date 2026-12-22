@@ -852,6 +852,7 @@ function drawBoxer(c,f,t=0,side=0){
     line('M12 5 Q14 2 16 2',team.seam,2.4);
     c.restore();
   }
+  let tuckedArm;
   function arm(near){
     const active=near?!jab:jab;
     const drive=active?swing:0;
@@ -860,8 +861,8 @@ function drawBoxer(c,f,t=0,side=0){
     const sy=chestY+1-(near?0:2)-9*drive;
     let x=chestX+(near?-13:48)+5*guard;
     let y=chestY+(near?-10:-21)+1.9*sin(local*7+(near?PI:0));
-    x+=near?(34*guard-24*cock-20*victory-17*recoil):-4*guard+7*victory-16*recoil;
-    y+=near?(-23*guard+19*cock-45*victory+29*recoil):(-13*guard-26*victory+25*recoil);
+    x+=near?(34*guard-24*cock-20*victory):-4*guard+7*victory;
+    y+=near?(-23*guard+19*cock-45*victory):(-13*guard-26*victory);
     if(ko){x=blend(x,near?-15:22,fall);y=blend(y,-42,fall)}
     if(punch&&!active){x+=near?3*swing:5*swing;y-=1.5*swing}
     const targetY=(hook||upper)?(f.opponentDucking?-87:-110):-120;
@@ -877,7 +878,7 @@ function drawBoxer(c,f,t=0,side=0){
     if(near){
       // Keep the rear elbow tucked into the ribs. Open it into a high hook
       // or drive under the chin from the floor of the uppercut.
-      const tuck=(1-drive)*(1-cock)*(1-fall)*(1-victory)*(1-clamp(recoil));
+      const tuck=(1-drive)*(1-cock)*(1-fall)*(1-victory);
       ex=blend(ex,chestX-26+24*guard,tuck);
       ey=blend(ey,chestY+23-8*guard,tuck);
       if(upper){
@@ -889,11 +890,43 @@ function drawBoxer(c,f,t=0,side=0){
         ey=blend(ey,y+2,smooth((drive-.48)/.52));
       }
     }
+    if(hit){
+      // The rear hand rides the cheek. The lead hand folds to the chest
+      // a beat later. Ease from the ordinary guard at both joints so the
+      // forearms stay under the gloves throughout recovery.
+      const brace=1-smooth((phase-.17)/.83);
+      if(near){
+        x=blend(x,headX-11,brace);
+        y=blend(y,headY+29,brace);
+        ex=blend(ex,headX-26,brace);
+        ey=blend(ey,headY+68,brace);
+      }else{
+        const fold=brace*(.84+.16*smooth(phase/.2));
+        x=blend(x,chestX+21,fold);
+        y=blend(y,chestY+2,fold);
+        ex=blend(ex,chestX+41,fold);
+        ey=blend(ey,chestY+27,fold);
+      }
+    }
     const angle=Math.atan2(x-ex,ey-y);
     const d='M'+sx+' '+sy+' Q'+(sx*.55+ex*.45)+' '+(sy*.45+ey*.55)+' '+ex+' '+ey+' L'+x+' '+y;
     line(d,ink,24);line(d,kit.shade,17.3);
     line('M'+ex+' '+ey+' L'+x+' '+y,kit.skin,15.8);
     line('M'+sx+' '+sy+' L'+(sx*.25+ex*.75)+' '+(sy*.25+ey*.75),kit.shirt,16.5);
+    if(hit&&!near){
+      // The wrist comes in front of the shirt. Expose the forearm up
+      // to the sleeve without drawing a second outline over the elbow.
+      tuckedArm=()=>{
+        const behind=smooth((phase-.22)/.58);
+        if(behind<1){
+          const lower=start=>'M'+blend(ex,x,start)+' '+blend(ey,y,start)+' L'+x+' '+y;
+          line(lower(blend(.2,.92,behind)),ink,22);
+          line(lower(.9*behind),kit.skin,16);
+        }
+        glove(x,y,angle,near,0);
+      };
+      return;
+    }
     if(drive>.56){
       c.save();c.translate(x,y);c.rotate(angle-PI*.5);
       c.globalAlpha*=.65*drive;
@@ -926,6 +959,7 @@ function drawBoxer(c,f,t=0,side=0){
   flat('M3 -6 H12 V0 H3Z',ivory);
   c.restore();
 
+  if(tuckedArm)tuckedArm();
   c.save();c.translate(headX,headY);
   c.rotate(.04+.066*sin(local*3.3)+.17*down+.16*swing-.32*recoil-.12*wind-.16*victory);
   const close=(hit&&phase<.43)||ko||(local%3.26<.085);
