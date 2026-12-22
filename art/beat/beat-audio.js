@@ -85,6 +85,21 @@ function createMusic(ctx) {
     [74,0,79,81,83,0,86,0], [85,0,81,0,76,0,73,0]
   ];
 
+  // Beat zero is still the first hit. Pick out the tune quietly under
+  // 4–3–2–1, then let the full band play the turnaround as tiles enter.
+  function intro(beat, when, q) {
+    if (stopped || muted || beat < -8 || beat >= 0) return;
+    if (beat >= -4) {
+      schedule(64 + beat, when, q);
+      return;
+    }
+    const at = Math.max(when, ctx.currentTime), slot = beat + 8;
+    const level = .019 + slot * .004;
+    tone(pluck, at, hz([62, 66, 69, 74][slot]), level, q * .99, 0, .018, .66);
+    tone(reed, at + .55 * q, hz([78, 81, 78, 81][slot]), level * .68, q * .44, 0, .012);
+    if (slot % 2 === 0) tone(bass, at, hz(38), level, q * 1.96, 0, .035);
+  }
+
   function schedule(beat, when, beatSeconds) {
     if (stopped || !Number.isInteger(beat) || beat < -4 || beat > 64 ||
         !Number.isFinite(when) || !(beatSeconds > 0)) return;
@@ -222,19 +237,16 @@ function createMusic(ctx) {
     source.start();
   }
 
-  // At most one section per transport. Resume and unmute get a new transport
-  // and a fresh offset from the race clock, even after the count-in.
-  let started = false;
-  function playSection(buffer, when, offset, duration) {
-    if (started || stopped || offset >= buffer.duration) return;
+  function playSection(buffer, when, offset, duration, output = out, fadeOut = .055) {
+    if (stopped || offset >= buffer.duration) return;
     const source = ctx.createBufferSource(), env = ctx.createGain();
     source.buffer = buffer;
     source.connect(env);
-    env.connect(out);
+    env.connect(output);
     env.gain.setValueAtTime(0, when);
     env.gain.linearRampToValueAtTime(.65, when + .007);
     if (duration) {
-      env.gain.setValueAtTime(.65, when + duration - .055);
+      env.gain.setValueAtTime(.65, when + duration - fadeOut);
       env.gain.linearRampToValueAtTime(0, when + duration);
     }
     playing.add(source);
@@ -245,7 +257,32 @@ function createMusic(ctx) {
       if (stopped && !playing.size) out.disconnect();
     };
     source.start(when, offset, duration ?? buffer.duration - offset);
-    started = true;
+  }
+
+  function playRace(buffer, when, offset, goAt, q, firstBeat = 0) {
+    if (stopped || muted || offset >= buffer.duration) return;
+    // Change only the song level. The countdown, pads and volume knob
+    // have independent gains. Unmuting rejoins the envelope in progress.
+    const song = ctx.createGain();
+    song.connect(out);
+    const lift = goAt - .6 * q;
+    const levelAt = t => t >= goAt ? 1 : t >= lift
+      ? .32 + .68 * (t - lift) / (.6 * q)
+      : .22 + .10 * Math.max(0, 1 - (lift - t) / (3.4 * q));
+    song.gain.setValueAtTime(levelAt(when), when);
+    if (when < lift) song.gain.linearRampToValueAtTime(.32, lift);
+    if (when < goAt) song.gain.linearRampToValueAtTime(1, goAt);
+
+    // A clip can start right on its first hit. For the missing lead-in
+    // borrow a whole-bar-aligned passage from the same recording. Crossfade
+    // into the original timeline without moving any scoring targets.
+    const earliest = Math.max(0, firstBeat - .06);
+    const gap = Math.max(0, earliest - offset);
+    if (gap > .01) {
+      const bar = 4 * q, pickup = offset + Math.ceil(gap / bar) * bar;
+      playSection(buffer, when, pickup, gap + .012, song, .012);
+    }
+    playSection(buffer, when + gap, Math.max(0, offset + gap), undefined, song);
   }
   function fade(value) {
     const now = ctx.currentTime;
@@ -268,5 +305,5 @@ function createMusic(ctx) {
     for (const source of playing) source.stop(end);
     if (!playing.size) out.disconnect();
   }
-  return {schedule, hit, pad, mute, stop, boot, shutdown, playSection};
+  return {schedule, intro, hit, pad, mute, stop, boot, shutdown, playSection, playRace};
 }

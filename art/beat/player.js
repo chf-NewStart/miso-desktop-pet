@@ -125,6 +125,7 @@ function beatNow(){return (timestamp()-origin)/race.q}
 // Beat zero is the first scoring target. The lane opens four beats earlier.
 const approach=4;
 let lastPlayhead=-1,remainingClicks=0,releaseBeat=-approach,countLength=4;
+let fileQueued=false;
 function stopMusic(){
   const previous=music;
   music=null;
@@ -148,6 +149,7 @@ function updateMusic(){
   try{
     music=openAudio();
     if(!music)return;
+    fileQueued=false;
     lastPlayhead=-1;
     schedule();
   }catch{stopMusic()}
@@ -161,7 +163,7 @@ function begin(){
   releaseBeat=-approach;
   countLength=remainingClicks=4;
   origin=timestamp()+.105+(countLength-releaseBeat)*race.q;
-  nextNote=releaseBeat;state='run';$('pause').disabled=false;
+  nextNote=releaseBeat-countLength;state='run';$('pause').disabled=false;
   syncSharing();
   go.querySelector('span').textContent='Tap to the beat';
   updateMusic();
@@ -184,21 +186,28 @@ function schedule(){
     const first=heard+(origin-now),q=race.q;
     while(remainingClicks){
       const when=first+(releaseBeat-remainingClicks)*q;
-      if(when>head+.32)return;
+      // The backing track runs underneath these clicks from the first 4.
+      if(when>head+.32)break;
       if(when>=head-.04)music.schedule(-remainingClicks,when,q);
       remainingClicks--;
     }
     if(race.song){
+      if(fileQueued)return;
       const {map,first:offset}=race.song;
-      // Start no earlier than GO. Beat zero and the first scored sample
-      // coincide even if playback begins late or midway through a race.
-      const when=Math.max(head+.005,first+releaseBeat*q,first-offset);
-      music.playSection(map.buffer,when,Math.max(0,offset+(when-first)));
+      // Only a fresh race has a musical countdown. Resume from the
+      // paused sample after its two clicks, even mid-approach.
+      const from=countLength===4?releaseBeat-countLength:releaseBeat;
+      const when=Math.max(head+.005,first+from*q);
+      music.playRace(map.buffer,when,offset+(when-first),first-approach*q,q,map.times[0]);
+      fileQueued=true;
       return;
     }
     while(nextNote<=beats&&first+nextNote*q<=head+.32){
       const when=first+nextNote*q;
-      if(when>=head-.04)music.schedule(nextNote,when,q);
+      if(when>=head-.04){
+        if(nextNote<0)music.intro(nextNote,when,q);
+        else music.schedule(nextNote,when,q);
+      }
       nextNote++;
     }
   }catch{stopMusic()}

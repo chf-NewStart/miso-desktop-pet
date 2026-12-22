@@ -7,10 +7,11 @@ const source=['game.js','power.js','player.js','lobby.js','recording.js','song.j
   .map(file=>readFileSync(join(__dirname,'../art/beat',file),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
-async function test(scenario){
+async function test(scenario,customIndex=null){
   let now=1000,frame,contexts=0,tiles=[];
   let power=scenario==='remembered'?'on':null;
-  let audioAttempts=0,scheduled=0;
+  let audioAttempts=0;
+  const scheduled=[],intros=[],starts=[];
   const chimes=[],powerTimers=[],pressTimers=new Set(),clicks=[],durations={boot:900,shutdown:1100};
   const localStorage={
     getItem(key){
@@ -22,7 +23,7 @@ async function test(scenario){
       assert.equal(key,'beat-sprint:power');power=value;
     }
   };
-  const custom=scenario==='custom',starts=[];
+  const custom=customIndex!==null,silent=scenario==='muted'||scenario==='blocked'||scenario==='pending';
   const width=375,beat=60000/(custom?135:138),goAt=105+4*beat,firstNote=goAt+4*beat;
   class AudioContext {
     constructor(){
@@ -73,12 +74,9 @@ async function test(scenario){
       boot(){chimes.push({name:'boot',sound:this})},
       shutdown(){chimes.push({name:'shutdown',sound:this})},
       stop(){this.stopped=true},
-      schedule(n){if(custom)assert.ok(n<0,'do not mix built-in music with a file');scheduled++},
-      playSection(buffer,when,offset){
-        if(this.started)return;
-        this.started=true;
-        starts.push({when,offset,transport:this});
-      },
+      schedule(n,when,q){scheduled.push({n,when,q,queuedAt:now})},
+      intro(n,when,q){intros.push({n,when,q,queuedAt:now})},
+      playRace(buffer,when,offset,goAt,q){starts.push({buffer,when,offset,goAt,q,queuedAt:now,transport:this})},
       hit(){},pad(name){clicks.push({name,sound:this})}
     })
   });
@@ -160,7 +158,7 @@ async function test(scenario){
     $('songFile').files=[{size:32000,name:'local.wav',async arrayBuffer(){return new ArrayBuffer(1)}}];
     await $('songFile').onchange();
     assert.equal($('songBpm').textContent,'135 BPM');
-    $('songStart').value='10';
+    $('songStart').value=String(customIndex);
     $('songStart').oninput();
     $('later').onclick();
     $('applySong').onclick();
@@ -225,6 +223,7 @@ async function test(scenario){
     assert.equal(run('race.recording.length'),0);
   }
   async function countdown(key='start'){
+    const notesBefore=scheduled.length,introsBefore=intros.length,startsBefore=starts.length;
     // Never await an event handler. Safari may leave audio.resume() pending forever.
     $(key).onclick();
     await settle();
@@ -240,16 +239,40 @@ async function test(scenario){
     assert.equal(run('race.recording.length'),0,'ignore count-in taps');
     assert.deepEqual([...cues],['4','3','2','1'],scenario);
     assert.equal(tick(),'GO!');
-    if(custom){
-      const {when,offset}=starts.at(-1);
-      assert.ok(Math.abs(when*1000-start-goAt)<.001,'file starts at GO');
-      assert.ok(Math.abs(offset+4*beat/1000-(.61+10*beat/1000))<1e-6,'first hit maps to selected sample');
-    }
     assert.ok(tiles[0]>.95*width,'first tile enters on the right');
     const entry=tiles[0];
     while(now-start+50<firstNote)tick();
     tick(firstNote+5-(now-start));
     assert.ok(tiles[0]<entry && Math.abs(tiles[0]-.18*width)<6,'first tile reaches the ring after four beats');
+    // Inspect the actual calls, including replays. The transport must never
+    // restart when the quiet count-in gives way to the moving tiles.
+    const notes=scheduled.slice(notesBefore),intro=intros.slice(introsBefore);
+    assert.equal(starts.length-startsBefore,custom&&!silent?1:0,'one file start per audible imported race');
+    if(silent){
+      assert.equal(notes.length+intro.length,0);
+    }else if(scenario!=='frozen'){
+      const checkTime=(event,ms)=>{
+        assert.ok(event,'missing audio at '+ms+' ms');
+        assert.ok(event.queuedAt<=event.when*1000+.001,'schedule before playback is due');
+        assert.ok(Math.abs(event.when*1000-start-ms)<.001,'audio and tiles share the race clock');
+        assert.ok(Math.abs(event.q*1000-beat)<.001);
+      };
+      const count=notes.filter(e=>e.n<0);
+      assert.deepEqual(count.map(e=>e.n),[-4,-3,-2,-1],'no second count-in at GO');
+      count.forEach(e=>checkTime(e,goAt+e.n*beat));
+      if(custom){
+        const file=starts.at(-1);
+        assert.equal(file.buffer,run('race.song.map.buffer'));
+        checkTime(file,goAt-4*beat);
+        assert.ok(Math.abs(file.goAt*1000-start-goAt)<.001,'full volume when the first tile enters');
+        assert.equal(file.offset<0,customIndex===0,'early clips need signed time before the first sample');
+        assert.ok(Math.abs(file.offset+8*beat/1000-(.61+customIndex*beat/1000))<1e-6,'first hit maps to selected sample');
+      }else{
+        assert.deepEqual(intro.map(e=>e.n),[-8,-7,-6,-5,-4,-3,-2,-1],'four quiet beats then four full beats');
+        intro.forEach(e=>checkTime(e,firstNote+e.n*beat));
+        checkTime(notes.find(e=>e.n===0),firstNote);
+      }
+    }
     assert.ok(!$('beat').disabled&&!$('snap').disabled,'both pads are available to score');
     tap();
     assert.equal(run('race.players[0].perfect'),1);
@@ -296,15 +319,16 @@ async function test(scenario){
   assert.equal(clicks.length,scenario==='muted'||scenario==='blocked'?0:1);
   if(clicks.length)assert.ok(clicks[0].name==='snap'&&clicks[0].sound.stopped,'one bounded click');
   await checkLineup();
-  assert.equal(scheduled,0,'no count-in or race music before Start');
+  assert.equal(scheduled.length+intros.length+starts.length,0,'no count-in or race music before Start');
   await countdown(scenario==='frozen'?'startPrompt':'start');
-  if(scenario==='running'||scenario==='remembered')assert.ok(scheduled>0,'race music starts');
+  if(scenario==='running'||scenario==='remembered')assert.ok(scheduled.length>0,'race music starts');
   $('pause').onclick();
   const paused=run('race.b');
-  if(custom)assert.ok(starts[0].transport.stopped);
+  if(custom&&!silent)assert.ok(starts[0].transport.stopped);
   for(let i=0;i<40;i++)tick();
   assert.equal(run('state'),'paused');
   assert.equal(run('race.b'),paused);
+  const resumedAt=now;
   $('resume').onclick();
   await settle();
   const resumeCues=new Set();
@@ -313,8 +337,9 @@ async function test(scenario){
   assert.equal(run('race.b'),paused,'hold position during the two-beat count-in');
   for(let i=0;i<20;i++)tick();
   assert.ok(run('race.b')>paused);
-  if(custom){
+  if(custom&&!silent){
     assert.equal(starts.length,2);
+    assert.ok(Math.abs(starts[1].when*1000-resumedAt-90-2*beat)<.001,'resume only after the two-beat count-in');
     const aligned=()=>{
       const {when,offset}=starts.at(-1);
       assert.ok(Math.abs((when-offset)-run('origin-race.song.first'))<1e-6);
@@ -336,7 +361,7 @@ async function test(scenario){
   if(custom){
     assert.ok($('challenge').hidden);
     assert.equal(run('race.replayCode()'),'');
-    assert.ok(starts.at(-1).transport.stopped);
+    if(!silent)assert.ok(starts.at(-1).transport.stopped);
   }
   assert.ok(!$('result').hidden&&$('resume').hidden);
   assert.ok(!$('startPrompt').hidden&&$('startPrompt').disabled);
@@ -358,8 +383,18 @@ async function test(scenario){
   await changePower('powerKey','off');
   assert.equal(run('state'),'paused');
   await changePower('powerKey','on');
+  if(custom){
+    assert.equal(intros.length,0);
+    assert.ok(scheduled.every(e=>e.n<0),'no built-in score during imported playback');
+    assert.equal(new Set(starts.map(s=>s.transport)).size,starts.length,'one file start per transport');
+    if(silent)assert.equal(starts.length,0,'no file playback while muted or blocked');
+  }
   assert.equal(contexts,scenario==='muted'||scenario==='blocked'?0:1,'reuse the audio context');
-  console.log('PASS boot, Ready press, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio');
+  console.log('PASS boot, Ready press, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio'+(custom?' at selection '+customIndex:''));
 }
-(async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked','custom','handheld'])await test(scenario)})()
+(async()=>{
+  for(const scenario of ['running','remembered','muted','frozen','pending','blocked','handheld'])await test(scenario);
+  await test('custom',10);
+  for(const scenario of ['custom','muted','blocked'])await test(scenario,0);
+})()
   .catch(error=>{console.error(error);process.exitCode=1});
