@@ -32,8 +32,8 @@ function configure(){
   course.setAttribute('aria-label','You run in the top lane. '+(ghost?'A replay of your friend':'Your AI rival')+' runs in the bottom lane.');
   $('controls').classList.toggle('dual',race.dual);
   pads.hidden=!race.dual;go.hidden=race.dual;
-  $('hint').textContent=race.dual?'Circle for Beat, diamond for Snap. Tap at the ring.':'Tap or press Space at the gold ring.';
-  lane.setAttribute('aria-label',race.dual?'Match circles with F or Beat and diamonds with J or Snap at the gold ring.':'Press Space or tap when each note reaches the gold ring.');
+  $('hint').textContent=race.dual?'Circle on the left, diamond on the right. Tap at the ring.':'Tap or press Space at the gold ring.';
+  lane.setAttribute('aria-label',race.dual?'Match circles with the left pad or F and diamonds with the right pad or J at the gold ring.':'Press Space or tap when each note reaches the gold ring.');
   lane.style.cursor=race.dual?'default':'pointer';
   race.feedback=feedback;
   race.players.forEach((p,i)=>portrait($('portrait'+i),p.name));

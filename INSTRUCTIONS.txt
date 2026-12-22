@@ -232,8 +232,8 @@ game volume or drag it up or down. Notes enter after 4 → 3 → 2 → 1 → GO!
 Tap when each note reaches the gold ring. Restart race repeats the countdown
 with the same settings. Choose Start race again after the finish to replay.
 
-    Two pads      Circle  → F or tap the left Beat pad
-                  Diamond → J or tap the right Snap pad
+    Two pads      Circle  → F or tap the left pad
+                  Diamond → J or tap the right pad
     One pad       Any note → Space or tap the single pad
 
 Perfect adds more speed than Good until you reach top speed. Four hits in a row trigger a Fast boost.

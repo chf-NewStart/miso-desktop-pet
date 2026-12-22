@@ -51,8 +51,8 @@ A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than
 
 | Mode | Note | Keyboard | Touch |
 | --- | --- | --- | --- |
-| Two pads | ● Circle | **F** | Left pad · Beat |
-| Two pads | ◆ Diamond | **J** | Right pad · Snap |
+| Two pads | ● Circle | **F** | Left pad |
+| Two pads | ◆ Diamond | **J** | Right pad |
 | One pad | Every note | **Space** | Tap to the beat |
 
 ```text
