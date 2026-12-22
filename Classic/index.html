@@ -338,7 +338,7 @@ main{max-width:100%;width:min(1080px,96%)}
   box-shadow:0 var(--depth) #880e24,inset 0 2px 1px #ffb39f,inset 0 -2px 3px #a80e21;
   transition:transform 85ms ease-out,box-shadow 85ms ease-out
 }
-#tips #start:active:enabled:before,#startPrompt:active i:before{
+#tips #start:is(:active,[data-down]):enabled:before,#startPrompt:active i:before{
   transform:translateY(1px);box-shadow:inset 0 2px 5px #70091a;transition:none
 }
 @media(prefers-reduced-motion:no-preference){
@@ -1855,7 +1855,6 @@ function reset(){
   $('promptVerb').textContent='to start';
   for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
-  $('challenge').hidden=true;
   if(ready)configure();
 }
 function lineUp(){
@@ -1906,6 +1905,7 @@ function begin(){
   countLength=remainingClicks=4;
   origin=timestamp()+.105+(countLength-releaseBeat)*race.q;
   nextNote=releaseBeat;state='run';$('pause').disabled=false;
+  syncSharing();
   go.querySelector('span').textContent='Tap to the beat';
   updateMusic();
 }
@@ -1965,7 +1965,7 @@ function done(){
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
   go.querySelector('span').textContent='Tap to the beat';
-  $('challenge').hidden=!!race.song;
+  syncSharing();
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
@@ -2158,7 +2158,11 @@ $('sound').onclick=()=>{
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
 $('resume').onclick=()=>{togglePause();$('resume').blur()};
 function pressStart(){
-  if(!isOn()||!lobby.hidden)return;
+  if(!isOn())return;
+  if(!lobby.hidden){
+    if(handheld)pressReady();
+    return;
+  }
   const launch=state==='idle'||state==='done';
   if(state!=='idle')lineUp();
   if(launch)begin();
@@ -2216,7 +2220,7 @@ async function load(){
   prepareLobby();size();ready=true;reset();
   document.body.dataset.ready='true';
 }
-load().catch(error=>{console.error(error);$('play').textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
+load().catch(error=>{console.error(error);($('play')||$('continueHint')).textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
 
 
 // Invitations are self-contained. The fragment is never sent to the web server.
@@ -2240,8 +2244,23 @@ function inviteIn(){
   level.value=tempo;mode.value=style==='2'?'two':'one';
   selectors[0].value=names[guest];selectors[1].value=names[host];
 }
+// Classic has separate Invite and Challenge actions. The handheld keeps
+// one share key in the same position for both parts of a match.
+const readyKey=$('play')||start;
+const handheld=readyKey===start;
+function syncSharing(){
+  const invite=$('invite'),finished=state==='done';
+  $('challenge').hidden=handheld||!finished||!!localSong;
+  invite.hidden=!handheld&&!!localSong;
+  invite.disabled=!!localSong||(!finished&&state!=='idle');
+  const text=localSong?'Sharing is available for Meadow Hop':
+    finished?'Challenge a friend':invite.disabled?'Finish the race to share':'Invite a friend';
+  invite.title=text;
+  invite.setAttribute('aria-label',text);
+}
 function openInvitation(){
-  if(localSong)return;
+  if(localSong||!isOn()||!ready||!['idle','done'].includes(state))return;
+  cancelReady();
   const played=state==='done'&&race.over;
   const base=location.protocol==='https:'?
     location.origin+location.pathname:'https://houfu72.com/miso-desktop-pet/';
@@ -2300,11 +2319,14 @@ function syncRoster(){
   $('songs').hidden=!!ghost;
   $('songs').disabled=false;
   $('songs').setAttribute('aria-pressed',String(!!localSong));
-  $('invite').hidden=!!localSong;
+  syncSharing();
   $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
-  $('play').textContent='Ready';
-  $('play').setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
-  $('play').disabled=$('swap').disabled=$('invite').disabled=false;
+  $('swap').disabled=false;
+  if(!handheld){
+    readyKey.textContent='Ready';
+    readyKey.setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
+    readyKey.disabled=false;
+  }
   $('lobbyTip').textContent=localSong?'♫ '+localSong.map.name+' · '+localSong.bpm+' BPM':
     badInvite?'That matchup is unavailable. Pick two racers to play.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
@@ -2408,7 +2430,6 @@ $('swap').onclick=()=>{
 };
 // Touch :active is inconsistent on iOS. Show contact on pointerdown, but
 // only a completed click (or the keyboard shortcut) can confirm the roster.
-const readyKey=$('play');
 let readyTimer=null,readyClick=null;
 function cancelReady(){
   clearTimeout(readyTimer);readyTimer=null;
@@ -2440,7 +2461,7 @@ function pressReady(){
     try{readyClick=openAudio();readyClick?.pad('snap')}catch{}
   }
 }
-readyKey.onclick=pressReady;
+if(!handheld)readyKey.onclick=pressReady;
 powerKey.addEventListener('click',cancelReady);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelReady()});
 $('back').onclick=showLobby;
