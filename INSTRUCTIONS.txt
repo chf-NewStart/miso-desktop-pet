@@ -238,7 +238,7 @@ with the same settings. Choose Start race again after the finish to replay.
 
 Perfect adds more speed than Good until you reach top speed. Four hits in a row trigger a Fast boost.
 A miss breaks the combo. Reach 100 m first or lead after 64 beats to win.
-Press P to pause.
+Use Pause between the two pads or at the top in one-pad mode. Press P to pause or resume.
 
 Walk & Fast
     https://houfu72.com/miso-desktop-pet/Walk-and-Fast/

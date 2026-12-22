@@ -45,6 +45,8 @@ or computer. On iPhone or iPad, open the game in Safari and use **Share → Add 
 
 Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
 
+**Pause** sits below the counter between the two pads. In one-pad mode it moves to the top of the console. Press **P** on a keyboard to pause or resume.
+
 **Restart race** starts a new countdown with the same lineup, difficulty and pads. After the finish, choose **Start race again** for a rematch. Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
 
 A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than a Good tap at the same combo until you reach the speed limit.

@@ -39,7 +39,14 @@ function installSelector(input, caption, labels) {
 const syncPads=installSelector(mode,'Pads',['2','1']);
 const syncTempo=installSelector(level,'Speed',['Easy','Normal','Hard']);
 const baseSyncRoster=syncRoster;
-syncRoster=()=>{baseSyncRoster();syncPads();syncTempo()};
+syncRoster=()=>{
+  baseSyncRoster();syncPads();syncTempo();
+  // Move the same Pause button so its keyboard, focus and resume actions agree.
+  const pause=$('pause');
+  if(race.dual){
+    if(pause.parentElement!==pads)pads.append(pause);
+  }else if(pause.parentElement===pads)$('sound').after(pause);
+};
 
 // Stepped game volume never changes device volume. A tap cycles the knob,
 // and dragging or arrow keys choose a position without wrapping.
