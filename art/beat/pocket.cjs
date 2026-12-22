@@ -9,8 +9,6 @@ function replace(from,to){
   if(!text.includes(from))throw Error('Missing game source: '+from);
   text=text.replace(from,()=>to);
 }
-replace('<div class="stats">','<div class="glass"><div class="stats">');
-replace('<div class="controls" id="controls">','</div><div class="controls" id="controls">');
 replace('const $=id=>document.getElementById(id);',`const $=id=>document.getElementById(id);
 const touchDeck = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches || !!window.webkit?.messageHandlers?.beat;
 if(touchDeck) document.documentElement.classList.add('touchDeck');

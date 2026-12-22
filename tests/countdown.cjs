@@ -9,6 +9,17 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
 async function test(scenario){
   let now=1000,frame,contexts=0,tiles=[];
+  let power=scenario==='pending'?'on':null,finishBoot;
+  const localStorage={
+    getItem(key){
+      if(scenario==='muted')throw Error('Storage blocked');
+      assert.equal(key,'beat-sprint:power');return power;
+    },
+    setItem(key,value){
+      if(scenario==='muted')throw Error('Storage blocked');
+      assert.equal(key,'beat-sprint:power');power=value;
+    }
+  };
   const width=375,beat=60000/138,goAt=105+4*beat,firstNote=goAt+4*beat;
   class AudioContext {
     constructor(){contexts++}
@@ -25,25 +36,43 @@ async function test(scenario){
   const nodes={};
   const element=()=>({
     hidden:false,dataset:{},children:[],classList:{toggle(){},add(){},remove(){}},style:{},
-    add(){},append(){},blur(){},focus(){},addEventListener(type,fn){this[type]=fn},setAttribute(key,value){this[key]=value},
+    add(){},append(){},animate(){},blur(){},focus(){},addEventListener(type,fn){this[type]=fn},setAttribute(key,value){this[key]=value},
     querySelector(){return this.span??={}},
     getBoundingClientRect(){return {width,height:200}},getContext(){return canvas}
   });
   const $=id=>nodes[id]??=element();
   const sandbox=vm.createContext({
     document:{body:element(),createElement:element,getElementById:$,addEventListener(){}},
-    window:{AudioContext,scrollTo(){},addEventListener(){}},location:{hash:''},
+    window:{AudioContext,scrollTo(){},addEventListener(type,fn){this[type]=fn}},location:{hash:''},
     performance:{now:()=>now},requestAnimationFrame(fn){frame=fn},
     Image:class {async decode(){}},Option:class {},atlas:{},devicePixelRatio:2,
-    matchMedia:()=>({matches:true}),console,drawTrack(){},setTimeout(){},clearTimeout(){},
+    localStorage,matchMedia:()=>({matches:scenario==='muted'}),console,drawTrack(){},
+    setTimeout(fn,delay){if(delay===900)finishBoot=fn},clearTimeout(){},
     createMusic:()=>({mute(){},stop(){},schedule(){},hit(){},pad(){}})
   });
   const run=code=>vm.runInContext(code,sandbox);
   $('mode').value='two';
   $('level').value='2';
+  $('startPrompt').hidden=true;
   run(source);
   await settle();
   assert.equal(sandbox.document.body.dataset.ready,'true');
+  const phase=()=>sandbox.document.body.dataset.console;
+  if(scenario==='pending')assert.equal(phase(),'on','previously powered on');
+  else{
+    assert.equal(phase(),'off');
+    $('play').onclick();
+    assert.ok(!$('lobby').hidden,'cannot race with power off');
+    $('powerScreen').onclick();
+    if(scenario==='frozen'){
+      assert.equal(phase(),'boot');
+      assert.equal(power,'on');
+      assert.ok($('controls').inert);
+      finishBoot();
+    }
+    assert.equal(phase(),'on');
+    assert.ok(!$('controls').inert);
+  }
   assert.equal($('name0').textContent,'Houfu');
   assert.equal($('name1').textContent,'Ittisak');
   const matchup=scenario==='frozen'?'Houfu,Sardaar':'Houfu,Ittisak';
@@ -53,6 +82,7 @@ async function test(scenario){
   }
   if(scenario==='muted')$('sound').onclick();
   const tap=(pad='beat')=>$(pad).pointerdown({button:0,preventDefault(){}});
+  const space=()=>sandbox.window.keydown({code:'Space',target:{tagName:'BODY'},preventDefault(){}});
   function checkMatchup(){
     assert.equal(run('race.players.map(p=>p.name).join()'),matchup);
     assert.ok(run('race.dual && race.level.bpm===138'));
@@ -66,13 +96,33 @@ async function test(scenario){
     next(now);
     return $('cue').textContent;
   }
-  async function countdown(button){
+  async function checkLineup(){
+    await settle();
+    assert.equal(run('state'),'idle');
+    assert.ok($('lobby').hidden&&!$('raceStage').hidden&&$('result').hidden);
+    assert.equal($('start')['aria-label'],'Start race');
+    checkMatchup();
+    const waitingBeat=run('race.b');
+    // Wait past the first scoring opportunity and try both pads and Space.
+    for(let i=0;i<90;i++){
+      if(i===20)tap();
+      if(i===40)tap('snap');
+      if(i===60)space();
+      assert.equal(tick(),'','no countdown until Start race');
+      assert.equal(tiles.length,0,'no tile previews while waiting');
+      assert.equal(run('state'),'idle');
+      assert.ok(!$('startPrompt').hidden&&!$('start').hidden&&!$('start').disabled);
+    }
+    assert.equal(run('race.b'),waitingBeat);
+    assert.ok(run('race.players.every(p=>p.progress===0 && p.perfect===0)'));
+    assert.equal(run('race.recording.length'),0);
+  }
+  async function countdown(key='start'){
     // Never await an event handler. Safari may leave audio.resume() pending forever.
-    assert.ok(!$(button).hidden&&!$(button).disabled,button+' is available');
-    $(button).onclick();
+    $(key).onclick();
     await settle();
     checkMatchup();
-    assert.equal($('start')['aria-label'],'Restart race');
+    assert.ok($('startPrompt').hidden);
     const start=now,cues=new Set();
     while(now-start+50<goAt){
       cues.add(tick());
@@ -80,7 +130,7 @@ async function test(scenario){
     }
     tap();
     assert.equal(run('race.recording.length'),0,'ignore count-in taps');
-    assert.deepEqual([...cues],['4','3','2','1'],scenario+' '+button);
+    assert.deepEqual([...cues],['4','3','2','1'],scenario);
     assert.equal(tick(),'GO!');
     assert.ok(tiles[0]>.95*width,'first tile enters on the right');
     const entry=tiles[0];
@@ -92,7 +142,12 @@ async function test(scenario){
     assert.equal(run('state'),'run');
     assert.ok(run('race.b>0'));
   }
-  await countdown('play');
+  assert.ok(!$('play').hidden&&!$('play').disabled);
+  if(scenario==='muted')space();
+  else $('play').onclick();
+  await checkLineup();
+  assert.equal(contexts,0,'no race audio before Start');
+  await countdown(scenario==='frozen'?'startPrompt':'start');
   $('pause').onclick();
   const paused=run('race.b');
   for(let i=0;i<40;i++)tick();
@@ -110,29 +165,25 @@ async function test(scenario){
   assert.equal(run('state'),'done');
   assert.equal($('resume').textContent,'Race again');
   assert.ok(!$('result').hidden&&!$('resume').hidden);
-  $('resume').onclick();
-  await settle();
-  assert.equal(run('state'),'idle');
-  assert.ok($('lobby').hidden&&!$('raceStage').hidden&&$('result').hidden);
-  assert.equal($('start')['aria-label'],'Start race');
-  checkMatchup();
-  const waitingBeat=run('race.b');
-  // Wait past the first scoring opportunity and try both pads before Start.
-  for(let i=0;i<90;i++){
-    if(i===20)tap();
-    if(i===40)tap('snap');
-    assert.equal(tick(),'','no countdown until Start race');
-    assert.equal(tiles.length,0,'no tile previews while waiting');
-    assert.equal(run('state'),'idle');
+  // Race again and the red button both return to the lineup from results.
+  $(scenario==='pending'?'start':'resume').onclick();
+  await checkLineup();
+  await countdown();
+  for(const state of ['run','paused']){
+    if(state==='paused')$('pause').onclick();
+    assert.equal(run('state'),state);
     assert.ok(!$('start').hidden&&!$('start').disabled);
+    $('start').onclick();
+    await checkLineup();
+    await countdown();
   }
-  assert.equal(run('race.b'),waitingBeat);
-  assert.ok(run('race.players.every(p=>p.progress===0 && p.perfect===0)'));
-  assert.equal(run('race.recording.length'),0);
-  await countdown('start');
-  await countdown('start'); // the same physical key restarts a run in progress
+  $('powerKey').onclick();
+  assert.equal(phase(),'off');
+  assert.equal(run('state'),'paused');
+  assert.ok($('controls').inert);
+  if(scenario!=='muted')assert.equal(power,'off');
   assert.equal(contexts===0,scenario==='muted','only muted games skip audio setup');
-  console.log('PASS countdown, pause/resume, replay and restart with '+scenario+' audio');
+  console.log('PASS lineup, countdown, pause/resume, replay and restart with '+scenario+' audio');
 }
 (async()=>{for(const scenario of ['muted','frozen','pending'])await test(scenario)})()
   .catch(error=>{console.error(error);process.exitCode=1});

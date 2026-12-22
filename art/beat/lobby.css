@@ -124,33 +124,108 @@
 @media(max-width:575px){.selection path{stroke-width:5px}#choose{font-size:16px;margin-bottom:11px}.actions #swap{min-width:0}.fighter[aria-pressed=true] canvas{filter:drop-shadow(2px 0 #ffffc4) drop-shadow(-2px 0 #ffffc4) drop-shadow(0 -2px #ffffc4)}}
 @media(orientation:landscape) and (max-height:560px){#choose{font-size:14px;margin:0 0 8px}.selection path{stroke-width:5px}.arena{height:36dvh}}
 
-/* The START key sits in a dark socket on the case, below the screen. */
-.actions .startKey,#tips .startKey{
-  position:relative;isolation:isolate;flex:none;white-space:nowrap;
-  width:clamp(100px,23vw,136px);min-width:0;height:46px;min-height:44px;
-  padding:0 0 4px 3px;border:3px solid #20162d;border-radius:28px;
-  background:#511928;color:#fff8e9;
-  box-shadow:0 -2px 1px #251736,0 2px 1px #fff7,inset 0 2px 4px #180817;
-  font:950 15px/1 ui-rounded,system-ui,sans-serif;letter-spacing:.14em;
-  text-transform:uppercase;text-shadow:0 -1px 1px #891122,0 1px #960d25;
-  transition:padding 80ms ease-out
+/* Confirm the roster with a yellow key. Only the red plunger starts the clock. */
+.actions #play{
+  padding:6px 18px;border-radius:22px;border:2px solid #231c36;color:#231c36;
+  background:linear-gradient(#ffe995,#ffcf39 75%,#ffbe26);
+  box-shadow:inset 0 2px 1px #fff7d0,0 3px #835027,0 5px #18162e,0 6px 1px #fff5;
+  font-weight:950;letter-spacing:.07em;text-transform:uppercase
 }
-.startKey::before{
-  content:'';position:absolute;inset:1px 1px 5px;z-index:-1;border-radius:inherit;
-  background:linear-gradient(#ff6860 0%,#f13338 32%,#db1829 80%,#b71122);
-  box-shadow:inset 0 2px 1px #ffb7a6,inset 0 -2px 2px #b30922,0 4px #800b1c;
-  transition:transform 80ms ease-out,box-shadow 80ms ease-out
+#play:enabled:after{
+  content:'';display:inline-block;margin-left:9px;width:0;height:0;
+  border-block:.38em solid transparent;border-left:.6em solid;vertical-align:.01em
 }
-.actions .startKey:active:enabled,#tips .startKey:active:enabled{
-  padding-top:6px;transform:none;transition:none
+#play:enabled:active{box-shadow:inset 0 2px 2px #88500a88,0 2px #18162e}
+#raceStage:focus{outline:none}
+.glass,.rhythmLane{position:relative}
+#startPrompt{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:none;
+  display:flex;align-items:center;justify-content:center;gap:.72em;border-radius:0;
+  color:#ffefbe;background:radial-gradient(ellipse at center,#303a59,#18223b 80%);
+  font:900 clamp(14px,2.5vw,24px)/1 ui-monospace,monospace;letter-spacing:.08em;
+  text-transform:uppercase;text-shadow:0 2px #0a0e26,0 0 12px #ffd97435;
+  transform:none;outline-offset:-5px
 }
-.startKey:active:enabled::before{
-  transform:translateY(3px);box-shadow:inset 0 2px 3px #9d1222,0 1px #800b1c;transition:none
+#startPrompt::before,#startPrompt::after{
+  content:'';height:.8em;width:1.25em;background:#fdd251;
+  clip-path:polygon(0 0,28% 0,54% 50%,28% 100%,0 100%,26% 50%,0 0,46% 0,74% 0,100% 50%,74% 100%,46% 100%,72% 50%,46% 0)
+}
+#startPrompt::after{transform:scaleX(-1)}
+/* The on-screen illustration and the actual button share their cap and rim. */
+#tips #start,#startPrompt i{
+  position:relative;display:inline-block;flex:none;width:var(--size);height:var(--size);
+  min-height:0;min-width:0;border:0;padding:0;border-radius:50%;background:#200f22;
+  box-shadow:inset 0 .05em .1em #100d23,0 -1px 1px #20162d,0 2px 1px #e1d9ff99;
+  transform:none
+}
+#tips #start{--size:clamp(50px,6.5dvh,60px);--depth:4px}
+#startPrompt i{--size:1.8em;--depth:2px}
+#tips #start:before,#startPrompt i:before{
+  content:'';position:absolute;inset:8.5%;border-radius:50%;
+  background:radial-gradient(ellipse at 32% 12%,#fff9 0%,transparent 33%),
+    linear-gradient(165deg,#ff6156,#fa2631 48%,#db0d25 82%,#b20e23);
+  transform:translateY(calc(var(--depth) * -.6));
+  box-shadow:0 var(--depth) #880e24,inset 0 2px 1px #ffb39f,inset 0 -2px 3px #a80e21;
+  transition:transform 85ms ease-out,box-shadow 85ms ease-out
+}
+#tips #start:active:enabled:before,#startPrompt:active i:before{
+  transform:translateY(1px);box-shadow:inset 0 2px 5px #70091a;transition:none
+}
+@media(prefers-reduced-motion:no-preference){
+  #startPrompt i,body[data-console="on"] #raceStage:has(#startPrompt:not([hidden])) + #tips #start:before{animation:readyLight 1.75s ease-in-out infinite}
+  @keyframes readyLight{50%{filter:brightness(1.16) drop-shadow(0 0 5px #ff635899)}}
 }
 @media(orientation:landscape) and (max-height:560px){
-  .actions .startKey,#tips .startKey{height:32px;min-height:32px;width:96px;font-size:12px}
+  #tips #start{--size:38px}#startPrompt{font-size:14px}
 }
 @media(max-width:370px){
-  .actions .startKey,#tips .startKey{width:88px;font-size:13px}
-  .actions button{min-width:0;padding-inline:6px}
+  .actions button,.actions #play{min-width:0;padding-inline:6px}
+  #startPrompt{font-size:12px;gap:.6em}
+}
+
+/* The display sleeps independently of the physical controls. */
+#powerKey{
+  display:grid;place-items:center;position:relative;flex:none;margin:0 4px 0 8px;
+  height:38px;min-height:0;width:38px;padding:0;border:2px solid #16152a;border-radius:50%;
+  color:#ffda79;background:linear-gradient(145deg,#4d5068,#25253a 82%);
+  box-shadow:inset 0 2px 1px #fff5,0 3px #16152a,0 4px 1px #ffffff8c
+}
+#powerKey:after{content:'';position:absolute;inset:-6px;border-radius:50%}
+#powerKey svg{display:block;width:65%;height:auto;filter:drop-shadow(0 0 3px currentColor)}
+#powerKey[aria-pressed=true]{color:#93ffda}
+#powerKey:enabled:active{box-shadow:inset 0 2px 4px #101022,0 1px #14152a}
+body:not([data-console="on"]) #lobby{display:none}
+body:not([data-console="on"]) #raceStage{display:block!important}
+body:not([data-console="on"]) #tips{display:flex!important}
+body:not([data-console="on"]) #tips :is(p,#challenge){display:none}
+body:not([data-console="on"]) .glass>:not(#powerScreen){visibility:hidden}
+body:not([data-console="on"]) #controls .metric>div{opacity:.12;filter:grayscale(1)}
+body:not([data-console="on"]) #controls .pad{opacity:1}
+body:not([data-console="on"]) :is(nav,#controls,#tips){pointer-events:none}
+#powerScreen{
+  display:grid;place-items:center;position:absolute;inset:0;border:0;width:100%;height:100%;
+  min-height:0;padding:0;border-radius:0;transform:none;outline-offset:-6px;
+  color:#ffdc88;background:linear-gradient(122deg,#ffffff08 0 19%,transparent 19% 24%,#9ebcff05 24% 27%,transparent 27%),
+    radial-gradient(ellipse at 50% 45%,#222537,#0e101d 79%);
+  box-shadow:inset 0 0 24px #040411b0;opacity:1
+}
+.standby{display:grid;place-items:center;gap:1.25em;text-align:center;
+  font:800 clamp(12px,1.9vw,17px)/1 ui-monospace,monospace;
+  letter-spacing:.2em;text-transform:uppercase;text-shadow:0 0 12px #ffb5345c}
+.standby svg{width:clamp(43px,9dvh,80px);height:auto;filter:drop-shadow(0 0 9px #ffb33794)}
+.startup{width:min(72%,360px,55dvh);text-align:center}
+.startup svg{display:block;width:100%;stroke:#ffda4b;fill:none;stroke-width:4;stroke-linejoin:round;stroke-dasharray:1}
+.startup b{display:block;color:#fff;font:italic 1000 min(10vw,51px,8dvh)/1.5 system-ui,sans-serif;letter-spacing:-.06em;text-shadow:0 3px #6d61c6}
+.startup i{color:#ffda4b}
+body[data-console="on"] #powerScreen,body[data-console="off"] .startup,body[data-console="boot"] .standby{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .standby svg{animation:standbyGlow 2.8s infinite ease-in-out}
+  .startup svg{animation:tracePulse 500ms ease-out both}
+  .startup b{animation:bootMark 350ms 210ms both}
+  @keyframes standbyGlow{50%{opacity:.64}}
+  @keyframes tracePulse{from{stroke-dashoffset:1}}
+  @keyframes bootMark{from{opacity:0;transform:translateY(8px)}}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #powerKey{height:29px;width:29px}
 }

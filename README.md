@@ -38,16 +38,18 @@ or computer. On iPhone or iPad, open the game in Safari and use **Share → Add 
 
 [<img src="media/play.png" width="148" alt="Scan to play Beat Sprint on your phone">](https://houfu72.com/miso-desktop-pet/)
 
+Press **⏻** to turn on the console. Your browser remembers the power setting when local storage is available. If you leave it on, the next visit opens at racer selection.
+
 **Tap a large portrait**, then pick from the grid. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
 
 - **Invite a friend** shares the two racers, difficulty and controls for a race against AI.
 - **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
 
-Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
+Press **Ready** to line up. Tap the round **red button** or the matching prompt on the screen to start. On a keyboard, press **Enter** at the starting line. Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
 
 **Pause** sits below the counter between the two pads. In one-pad mode it moves to the top of the console. Press **P** on a keyboard to pause or resume.
 
-After the finish, **Race again** lines up the same racers and keeps your settings. Press the red **START** key when you're ready. During a run, pressing **START** again restarts the countdown.
+After the finish, **Race again** lines up the same racers and keeps your settings. During a race, pressing the red button resets the run and returns you to the starting line. Either way, the countdown waits for another press.
 
 Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
 

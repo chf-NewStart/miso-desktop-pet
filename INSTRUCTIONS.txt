@@ -220,6 +220,8 @@ Play in the browser
 Beat Sprint
     https://houfu72.com/miso-desktop-pet/
 
+Press the power button to turn on the console. Your browser remembers
+whether you left it on or off when local storage is available.
 Tap one of the large portraits. The gold outline shows which side you
 are editing. Choose a racer from the grid. Tap the opposite portrait to
 pick your rival. Invite a friend shares the matchup with an AI rival.
@@ -228,10 +230,11 @@ After playing, use Challenge a friend to share a replay of your run.
 Your friend can race your recording whenever they like.
 
 Set Pads to 1 or 2. Choose Easy, Normal or Hard. Tap the dial to cycle the
-game volume or drag it up or down. Notes enter after 4 → 3 → 2 → 1 → GO!
-Tap when each note reaches the gold ring. The red START key repeats the countdown
-with the same settings. After the finish, Race again returns both racers
-to the starting line. Press START when you're ready for the countdown.
+game volume or drag it up or down. Choose Ready to line up. Press the round
+red button, tap the matching screen prompt or press Enter to start.
+Notes enter after 4 → 3 → 2 → 1 → GO! Tap when each note reaches the gold ring.
+The red button during a run or Race again after the finish returns both
+racers to the starting line. Press the red button to count in again.
 
     Two pads      Circle  → F or tap the left pad
                   Diamond → J or tap the right pad

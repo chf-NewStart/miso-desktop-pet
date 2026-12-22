@@ -71,8 +71,8 @@ function syncRoster(){
   $('enemy').textContent=ghost?'Replay':'AI RIVAL';$('opponent').textContent=ghost?'FRIEND':'AI';
   $('swap').hidden=!ghost;
   $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
-  $('play').textContent='Start';
-  $('play').setAttribute('aria-label',ghost?'Race replay':'Start race');
+  $('play').textContent='Ready';
+  $('play').setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
   $('play').disabled=$('swap').disabled=$('invite').disabled=false;
   $('lobbyTip').textContent=badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
@@ -144,5 +144,5 @@ $('swap').onclick=()=>{
   if(location.protocol.startsWith('http'))history.replaceState(null,'',location.pathname);
   reset();
 };
-$('play').onclick=()=>begin();
+$('play').onclick=lineUp;
 $('back').onclick=showLobby;

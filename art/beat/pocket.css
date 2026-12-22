@@ -102,7 +102,6 @@ main{
 header{position:relative;margin:0 1% 12px}
 header .brand{gap:8px}.brand svg{width:32px;height:32px}
 h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.055em}
-header .brand:after{content:'';display:inline-block;width:7px;height:7px;margin-left:3px;background:#95ffd5;border-radius:100%;border:1px solid #314558;box-shadow:0 0 6px 1px #68ffdf,inset 0 1px 2px white}
 nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px solid #171629;box-shadow:inset 0 2px 1px #ffffff30,0 2px 1px #181133,0 3px 1px #d9d1fe6e;font-size:14px;min-height:37px}
 #lobbyTip{color:#f3f0ff;text-shadow:0 1px #262040;margin-bottom:4px}
 .arena,.selectPanel{border:clamp(5px,1.1vw,10px) solid #11121d}
@@ -164,7 +163,7 @@ nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px sol
   #controls.dual .pad,#controls #go{height:clamp(43px,14dvh,70px);font-size:11px}
   #controls .pad i,#controls #snap i{width:14px}#controls.dual .metric b{font-size:14px}
   #controls .pad kbd{font-size:12px;padding:1px 3px;min-width:17px}
-  .glass{border-width:4px}#course{height:max(71px,calc(100dvh - 260px - env(safe-area-inset-bottom)))}#lane{height:12dvh}
+  .glass{border-width:4px}#course{height:max(71px,calc(74dvh - 180px - env(safe-area-inset-bottom)))}#lane{height:12dvh}
   #tips{margin:5px 0 0}#tips button{min-height:26px;font-size:11px;padding:2px 9px}
   .arena{height:33dvh}#lobbyTip{margin:7px 0 0;font-size:11px}
   .selectPanel{padding-bottom:10px}
@@ -300,14 +299,15 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   header{flex-wrap:nowrap;align-items:center}header .brand{width:auto;min-height:0}
   header nav{width:auto;gap:5px}
   header nav .rocker button{min-height:23px;font-size:10px;padding:2px 6px}
-  header nav #sound i{width:31px;height:31px}
+  header nav #sound,header nav #sound:active{height:auto}
+  header nav #sound i{width:31px;height:31px;flex:none}
   header nav #sound i:after{top:1px;height:9px;transform-origin:50% 11.5px}
   header nav #sound,header nav #sound:active{min-width:40px}
   header nav #sound span,.rocker>span{font-size:8px;padding-bottom:0}
   header nav #bests,header nav #pause{min-height:28px;font-size:11px;padding:3px 6px}
 }
 @media(orientation:landscape) and (max-height:560px) and (max-width:660px){
-  header .brand:after{display:none}header h1{font-size:14px}header .brand{gap:0}
+  header h1{font-size:14px}header .brand{gap:0}
 }
 @media(prefers-reduced-motion:reduce){header nav #sound i:after{transition:none}}
 
@@ -347,6 +347,45 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
 #lobby .actions #invite,#lobby .actions #swap{min-width:0}
 #tips .startKey{order:1}
 #tips #challenge{order:2}
+#controls .pad:disabled,#controls #go:disabled{opacity:1;filter:saturate(.75)}
+#controls .pad:disabled,#controls #go:disabled,#pause:disabled{cursor:default}
+@media(max-width:900px) and (min-height:561px){
+  header .brand{justify-content:flex-start}
+  header .brand #powerKey{margin-left:auto}
+  header nav #pause{right:55px}
+}
+@media(max-width:370px) and (min-height:561px){
+  header h1{font-size:20px}
+  header .brand>svg{width:24px}
+  header nav #pause{min-width:0;padding-inline:5px;font-size:10px}
+}
 @media(orientation:landscape) and (max-height:560px){
   #lobby .actions{margin-top:8px}
+}
+/* Leave room below the plunger for the case lip and home indicator. */
+@media(orientation:portrait) and (max-height:810px){
+  body{padding-top:calc(5px + env(safe-area-inset-top))}
+  main{padding-block:9px 11px}
+  header{gap:4px;margin-bottom:8px}
+  .stats{padding-block:4px}
+  #course{height:clamp(120px,calc(100dvh - 494px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),27dvh)}
+  #controls,#controls.dual{padding:14px 0 4px}
+  #tips{margin:4px 0 0}
+  #tips p{display:none}
+  #tips #start{--size:46px}
+}
+@media(orientation:portrait) and (max-height:660px){
+  main{padding-block:6px 8px}
+  #lane{height:clamp(46px,9dvh,58px)}
+  .stats{padding-block:1px}
+  #controls.dual{grid-template-rows:38px 38px 40px}
+  #controls.dual:before{height:74px}
+  #controls.dual #combo svg{height:17px}
+  #controls.dual .metric small{font-size:8px}
+  #controls.dual .metric #charge i{height:6px}
+  #controls.dual .pad{height:min(25vw,93px)}
+  #controls.dual #power{display:none}
+  #tips #start{--size:44px}
+  #lobbyTip{margin-top:9px;margin-bottom:0}
+  #choose{font-size:14px;gap:5px}
 }
