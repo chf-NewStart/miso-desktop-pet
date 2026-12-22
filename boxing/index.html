@@ -799,7 +799,8 @@ function drawBoxer(c,f,t=0,side=0){
   const footTurn=(f.stepPhase ?? phase)*2*PI;
   const travel=Math.sign((f.vx||0)*(f.dir||1));
   const step=pose==='walk'?clamp(Math.abs(f.vx||0)/75):0;
-  const wind=charge ? .28+.72*phase:punch?(1-swing)*clamp(1-phase*2.15)*(f.heavy?1:.42):0;
+  const chargeDepth=side&&!f.heavy ? .14 : .72;
+  const wind=charge ? .28+chargeDepth*phase:punch?(1-swing)*clamp(1-phase*2.15)*(f.heavy?1:.42):0;
   // Hit-stop holds phase zero. Keep the cheek at the point of contact,
   // then let the head, shoulders, and knees take the weight in sequence.
   const flinch=(start,peak,hold)=>hit?
@@ -814,13 +815,19 @@ function drawBoxer(c,f,t=0,side=0){
   const fall=ko?smooth(phase*1.68):0;
   const bounce=sin(local*6.7+side*.7);
   const victory=win?smooth(phase*3.5):0;
-  const hipX=4*swing-6*wind-6*sink*force+1.7*bounce;
-  const hipY=-42+8*down+4*wind+guard*3+1.5*bounce-step*(2-2*cos(2*footTurn))-victory*5+5*sink;
-  const chestX=hipX+2+13*swing+5*down-7*wind-6*brace*force+step*3;
-  const chestY=hipY-32+15*down+3*guard+3*wind-(upper?6:1)*swing-3*victory;
+  const distance=f.attack?.contactDistance??f.distance??180;
+  const reach=Math.min(f.reach||150,Math.max(95,distance))-32;
+  // For long shots take the extra reach through the stance and torso.
+  const stepIn=Math.max(0,reach-(upper?85:93))*.57;
+  const hipTravel=4+.70*stepIn, shoulderTravel=13+.30*stepIn;
+  const chestLift=upper?6:1;
+  const baseX=1.7*bounce,baseY=-42+1.5*bounce;
+  const hipX=baseX+hipTravel*swing-6*wind-6*sink*force;
+  const hipY=baseY+8*down+4*wind+guard*3-step*(2-2*cos(2*footTurn))-victory*5+5*sink;
+  const chestX=hipX+2+shoulderTravel*swing+5*down-7*wind-6*brace*force+step*3;
+  const chestY=hipY-32+15*down+3*guard+3*wind-chestLift*swing-3*victory;
   const headX=chestX+4+3*swing+10*down-9*snap+1.8*sin(local*4.9)-3*victory;
-  const headY=chestY-43+11*down+3*guard+2*wind-2*snap+4*brace-2*victory;
-  const reach=Math.min((f.reach||150)-32,Math.max(63,(f.distance||180)-32));
+  const headY=chestY-43+11*down+3*guard+2*wind-2*snap+4*brace-2*victory-2*swing;
   const paint=(d,color,edge=ink,w=3.5)=>{
     const p=new Path2D(d);
     if(color){c.fillStyle=color;c.fill(p)}
@@ -856,7 +863,7 @@ function drawBoxer(c,f,t=0,side=0){
     const up=Math.max(0,sin(turn))*step;
     const plant=(turn/PI)%2;
     const stride=plant<1?smooth(plant):2-plant;
-    const footX=side*(26+down*5+2*wind+5*swing-8*victory-16*fall)+step*travel*32*(stride-.5);
+    const footX=side*(26+down*5+2*wind+5*swing-8*victory-16*fall)+step*travel*32*(stride-.5)+(side>0 ? .4*stepIn*swing : 0);
     const footY=-(side>0?2:0)-up*8-6*(side<0?swing:wind)-fall*(side>0?15:0);
     const kneeX=footX*.75+5+side*down*3+up*.55+(side<0?4:-2)*sink;
     const kneeY=(hipY+footY)*.5-4-up*.4;
@@ -883,49 +890,63 @@ function drawBoxer(c,f,t=0,side=0){
     line('M12 5 Q14 2 16 2',team.seam,2.4);
     c.restore();
   }
+  // Rotate each link from guard to its own angle at contact. Blending the
+  // endpoints directly makes the upper arm disappear as the elbow unfolds.
+  function turnLink(ax,ay,bx,by,progress){
+    const angle=blend(Math.atan2(ay,ax),Math.atan2(by,bx),progress);
+    const length=blend(Math.hypot(ax,ay),Math.hypot(bx,by),progress);
+    return [cos(angle)*length,sin(angle)*length];
+  }
   let leadForearm;
   function arm(near){
     const active=near?!jab:jab;
     const drive=active?swing:0;
-    const cock=near?wind:0;
-    const sx=chestX+(near?-19+35*drive-8*brace:18-25*(cross||hook||upper?swing:0)+8*brace);
-    const sy=chestY+1-(near?0:2)-9*drive-(near?1:5)*brace;
+    const cover=active?0:smooth(swing*3);
+    const socket=near?-19:18;
+    const lowHook=hook&&f.opponentDucking;
+    const shoulder=near?-3+12*clamp((reach-68)/58):15;
+    const rise=near?1:-1;
+    const socketY=near?4:-10;
+    const sx=chestX+blend(socket,shoulder,drive)+(near?-8:8)*brace-(near?0:11)*cover;
+    const sy=chestY+blend(rise,socketY,drive)-(near?1:5)*brace;
     let x=chestX+(near?-13:48)+5*guard;
     let y=chestY+(near?-10:-21)+1.9*sin(local*7+(near?PI:0));
-    x+=near?(34*guard-24*cock-20*victory):-4*guard+7*victory;
-    y+=near?(-23*guard+19*cock-45*victory):(-13*guard-26*victory);
+    x+=near?(34*guard-7*wind-20*victory):-4*guard+7*victory;
+    y+=near?(-23*guard-3*wind-45*victory):(-13*guard-26*victory);
     if(ko){x=blend(x,near?-15:22,fall);y=blend(y,-42,fall)}
-    if(punch&&!active){x+=near?3*swing:5*swing;y-=1.5*swing}
-    const targetY=(hook||upper)?(f.opponentDucking?-87:-110):-120;
-    const arc=4*drive*(1-drive);
-    x=blend(x,reach,drive)+arc*(upper?15:hook?4:2);
-    y=blend(y,targetY,drive)+arc*(upper?30:hook?4:0);
-    // Start with a two-link elbow, then bias its projected angle in the
-    // poses where the foreshortened forearm comes toward the viewer.
     const dx=x-sx,dy=y-sy,len=Math.max(1,Math.hypot(dx,dy));
     const bend=Math.sqrt(Math.max(0,37*37-(len-14)*(len-14)*.25));
     let ex=sx+.47*dx+dy/len*bend*(near ? .56 : .61);
-    let ey=sy+.47*dy+Math.max(.58,dx/len)*bend*(near ? .87 : .85)+5*(1-drive);
-    if(near){
-      // Keep the rear elbow tucked into the ribs. Open it into a high hook
-      // or drive under the chin from the floor of the uppercut.
-      const tuck=(1-drive)*(1-cock)*(1-fall)*(1-victory);
-      ex=blend(ex,chestX-26+24*guard,tuck);
-      ey=blend(ey,chestY+23-8*guard,tuck);
-      if(upper){
-        ex=blend(ex,x-18,drive);
-        ey=blend(ey,y+(f.opponentDucking?30:38),drive);
-      }
+    let ey=sy+.47*dy+Math.max(.58,dx/len)*bend*(near ? .87 : .85)+5;
+    const tuck=(1-fall)*(1-victory)*(near?1:1-guard);
+    ex=blend(ex,chestX+(near?-26+24*guard-4*wind:33),tuck);
+    ey=blend(ey,chestY+(near?23-8*guard:16),tuck);
+
+    if(cover){
+      // The free glove comes back against the jaw as the shoulders turn.
+      x=blend(x,near?headX-15:chestX+25,cover);
+      y=blend(y,near?headY+27:chestY-7,cover);
+      ex=blend(ex,chestX+(near?-24:16),cover);
+      ey=blend(ey,chestY+(near?18:22),cover);
+    }
+    if(drive){
+      const targetY=(hook||upper)?(f.opponentDucking?-87:-110):-120;
+      // Project the shoulder at full extension, independent of the current
+      // wind-up. Both arm links then meet the original gameplay target.
+      const span=reach-(baseX+hipTravel+2+shoulderTravel+shoulder);
+      const lift=targetY-(baseY-32-chestLift+socketY);
+      let elbowX=span*.49-1,elbowY=lift*.49+4;
       if(hook){
-        ex=blend(ex,x-41,smooth((drive-.48)/.52));
-        ey=blend(ey,y+2,smooth((drive-.48)/.52));
+        elbowX=lowHook?span*.45:Math.min(32,span-37);
+        elbowY=lift+(lowHook?6:8);
+      }else if(upper){
+        elbowX=Math.min(span-16,38);
+        elbowY=lift+(f.opponentDucking?31:40);
       }
-    }else{
-      // In guard the elbow projects beyond the shirt. Leave enough
-      // sleeve showing to connect the forearm with the far shoulder.
-      const ready=(1-swing)*(1-fall)*(1-victory)*(1-guard);
-      ex=blend(ex,chestX+33,ready);
-      ey=blend(ey,chestY+16,ready);
+      const [ux,uy]=turnLink(ex-chestX-socket,ey-chestY-rise,elbowX,elbowY,drive);
+      const [fx,fy]=turnLink(x-ex,y-ey,span-elbowX,lift-elbowY,drive);
+      ex=sx+ux;ey=sy+uy;
+      x=ex+fx;y=ey+fy;
     }
     if(hit){
       // The rear glove protects the cheek. The lead elbow stays outside
@@ -947,8 +968,15 @@ function drawBoxer(c,f,t=0,side=0){
     const sleeve='M'+sx+' '+sy+' Q'+(sx*.55+ex*.45+round)+' '+(sy*.62+ey*.38)+' '+ex+' '+ey;
     const d=sleeve+' L'+x+' '+y;
     line(d,ink,24);line(sleeve,kit.shirt,17.3);
+    if(drive){
+      // A short fabric hem keeps the elbow readable when the arm straightens.
+      c.save();c.translate(ex,ey);c.rotate(Math.atan2(ey-sy,ex-sx));
+      c.globalAlpha*=drive;
+      line('M-12 -6 Q-9 0 -12 6',kit.shade,2.4);
+      c.restore();
+    }
     const lower=start=>'M'+blend(ex,x,start)+' '+blend(ey,y,start)+' L'+x+' '+y;
-    if(hit&&!near){
+    if(!near&&(hit||cover)){
       // Draw the far sleeve behind the torso, the folded forearm in front.
       leadForearm=()=>{
         line(lower(.19),ink,22);
@@ -959,12 +987,6 @@ function drawBoxer(c,f,t=0,side=0){
     }
     line(lower(.19),ink,22);
     line(lower(0),kit.skin,15.8);
-    if(drive>.56){
-      c.save();c.translate(x,y);c.rotate(angle-PI*.5);
-      c.globalAlpha*=.65*drive;
-      flat('M-63 -8 L-7 -12 L-10 -5 Z M-53 6 L-9 10 L-13 14 Z',team.seam);
-      c.restore();
-    }
     glove(x,y,angle,near,drive);
   }
   arm(false);
@@ -1205,6 +1227,8 @@ window.drawBoxer=drawBoxer;
     }
     contact(f,t,attack) {
       const {move,bonus}=attack;
+      // The glove retracts from here, even while knockback widens the gap.
+      attack.contactDistance=f.distance;
       f.opponentDucking=t.ducking;
       const emit=type=>this.event(type,f,t,move,bonus);
       if (f.distance>f.reach || (t.ducking && move.pose!=='uppercut' && move.pose!=='hook')) {
