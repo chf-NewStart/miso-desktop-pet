@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 const images={},names=['Houfu','Ittisak','Nasser','Husam','Sardaar','Miso','Maple'];
+// Keep invitation IDs stable, even when the beta omits a racer's artwork.
+const racers=names.filter(name=>Object.hasOwn(atlas,name));
 const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('course');
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
 let doneAt=0,localSong=null;
@@ -349,7 +351,7 @@ window.addEventListener('keydown',e=>{
   if(!isOn()||shareBox.open||$('songBox').open||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
   if(e.code==='Space'&&e.target.tagName==='BUTTON')return;
   if(!lobby.hidden){
-    if(e.code==='Space'){e.preventDefault();if(!e.repeat)lineUp()}
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressReady()}
     return;
   }
   if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat&&state==='idle'){
@@ -361,11 +363,11 @@ window.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')togglePause()});
 window.addEventListener('resize',size);
 async function load(){
-  await Promise.all(names.concat(['skate','persian','engine','roll']).map(async name=>{
+  await Promise.all(Object.keys(atlas).map(async name=>{
     const img=images[name]=new Image();img.src=atlas[name];await img.decode();
   }));
   selectors.forEach((sel,i)=>{
-    for(const name of names)sel.add(new Option(name,name));
+    for(const name of racers)sel.add(new Option(name,name));
     sel.value=i?'Ittisak':'Houfu';
     sel.onchange=()=>{if(sel.value===selectors[1-i].value){
       if(ghost){sel.value=race.players[i].name;return}

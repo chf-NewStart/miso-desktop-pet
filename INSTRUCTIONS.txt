@@ -227,9 +227,12 @@ remembers whether you left the console on or off when storage is available.
 Tap one of the large portraits. The gold outline shows which side you
 are editing. Choose a racer from the grid. Tap the opposite portrait to
 pick your rival. Invite a friend shares the matchup with an AI rival.
+The web beta reserves Nasser's slot pending his permission. Random
+chooses from the six playable racers.
 
 Music → Choose file → Preview → Use song → Ready → red button
 Choose a local song or screen recording with audio in a supported format.
+Beat Sprint reads the sound from standard AAC screen recordings locally.
 Use First hit to pick a section. Preview plays eight clicks to check the
 beat. Adjust the timing with − and + in 20 ms steps. The AI difficulty
 doesn't change your song speed. Files stay in the tab until you reload

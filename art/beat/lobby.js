@@ -8,6 +8,10 @@ function inviteIn(){
   const match=/^#race=([0-6])([0-6])([012])([12])(?:\.([A-Za-z0-9_-]{1,1024}))?$/.exec(location.hash);
   if(!match||match[1]===match[2]){badInvite=true;return}
   const [,host,guest,tempo,style,code]=match;
+  if(!racers.includes(names[host])||!racers.includes(names[guest])){
+    badInvite=true;
+    return;
+  }
   if(code){
     ghost=decodeReplay(code,Number(tempo),style==='2');
     if(!ghost){badInvite=true;return}
@@ -64,6 +68,7 @@ function drawSelection(time){
   });
 }
 function syncRoster(){
+  cancelReady();
   const picks=selectors.map(s=>s.value);
   for(const [i,name] of picks.entries())$('name'+i).textContent=name;
   for(const i of [0,1])$('side'+i).setAttribute('aria-pressed',String(i===choosing));
@@ -80,11 +85,11 @@ function syncRoster(){
   $('play').setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
   $('play').disabled=$('swap').disabled=$('invite').disabled=false;
   $('lobbyTip').textContent=localSong?'♫ '+localSong.map.name+' · '+localSong.bpm+' BPM':
-    badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
+    badInvite?'That matchup is unavailable. Pick two racers to play.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
     'Tap a large portrait to switch sides, then pick a racer from the grid.';
   for(const [i,button] of tiles.entries()){
-    const side=picks.indexOf(names[i]);
+    const side=picks.indexOf(racers[i]);
     if(side===-1)delete button.dataset.side;else button.dataset.side=String(side);
     button.dataset.tag=side===0?'YOU':ghost?'VS':'AI';
     button.setAttribute('aria-pressed',String(side===choosing));
@@ -98,6 +103,7 @@ function selectSide(i){
   choosing=i;syncRoster();
 }
 function pick(name){
+  if(!racers.includes(name))return;
   const other=selectors[1-choosing],active=selectors[choosing];
   if(ghost&&other.value===name)return;
   if(name===other.value)other.value=active.value;
@@ -109,6 +115,17 @@ function pick(name){
 function prepareLobby(){
   inviteIn();
   for(const name of names){
+    if(!racers.includes(name)){
+      const slot=document.createElement('button');
+      slot.className='tile pending';
+      slot.disabled=true;
+      slot.title=name+' · Pending permission';
+      slot.setAttribute('aria-label',slot.title);
+      slot.innerHTML='<span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 1h10v2h-1v3l-2 2 2 2v3h1v2H3v-2h1v-3l2-2-2-2V3H3Zm2 2v3l2 2-2 2v3h6v-3L9 8l2-2V3Zm1 2h4L8 7Zm0 7 2-2 2 2Z"/></svg><strong></strong>Pending<br>permission</span>';
+      slot.querySelector('strong').textContent=name;
+      roster.append(slot);
+      continue;
+    }
     const tile=document.createElement('button'),face=document.createElement('canvas'),tag=document.createElement('b');
     tile.className='tile';tile.setAttribute('aria-label',name);tile.title=tag.textContent=name;
     face.width=face.height=180;portrait(face,name);
@@ -117,7 +134,7 @@ function prepareLobby(){
   const random=document.createElement('button');
   random.className='tile';random.innerHTML='<em>?</em><b>Random</b>';random.setAttribute('aria-label','Random racer');
   random.onclick=()=>{
-    const pool=names.filter(n=>!selectors.some(s=>s.value===n));
+    const pool=racers.filter(n=>!selectors.some(s=>s.value===n));
     pick(pool[Math.floor(Math.random()*pool.length)]);
   };
   roster.append(random);
@@ -152,5 +169,41 @@ $('swap').onclick=()=>{
   if(location.protocol.startsWith('http'))history.replaceState(null,'',location.pathname);
   reset();
 };
-$('play').onclick=lineUp;
+// Touch :active is inconsistent on iOS. Show contact on pointerdown, but
+// only a completed click (or the keyboard shortcut) can confirm the roster.
+const readyKey=$('play');
+let readyTimer=null,readyClick=null;
+function cancelReady(){
+  clearTimeout(readyTimer);readyTimer=null;
+  delete readyKey.dataset.down;
+  try{readyClick?.stop()}catch{}
+  readyClick=null;
+}
+readyKey.onpointerdown=e=>{
+  if(e.button===0&&e.isPrimary)readyKey.dataset.down='';
+};
+readyKey.onpointercancel=readyKey.onpointerleave=readyKey.onpointerup=e=>{
+  if(e.isPrimary&&readyTimer===null)delete readyKey.dataset.down;
+};
+function canConfirm(){
+  return ready&&isOn()&&!document.hidden&&!lobby.hidden&&!shareBox.open&&!$('songBox').open;
+}
+function pressReady(){
+  if(readyTimer!==null||!canConfirm())return;
+  readyKey.dataset.down='';
+  // Give even the quickest tap a visible bottom and a short spring back.
+  readyTimer=setTimeout(()=>{
+    delete readyKey.dataset.down;
+    readyTimer=setTimeout(()=>{
+      cancelReady();
+      if(canConfirm())lineUp();
+    },65);
+  },96);
+  if(!muted){
+    try{readyClick=openAudio();readyClick?.pad('snap')}catch{}
+  }
+}
+readyKey.onclick=pressReady;
+powerKey.addEventListener('click',cancelReady);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelReady()});
 $('back').onclick=showLobby;

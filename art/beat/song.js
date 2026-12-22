@@ -59,10 +59,11 @@ songBox.onclose=()=>{
   ++loadTicket;
   stopPreview();
   draftSong=null;
+  songFile.value='';
   $('songName').textContent='';
   $('pickSong').disabled=false;
 };
-$('pickSong').onclick=()=>{stopPreview();songFile.click()};
+$('pickSong').onclick=()=>{stopPreview();songFile.value='';songFile.click()};
 // Check duration before expanding compressed audio into PCM. Some containers
 // have no usable duration until they have actually been decoded.
 function mediaDuration(file){
@@ -84,31 +85,56 @@ function mediaDuration(file){
     probe.src=url;
   });
 }
+async function decodeSong(source,current){
+  // Keep memory use low on long songs. If the offline decoder fails, try the
+  // playback context at the device sample rate. Decoding consumes its input.
+  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  const bytes=await readMediaBytes(source);
+  if(!current())return;
+  if(Offline){
+    try{return await new Offline(2,1,32000).decodeAudioData(bytes)}
+    catch{/* Try the device decoder below. */}
+  }
+  if(!current())return;
+  if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
+  return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
+}
 songFile.onchange=async()=>{
   const file=songFile.files[0];
-  songFile.value='';
   if(!file||!songBox.open)return;
   const ticket=++loadTicket;
   const current=()=>songBox.open&&ticket===loadTicket;
   $('songActions').hidden=$('songAdjust').hidden=$('restoreSong').hidden=true;
   $('pickSong').disabled=true;
-  $('songStatus').textContent='Finding the beat…';
-  let error='Couldn’t read the audio. Try an MP3, M4A, WAV or a recording with sound.';
+  const video=file.type?.startsWith('video/')||/\.(mp4|mov|m4v)$/i.test(file.name);
+  $('songStatus').textContent=video?'Reading the recording’s audio track…':'Reading the song…';
+  let error='Couldn’t open this file. Save it to Files and choose it again.';
   try{
     if(!file.size||file.size>200*1024*1024){
       error='Choose a non-empty file up to 200 MB. For video, try trimming to the chorus.';
       return;
     }
-    const duration=await mediaDuration(file);
+    let source=file;
+    if(video){
+      try{source=await recordingAudio(file)}
+      catch(e){
+        // Leave other containers and uncommon layouts to the native decoder.
+        if(e.name==='NotReadableError'||e.name==='NotFoundError')return;
+      }
+      if(!current())return;
+      if(!source){error='This video has no audio track. Choose a recording with sound.';return}
+    }
+    const duration=await mediaDuration(source);
     if(!current())return;
     if(duration>600){error='Choose a clip up to 10 minutes long.';return}
-    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-    const decoder=new Offline(2,1,32000);
-    const bytes=await file.arrayBuffer();
-    if(!current())return;
-    const buffer=await decoder.decodeAudioData(bytes);
+    error=video?'This browser couldn’t decode the recording. Try an M4A, MP3 or WAV file.':
+      'This browser couldn’t decode the song. Try an M4A, MP3 or WAV file.';
+    const buffer=await decodeSong(source,current);
     if(!current())return;
     if(buffer.duration>600){error='Choose a clip up to 10 minutes long.';return}
+    $('songStatus').textContent='Finding the beat…';
+    error='Couldn’t find a steady beat. Try a section with clearer drums.';
     const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
     const map=detectSong(channels,buffer.sampleRate);
     if(map.times.length<16){
@@ -121,9 +147,11 @@ songFile.onchange=async()=>{
     draftSong=songSection(map,Math.min(4,Math.max(0,map.times.length-beats)));
     error='';
   }catch(e){
+    if(e.name==='NotReadableError'||e.name==='NotFoundError')error='Couldn’t open this file. Save it to Files and choose it again.';
     if(e.message?.startsWith('No steady beat'))error=e.message;
   }finally{
     if(current()){
+      songFile.value='';
       $('pickSong').disabled=false;
       renderSong();
       if(error)$('songStatus').textContent=error;

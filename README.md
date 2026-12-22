@@ -42,13 +42,15 @@ Press **⏻** to see the pixel logo and hear the rising startup chime. Press it 
 
 **Tap a large portrait**, then pick from the grid. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
 
+The web beta has six playable racers. Nasser’s slot is marked **Pending permission**. His artwork is excluded from the game, and old invitations involving his slot return to racer selection.
+
 **Race to your own music on the web**
 
 ```text
 Music → Choose file → Preview → Use song → Ready → 🔴
 ```
 
-Pick an audio file or a screen recording with sound. On iPhone or iPad, choose a recording from Photos or a song from Files. Supported formats depend on your browser. Try MP3, WAV or M4A if the browser can't read a video. Choose a file up to 200 MB and 10 minutes long with at least 16 clear beats.
+Pick an audio file or a screen recording with sound. On iPhone or iPad, choose a recording from Photos or a song from Files. Beat Sprint can read the AAC audio track directly from standard MP4 and QuickTime recordings on your device. Try MP3, WAV or M4A if your browser can't read a video. Choose a file up to 200 MB and 10 minutes long with at least 16 clear beats.
 
 Beat Sprint automatically maps up to 64 beats. **First hit** moves the race to a different section. Preview plays eight clicks over the recording. Adjust the timing in 20 ms steps if the clicks sound early or late. Easy, Normal and Hard change the AI while your recording plays at its original speed.
 

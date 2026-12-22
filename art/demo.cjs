@@ -20,16 +20,18 @@ if (!plain) add('Miso', 'miso.png');
 if (!plain) add('Maple', 'bear.png');
 add('Ittisak', 'Ittisak (Cute).png', 3, pets);
 add('Sardaar', 'sardaar-chibi.png');
-add('Nasser', 'Nasser (Rider).png', 3, pets);
+// The race beta reserves Nasser's slot pending permission. Omit his
+// artwork entirely from every race edition, including offline downloads.
+if (!beat) add('Nasser', 'Nasser (Rider).png', 3, pets);
 add('Husam', 'Husam (Swimmer).png', 3, pets);
 add('Houfu', 'Houfu (Fighter).png', 3, pets);
 add('skate', 'ittisak-skating.png');
 add('persian', 'sardaar-persian.png');
-add('engine', 'nasser-start.png', 1);
+if (!beat) add('engine', 'nasser-start.png', 1);
 add('roll', 'houfu-roll.png', 1);
 let source = readFileSync(join(__dirname, beat ? 'beat/index.html' : plain ? 'fast.html' : 'demo.html'), 'utf8');
 if (beat) {
-  for (const [token, file] of Object.entries({TRACK:'beat-track', MUSIC:'beat-audio', RULES:'game', POWER:'power', PLAYER:'player', LOBBY:'lobby', DETECT:'detect', SONG:'song'}))
+  for (const [token, file] of Object.entries({TRACK:'beat-track', MUSIC:'beat-audio', RULES:'game', POWER:'power', PLAYER:'player', LOBBY:'lobby', DETECT:'detect', RECORDING:'recording', SONG:'song'}))
     source = source.replace('/*'+token+'*/', () => readFileSync(join(__dirname,'beat',file+'.js'),'utf8'));
   const read=name=>readFileSync(join(__dirname,'beat',name),'utf8');
   source=source.replace('<!--SELECT-->',()=>read('lobby.html').replace('<!--ARENA-->',()=>read('arena.svg')))

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
-const source=['game.js','power.js','player.js','lobby.js','song.js']
+const source=['game.js','power.js','player.js','lobby.js','recording.js','song.js']
   .map(file=>readFileSync(join(__dirname,'../art/beat',file),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -11,7 +11,7 @@ async function test(scenario){
   let now=1000,frame,contexts=0,tiles=[];
   let power=scenario==='remembered'?'on':null;
   let audioAttempts=0,scheduled=0;
-  const chimes=[],powerTimers=[],durations={boot:900,shutdown:1100};
+  const chimes=[],powerTimers=[],pressTimers=new Set(),clicks=[],durations={boot:900,shutdown:1100};
   const localStorage={
     getItem(key){
       if(scenario==='muted')throw Error('Storage blocked');
@@ -56,9 +56,16 @@ async function test(scenario){
     location:{hash:''},
     detectSong:()=>({times:Array.from({length:93},(_,i)=>.59+i*60/135),pads:Array.from({length:93},(_,i)=>i%2?'snap':'beat')}),
     performance:{now:()=>now},requestAnimationFrame(fn){frame=fn},
-    Image:class {async decode(){}},Option:class {},atlas:{},devicePixelRatio:2,
+    Image:class {async decode(){}},Option:class {},devicePixelRatio:2,
+    atlas:Object.fromEntries(['Houfu','Ittisak','Husam','Sardaar','Miso','Maple'].map(name=>[name,name])),
     localStorage,matchMedia:()=>({matches:scenario==='muted'}),console,drawTrack(){},
-    setTimeout(fn,delay){if(Object.values(durations).includes(delay))powerTimers.push({fn,delay})},clearTimeout(){},
+    setTimeout(fn,delay){
+      const timer={fn,delay};
+      if(Object.values(durations).includes(delay))powerTimers.push(timer);
+      else if(delay===96||delay===65)pressTimers.add(timer);
+      return timer;
+    },
+    clearTimeout(timer){pressTimers.delete(timer)},
     createMusic:()=>({
       mute(value){this.muted=value},
       boot(){chimes.push({name:'boot',sound:this})},
@@ -70,7 +77,7 @@ async function test(scenario){
         this.started=true;
         starts.push({when,offset,transport:this});
       },
-      hit(){},pad(){}
+      hit(){},pad(name){clicks.push({name,sound:this})}
     })
   });
   const run=code=>vm.runInContext(code,sandbox);
@@ -148,7 +155,7 @@ async function test(scenario){
   const bootCount=chimes.length;
   if(custom){
     $('songs').onclick();
-    $('songFile').files=[{size:32000,name:'local.mp4',async arrayBuffer(){return new ArrayBuffer(1)}}];
+    $('songFile').files=[{size:32000,name:'local.wav',async arrayBuffer(){return new ArrayBuffer(1)}}];
     await $('songFile').onchange();
     assert.equal($('songBpm').textContent,'135 BPM');
     $('songStart').value='10';
@@ -161,6 +168,19 @@ async function test(scenario){
   }
   assert.equal($('name0').textContent,'Houfu');
   assert.equal($('name1').textContent,'Ittisak');
+  assert.equal(run("racers.includes('Nasser')"),false);
+  assert.equal(run("names.indexOf('Sardaar')"),4,'preserve existing racer IDs');
+  run("pick('Nasser')");
+  assert.equal($('name0').textContent,'Houfu');
+  for(const code of ['2012','1212']){
+    sandbox.location.hash='#race='+code;
+    run('inviteIn()');
+    assert.ok(run('badInvite && !ghost'));
+    assert.equal($('player').value,'Houfu');
+    assert.equal($('rival').value,'Ittisak');
+  }
+  sandbox.location.hash='';
+  run('badInvite=false');
   const matchup=scenario==='frozen'?'Houfu,Sardaar':'Houfu,Ittisak';
   if(scenario==='frozen'){
     $('side1').onclick();
@@ -234,11 +254,45 @@ async function test(scenario){
     assert.ok(run('race.b>0'));
   }
   assert.ok(!$('play').hidden&&!$('play').disabled);
+  if(scenario==='remembered')assert.equal(contexts,0,'saved power-on skips audio setup');
+  const key=$('play'),finger={button:0,isPrimary:true};
+  key.onpointerdown(finger);
+  assert.ok('down' in key.dataset,'touch sinks the key immediately');
+  key.onpointercancel(finger);
+  assert.ok(!('down' in key.dataset)&&!$('lobby').hidden&&!pressTimers.size,'cancel leaves roster open');
+  assert.equal(clicks.length,0);
+  if(scenario==='running'){
+    key.onclick();
+    assert.equal(pressTimers.size,1);
+    $('side1').onclick();
+    assert.equal(pressTimers.size,0,'changing selection cancels a pending confirmation');
+    assert.ok(clicks.pop().sound.stopped);
+  }
   if(scenario==='muted')space();
-  else $('play').onclick();
+  else{
+    key.onpointerdown(finger);
+    key.onpointerup(finger);
+    key.onclick();
+  }
+  assert.ok('down' in key.dataset&&!$('lobby').hidden,'fast taps and Space show key travel');
+  key.onclick();
+  function pressPhase(delay){
+    assert.equal(pressTimers.size,1,'exactly one pending Ready transition');
+    const [timer]=pressTimers;
+    assert.equal(timer.delay,delay);
+    pressTimers.delete(timer);
+    now+=delay;
+    timer.fn();
+  }
+  pressPhase(96);
+  assert.ok(!('down' in key.dataset)&&!$('lobby').hidden,'show the key rising before switching screens');
+  key.onclick();
+  pressPhase(65);
+  assert.equal(pressTimers.size,0);
+  assert.equal(clicks.length,scenario==='muted'||scenario==='blocked'?0:1);
+  if(clicks.length)assert.ok(clicks[0].name==='snap'&&clicks[0].sound.stopped,'one bounded click');
   await checkLineup();
   assert.equal(scheduled,0,'no count-in or race music before Start');
-  if(scenario==='remembered')assert.equal(contexts,0,'saved power-on skips audio setup');
   await countdown(scenario==='frozen'?'startPrompt':'start');
   if(scenario==='running'||scenario==='remembered')assert.ok(scheduled>0,'race music starts');
   $('pause').onclick();
@@ -295,7 +349,7 @@ async function test(scenario){
   assert.equal(run('state'),'paused');
   await changePower('powerKey','on');
   assert.equal(contexts,scenario==='muted'||scenario==='blocked'?0:1,'reuse the audio context');
-  console.log('PASS boot, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio');
+  console.log('PASS boot, Ready press, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio');
 }
 (async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked','custom'])await test(scenario)})()
   .catch(error=>{console.error(error);process.exitCode=1});
