@@ -5,7 +5,6 @@ function installSelector(input, caption, labels) {
   const assembly=document.createElement('div');
   assembly.className='rocker '+input.id+'-rocker';
   assembly.setAttribute('role','group');
-  assembly.setAttribute('aria-label',input.getAttribute('aria-label'));
   const legend=document.createElement('span');
   const strip=document.createElement('div');
   assembly.append(legend,strip);
@@ -14,7 +13,6 @@ function installSelector(input, caption, labels) {
     const button=document.createElement('button');
     button.type='button';
     button.innerText=name;
-    button.setAttribute('aria-label',input.options[i].textContent);
     button.onclick=()=>{
       if(!ready||input.disabled||i===input.selectedIndex)return;
       input.selectedIndex=i;
@@ -25,8 +23,10 @@ function installSelector(input, caption, labels) {
     return button;
   });
   function sync(){
-    legend.textContent=caption+(input===level?' · '+levels[input.selectedIndex].bpm+' BPM':'');
+    assembly.setAttribute('aria-label',input.getAttribute('aria-label'));
+    legend.textContent=input===level?(localSong?'AI':caption)+' · '+(localSong?.bpm??levels[input.selectedIndex].bpm)+' BPM':caption;
     switches.forEach((button,i)=>{
+      button.setAttribute('aria-label',input.options[i].textContent);
       button.disabled=input.disabled||!ready;
       button.setAttribute('aria-pressed',String(input.selectedIndex===i));
     });

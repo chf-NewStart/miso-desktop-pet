@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
-const source=['game.js','power.js','player.js','lobby.js']
+const source=['game.js','power.js','player.js','lobby.js','song.js']
   .map(file=>readFileSync(join(__dirname,'../art/beat',file),'utf8')).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -22,7 +22,8 @@ async function test(scenario){
       assert.equal(key,'beat-sprint:power');power=value;
     }
   };
-  const width=375,beat=60000/138,goAt=105+4*beat,firstNote=goAt+4*beat;
+  const custom=scenario==='custom',starts=[];
+  const width=375,beat=60000/(custom?135:138),goAt=105+4*beat,firstNote=goAt+4*beat;
   class AudioContext {
     constructor(){
       audioAttempts++;
@@ -43,13 +44,17 @@ async function test(scenario){
   const element=()=>({
     hidden:false,dataset:{},children:[],classList:{toggle(){},add(){},remove(){}},style:{},
     add(){},append(){},animate(){},blur(){},focus(){},addEventListener(type,fn){this[type]=fn},setAttribute(key,value){this[key]=value},
+    showModal(){this.open=true},close(){this.open=false;this.onclose?.()},
     querySelector(){return this.span??={}},
     getBoundingClientRect(){return {width,height:200}},getContext(){return canvas}
   });
   const $=id=>nodes[id]??=element();
   const sandbox=vm.createContext({
     document:{body:element(),createElement:element,getElementById:$,addEventListener(){}},
-    window:{AudioContext,scrollTo(){},addEventListener(type,fn){this[type]=fn}},location:{hash:''},
+    window:{AudioContext,scrollTo(){},addEventListener(type,fn){this[type]=fn},
+      OfflineAudioContext:class {async decodeAudioData(){return {sampleRate:32000,duration:42,numberOfChannels:1,getChannelData(){return []}}}}},
+    location:{hash:''},
+    detectSong:()=>({times:Array.from({length:93},(_,i)=>.59+i*60/135),pads:Array.from({length:93},(_,i)=>i%2?'snap':'beat')}),
     performance:{now:()=>now},requestAnimationFrame(fn){frame=fn},
     Image:class {async decode(){}},Option:class {},atlas:{},devicePixelRatio:2,
     localStorage,matchMedia:()=>({matches:scenario==='muted'}),console,drawTrack(){},
@@ -59,7 +64,12 @@ async function test(scenario){
       boot(){chimes.push({name:'boot',sound:this})},
       shutdown(){chimes.push({name:'shutdown',sound:this})},
       stop(){this.stopped=true},
-      schedule(){scheduled++},
+      schedule(n){if(custom)assert.ok(n<0,'do not mix built-in music with a file');scheduled++},
+      playSection(buffer,when,offset){
+        if(this.started)return;
+        this.started=true;
+        starts.push({when,offset,transport:this});
+      },
       hit(){},pad(){}
     })
   });
@@ -68,6 +78,7 @@ async function test(scenario){
   $('powerArt').clientWidth=320;
   $('powerArt').clientHeight=300;
   $('level').value='2';
+  $('level').options=[{},{},{}];
   $('startPrompt').hidden=true;
   run(source);
   await settle();
@@ -135,6 +146,19 @@ async function test(scenario){
     assert.equal(audioAttempts,scenario==='muted'?0:1);
   }
   const bootCount=chimes.length;
+  if(custom){
+    $('songs').onclick();
+    $('songFile').files=[{size:32000,name:'local.mp4',async arrayBuffer(){return new ArrayBuffer(1)}}];
+    await $('songFile').onchange();
+    assert.equal($('songBpm').textContent,'135 BPM');
+    $('songStart').value='10';
+    $('songStart').oninput();
+    $('later').onclick();
+    $('applySong').onclick();
+    assert.ok($('invite').hidden);
+    assert.equal($('level').options[2].textContent,'Hard · 135 BPM');
+    assert.equal(run('race.song.shift'),20);
+  }
   assert.equal($('name0').textContent,'Houfu');
   assert.equal($('name1').textContent,'Ittisak');
   const matchup=scenario==='frozen'?'Houfu,Sardaar':'Houfu,Ittisak';
@@ -149,8 +173,8 @@ async function test(scenario){
     assert.ok(run('race.dual && race.level.bpm===138'));
     assert.equal(run('muted'),scenario==='muted');
   }
-  function tick(){
-    now+=50;
+  function tick(elapsed=50){
+    now+=elapsed;
     tiles=[];
     const next=frame;
     frame=null;
@@ -193,9 +217,15 @@ async function test(scenario){
     assert.equal(run('race.recording.length'),0,'ignore count-in taps');
     assert.deepEqual([...cues],['4','3','2','1'],scenario);
     assert.equal(tick(),'GO!');
+    if(custom){
+      const {when,offset}=starts.at(-1);
+      assert.ok(Math.abs(when*1000-start-goAt)<.001,'file starts at GO');
+      assert.ok(Math.abs(offset+4*beat/1000-(.61+10*beat/1000))<1e-6,'first hit maps to selected sample');
+    }
     assert.ok(tiles[0]>.95*width,'first tile enters on the right');
     const entry=tiles[0];
-    while(now-start<firstNote)tick();
+    while(now-start+50<firstNote)tick();
+    tick(firstNote+5-(now-start));
     assert.ok(tiles[0]<entry && Math.abs(tiles[0]-.18*width)<6,'first tile reaches the ring after four beats');
     assert.ok(!$('beat').disabled&&!$('snap').disabled,'both pads are available to score');
     tap();
@@ -213,6 +243,7 @@ async function test(scenario){
   if(scenario==='running'||scenario==='remembered')assert.ok(scheduled>0,'race music starts');
   $('pause').onclick();
   const paused=run('race.b');
+  if(custom)assert.ok(starts[0].transport.stopped);
   for(let i=0;i<40;i++)tick();
   assert.equal(run('state'),'paused');
   assert.equal(run('race.b'),paused);
@@ -224,8 +255,27 @@ async function test(scenario){
   assert.equal(run('race.b'),paused,'hold position during the two-beat count-in');
   for(let i=0;i<20;i++)tick();
   assert.ok(run('race.b')>paused);
+  if(custom){
+    assert.equal(starts.length,2);
+    const aligned=()=>{
+      const {when,offset}=starts.at(-1);
+      assert.ok(Math.abs((when-offset)-run('origin-race.song.first'))<1e-6);
+    };
+    aligned();
+    $('sound').onclick();
+    assert.ok(starts[1].transport.stopped);
+    for(let i=0;i<11;i++)tick();
+    $('sound').onclick();
+    assert.equal(starts.length,3);
+    aligned();
+  }
   for(let i=0;i<600&&run('state')!=='done';i++)tick();
   assert.equal(run('state'),'done');
+  if(custom){
+    assert.ok($('challenge').hidden);
+    assert.equal(run('race.replayCode()'),'');
+    assert.ok(starts.at(-1).transport.stopped);
+  }
   assert.equal($('resume').textContent,'Race again');
   assert.ok(!$('result').hidden&&!$('resume').hidden);
   // Race again and the red button both return to the lineup from results.
@@ -247,5 +297,5 @@ async function test(scenario){
   assert.equal(contexts,scenario==='muted'||scenario==='blocked'?0:1,'reuse the audio context');
   console.log('PASS boot, lineup, countdown, pause/resume, replay, restart and shutdown with '+scenario+' audio');
 }
-(async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked'])await test(scenario)})()
+(async()=>{for(const scenario of ['running','remembered','muted','frozen','pending','blocked','custom'])await test(scenario)})()
   .catch(error=>{console.error(error);process.exitCode=1});

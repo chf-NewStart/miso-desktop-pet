@@ -124,15 +124,25 @@ function decodeReplay(code,level,dual=false){
   }
   return next===notes.length?{level,dual,events}:null;
 }
+// The course runs in beat units. Only the distance scale uses the average
+// interval. Each target retains its own timestamp, even across tempo changes.
+function songSection(map,index=0,shift=0){
+  const times=map.times.slice(index,index+beats);
+  const q=(times.at(-1)-times[0])/(times.length-1);
+  return {map,index,shift,q,bpm:Math.round(60/q),first:times[0]+shift/1000,
+    notes:times.map((t,i)=>({at:(t-times[0])/q,pad:map.pads[index+i]}))};
+}
 class Match {
-  constructor(names,level,random=Math.random,dual=false,replay=null){
+  constructor(names,level,random=Math.random,dual=false,replay=null,song=null){
     this.players=names.map(runner);
-    this.level=levels[level];this.q=60/this.level.bpm;
-    this.dual=dual;this.chart=chart(level,dual);
+    this.song=song;
+    this.level=levels[level];this.q=song?song.q:60/this.level.bpm;
+    this.dual=dual;
+    this.chart=song?song.notes.map(n=>({at:n.at,pad:dual?n.pad:'beat'})):chart(level,dual);
     this.next=0;this.aiBeat=0;this.tick=-540;this.b=-4.5;this.over=false;this.lastPress=-100;
     this.notes=Array(this.chart.length).fill('');
     this.recording=[];
-    this.ghost=replay?.level===level&&replay.dual===dual?replay.events:null;
+    this.ghost=!song&&replay?.level===level&&replay.dual===dual?replay.events:null;
     this.ai=this.ghost?null:this.chart.map(()=>{
       const r=random();return r<this.level.perfect?'perfect':r<this.level.good?'good':'miss';
     });
@@ -148,7 +158,7 @@ class Match {
     return noteWindow(this.chart,this.next,side,this.q);
   }
   replayCode(){
-    if(!this.over)return '';
+    if(!this.over||this.song)return '';
     const events=this.recording.slice();
     // The rival may have crossed the finish early. During a longer rematch,
     // any unattended notes expire just as they would for a live player.
@@ -174,10 +184,10 @@ class Match {
         p.speed*=Math.exp(-delta*.50);
         const pace=p.speed*(p.boost>0?1.29:1);
         p.phase+=dt*pace;
-        p.progress=Math.min(1,p.progress+pace*delta*.016);
+        p.progress=Math.min(1,p.progress+pace*delta*.016*(beats/this.chart.length));
         if(p.progress>=1)p.finished=true;
       }
-      this.over=this.players.some(p=>p.finished)||this.b>=beats;
+      this.over=this.players.some(p=>p.finished)||this.b>=this.chart.length;
       if(this.over)break;
       if(this.ghost){
         while(this.ghost[this.aiBeat]?.tick===this.tick)grade(this.players[1],this.ghost[this.aiBeat++].quality);
@@ -207,4 +217,4 @@ class Match {
     return Math.abs(d)<.0001?'tie':d>0?'win':'loss';
   }
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={Match,decodeReplay,chart,levels,beats};
+if(typeof module!=='undefined'&&module.exports)module.exports={Match,decodeReplay,chart,levels,beats,songSection};

@@ -228,6 +228,13 @@ Tap one of the large portraits. The gold outline shows which side you
 are editing. Choose a racer from the grid. Tap the opposite portrait to
 pick your rival. Invite a friend shares the matchup with an AI rival.
 
+Music → Choose file → Preview → Use song → Ready → red button
+Choose a local song or screen recording with audio in a supported format.
+Use First hit to pick a section. Preview plays eight clicks to check the
+beat. Adjust the timing with − and + in 20 ms steps. The AI difficulty
+doesn't change your song speed. Files stay in the tab until you reload
+or switch tracks. Choose Music → Meadow Hop to share races again.
+
 After playing, use Challenge a friend to share a replay of your run.
 Your friend can race your recording whenever they like.
 
@@ -243,7 +250,8 @@ racers to the starting line. Press the red button to count in again.
     One pad       Any note → Space or tap the single pad
 
 Perfect adds more speed than Good until you reach top speed. Four hits in a row trigger a Fast boost.
-A miss breaks the combo. Reach 100 m first or lead after 64 beats to win.
+A miss breaks the combo. Reach 100 m first or lead at the last beat to win.
+Races use 64 beats, or fewer for short files with at least 16 beats.
 Use Pause between the two pads or at the top in one-pad mode. Press P to pause or resume.
 
 Walk & Fast

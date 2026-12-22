@@ -214,3 +214,42 @@ body[data-console="on"] #powerScreen{display:none}
 @media(orientation:landscape) and (max-height:560px){
   #powerKey{height:29px;width:29px}
 }
+
+/* Local music deck. The indicator lamps follow the preview clicks. */
+#lobby .actions #songs{
+  display:inline-flex;gap:5px;align-items:center;justify-content:center;min-width:0;
+  background:linear-gradient(#484b69,#23243d);border:2px solid #14152b;border-radius:24px;
+  box-shadow:inset 0 2px 1px #ffffff50,0 3px #101026,0 4px 1px #d1cfff66;
+}
+#songs svg{width:17px;height:17px;color:#8ff6ea}
+#lobby .actions #songs[aria-pressed=true]{color:#89ffe8;border-color:#82fada}
+#lobby:has(#songs[aria-pressed=true]) #lobbyTip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:95%}
+#songBox{width:min(400px,94vw);max-height:94dvh;padding:clamp(12px,4vw,22px);color:#fff;
+  border:2px solid #9690cf;border-radius:24px;background:linear-gradient(150deg,#595498,#36325e);
+  box-shadow:inset 0 2px 3px #ffffff40,0 6px #1d193b,0 18px 40px #03021a66;font-size:15px}
+#songBox::backdrop{background:#100e27bc}
+.songRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#songTitle{font-weight:950;font-style:italic;font-size:clamp(18px,5.7vw,24px);margin:0;letter-spacing:-.035em}
+#songBox button{min-height:42px;border-radius:16px;box-shadow:inset 0 2px 1px #fff4,0 3px #131127;
+  font-weight:850;background:linear-gradient(#474963,#25253d);color:white;border:2px solid #15132d}
+#songBox button:active{box-shadow:none}
+#songBox #songClose,#songAdjust button{min-width:42px;border-radius:50%;font-size:21px;line-height:1;padding:2px}
+#songBox .primary,#songBox #applySong{background:linear-gradient(#ffe586,#ffc537);color:#211c39}
+.songButtons{margin-top:13px}
+.songButtons button{flex:1;padding:5px 3px}
+.songDisplay{margin-top:14px;border-radius:13px;background:#121826;color:#abf9ed;padding:16px;
+  font:850 13px/1.35 ui-monospace,monospace;box-shadow:inset 0 3px 6px #070818,0 1px 1px #f1f0ff99}
+#songName{font:900 21px/1.5 system-ui,sans-serif;color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:4px 0 12px}
+#songLights{display:flex;gap:6px}
+#songLights i{height:9px;flex:1;border-radius:2px;opacity:.6;background:#ff9073}
+#songLights i[data-pad=snap]{background:#61c6ff}
+#songLights i.lit{opacity:1;background:#ffef87;box-shadow:0 0 9px #ffd638}
+#songAdjust{margin-top:17px}
+#songStart{display:block;width:100%;height:32px;margin:0 0 6px;accent-color:#ffda4b;cursor:pointer}
+#songStatus,.songFoot{margin:14px 0 0;line-height:1.45;font-weight:600;font-size:14px}
+.songFoot{color:#dbd9f7;font-size:12px}
+@media(max-width:375px){
+  #lobby .actions{gap:6px}
+  #lobby .actions button,#lobby .actions #play{padding-inline:7px;letter-spacing:0;font-size:13px}
+  #songBox{font-size:14px}
+}

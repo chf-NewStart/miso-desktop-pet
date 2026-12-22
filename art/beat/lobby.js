@@ -16,6 +16,7 @@ function inviteIn(){
   selectors[0].value=names[guest];selectors[1].value=names[host];
 }
 function openInvitation(){
+  if(localSong)return;
   const played=state==='done'&&race.over;
   const base=location.protocol==='https:'?
     location.origin+location.pathname:'https://houfu72.com/miso-desktop-pet/';
@@ -70,11 +71,16 @@ function syncRoster(){
   lobby.dataset.edit=String(choosing);
   $('enemy').textContent=ghost?'Replay':'AI RIVAL';$('opponent').textContent=ghost?'FRIEND':'AI';
   $('swap').hidden=!ghost;
+  $('songs').hidden=!!ghost;
+  $('songs').disabled=false;
+  $('songs').setAttribute('aria-pressed',String(!!localSong));
+  $('invite').hidden=!!localSong;
   $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
   $('play').textContent='Ready';
   $('play').setAttribute('aria-label',ghost?'Ready for replay':'Ready, line up racers');
   $('play').disabled=$('swap').disabled=$('invite').disabled=false;
-  $('lobbyTip').textContent=badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
+  $('lobbyTip').textContent=localSong?'♫ '+localSong.map.name+' · '+localSong.bpm+' BPM':
+    badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
     'Tap a large portrait to switch sides, then pick a racer from the grid.';
   for(const [i,button] of tiles.entries()){
@@ -137,6 +143,8 @@ for(const i of [0,1])$('side'+i).onclick=()=>selectSide(i);
 window.addEventListener('hashchange',()=>{
   if(!ready)return;
   if(shareBox.open)shareBox.close();
+  if($('songBox').open)$('songBox').close();
+  if(localSong)setSong(null);
   ghost=null;badInvite=false;inviteIn();showLobby();
 });
 $('swap').onclick=()=>{

@@ -42,6 +42,18 @@ Press **⏻** to see the pixel logo and hear the rising startup chime. Press it 
 
 **Tap a large portrait**, then pick from the grid. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
 
+**Race to your own music on the web**
+
+```text
+Music → Choose file → Preview → Use song → Ready → 🔴
+```
+
+Pick an audio file or a screen recording with sound. On iPhone or iPad, choose a recording from Photos or a song from Files. Supported formats depend on your browser. Try MP3, WAV or M4A if the browser can't read a video. Choose a file up to 200 MB and 10 minutes long with at least 16 clear beats.
+
+Beat Sprint automatically maps up to 64 beats. **First hit** moves the race to a different section. Preview plays eight clicks over the recording. Adjust the timing in 20 ms steps if the clicks sound early or late. Easy, Normal and Hard change the AI while your recording plays at its original speed.
+
+The recording and beat map stay in the current tab. Reloading clears them. Select **Music → Meadow Hop** to restore the built-in music and share races.
+
 - **Invite a friend** shares the two racers, difficulty and controls for a race against AI.
 - **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
 
@@ -63,7 +75,7 @@ A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than
 
 ```text
 Accurate tap → gain speed → four hits in a row → automatic Fast boost
-First to 100 m wins. At 64 beats, the runner in front wins.
+First to 100 m wins. At the end of the chart, the runner in front wins.
 ```
 
 A miss breaks the combo. Tap once per note and leave room for rests.

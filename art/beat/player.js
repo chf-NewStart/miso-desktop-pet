@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const images={},names=['Houfu','Ittisak','Nasser','Husam','Sardaar','Miso','Maple'];
 const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('course');
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
-let doneAt=0;
+let doneAt=0,localSong=null;
 let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,lastFeedback=-1,flash=0,lastDraw=0;
 const powerKey=$('powerKey'),powerSetting='beat-sprint:power';
 let chime=null,powerSince=0,frameQueued=false;
@@ -71,7 +71,7 @@ function feedback(quality,offset,boosted){
   lastFeedback=timestamp();
 }
 function configure(){
-  race=new Match(selectors.map(s=>s.value),Number($('level').value),Math.random,mode.value==='two',ghost);
+  race=new Match(selectors.map(s=>s.value),Number($('level').value),Math.random,mode.value==='two',ghost,localSong);
   race.players[1].ghost=!!ghost;
   course.setAttribute('aria-label','You run in the top lane. '+(ghost?'A replay of your friend':'Your AI rival')+' runs in the bottom lane.');
   $('controls').classList.toggle('dual',race.dual);
@@ -170,6 +170,14 @@ function schedule(){
       if(when>=head-.04)music.schedule(-remainingClicks,when,q);
       remainingClicks--;
     }
+    if(race.song){
+      const {map,first:offset}=race.song;
+      // Start no earlier than GO. Beat zero and the first scored sample
+      // coincide even if playback begins late or midway through a race.
+      const when=Math.max(head+.005,first+releaseBeat*q,first-offset);
+      music.playSection(map.buffer,when,Math.max(0,offset+(when-first)));
+      return;
+    }
     while(nextNote<=beats&&first+nextNote*q<=head+.32){
       const when=first+nextNote*q;
       if(when>=head-.04)music.schedule(nextNote,when,q);
@@ -189,7 +197,7 @@ function done(){
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
   go.querySelector('span').textContent='Race again';
-  $('challenge').hidden=false;
+  $('challenge').hidden=!!race.song;
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
@@ -224,7 +232,8 @@ function showLane(b){
   const c=lane.ctx,w=lane.w,h=lane.h,cy=h/2,x=w*.18,step=w*.205;
   const radius=Math.min(29,h*.307,w*(race.dual?.052:.069));
   c.fillStyle='#202c45';c.fillRect(0,0,w,h);
-  const pulse=.5+.5*Math.cos(2*Math.PI*b);
+  const nearest=race.song?race.chart.reduce((d,n)=>Math.min(d,Math.abs(n.at-b)),.5):b;
+  const pulse=.5+.5*Math.cos(2*Math.PI*nearest);
   const recent=Math.max(0,1-(timestamp()-lastFeedback)*4);
   c.fillStyle='#384761';c.fillRect(0,cy-1,w,2);
   function circle(cx,r,fill,line,weight){
@@ -281,7 +290,8 @@ function display(){
     $('distance'+i).style.width=(r.progress*100)+'%';
   });
   $('combo').textContent=p.streak+'×';
-  $('beats').textContent=String(Math.max(0,beats-Math.max(0,Math.floor(race.b)+1)));
+  $('beats').textContent=String(race.song?race.chart.reduce((n,note)=>n+(note.at>race.b),0):
+    Math.max(0,beats-Math.max(0,Math.floor(race.b)+1)));
   $('power').textContent=p.boost>0?'BOOST!':'FAST MODE';
   [...$('charge').children].forEach((el,i)=>el.classList.toggle('lit',i<p.energy||p.boost>.80));
 }
@@ -336,7 +346,7 @@ for(const el of [go,lane,$('beat'),$('snap')]){
 }
 const keys={Space:'beat',KeyD:'beat',KeyF:'beat',KeyJ:'snap',KeyK:'snap'};
 window.addEventListener('keydown',e=>{
-  if(!isOn()||shareBox.open||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+  if(!isOn()||shareBox.open||$('songBox').open||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
   if(e.code==='Space'&&e.target.tagName==='BUTTON')return;
   if(!lobby.hidden){
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)lineUp()}

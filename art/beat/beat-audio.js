@@ -222,6 +222,31 @@ function createMusic(ctx) {
     source.start();
   }
 
+  // At most one section per transport. Resume and unmute get a new transport
+  // and a fresh offset from the race clock, even after the count-in.
+  let started = false;
+  function playSection(buffer, when, offset, duration) {
+    if (started || stopped || offset >= buffer.duration) return;
+    const source = ctx.createBufferSource(), env = ctx.createGain();
+    source.buffer = buffer;
+    source.connect(env);
+    env.connect(out);
+    env.gain.setValueAtTime(0, when);
+    env.gain.linearRampToValueAtTime(.65, when + .007);
+    if (duration) {
+      env.gain.setValueAtTime(.65, when + duration - .055);
+      env.gain.linearRampToValueAtTime(0, when + duration);
+    }
+    playing.add(source);
+    source.onended = () => {
+      playing.delete(source);
+      source.disconnect();
+      env.disconnect();
+      if (stopped && !playing.size) out.disconnect();
+    };
+    source.start(when, offset, duration ?? buffer.duration - offset);
+    started = true;
+  }
   function fade(value) {
     const now = ctx.currentTime;
     const gain = out.gain;
@@ -243,5 +268,5 @@ function createMusic(ctx) {
     for (const source of playing) source.stop(end);
     if (!playing.size) out.disconnect();
   }
-  return {schedule, hit, pad, mute, stop, boot, shutdown};
+  return {schedule, hit, pad, mute, stop, boot, shutdown, playSection};
 }
