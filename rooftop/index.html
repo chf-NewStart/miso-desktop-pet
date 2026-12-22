@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100e23">
+<title>Pocket Punch · Rooftop Rumble</title>
+<meta name="description" content="Pick your boxer and challenge a rival in a 60-second rooftop bout. Play on touch or keyboard.">
+<meta property="og:title" content="Pocket Punch">
+<meta property="og:description" content="Four boxers. One rooftop. Sixty seconds to win.">
+<meta property="og:image" content="https://d2ol7oe51mr4n9.cloudfront.net/user_3NoQDD8jb8dAYHMg6tn9f9HOCsu/0b0ef1cc-3cb5-4edb-a0e6-1c77f2f61d8c.png">
+<link rel="icon" href="art/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="glove" viewBox="0 0 48 48"><path d="M13 32C10 28 6 27 5 20 3 8 13 4 22 5c8 0 14 3 15 10l-10 1c-6 1-6 10-1 12-1-5 1-7 5-7l6-1c6-1 7 8-1 14l-3 2zM12 35l21 4-1 6-21-4z" fill="currentColor"/></symbol>
+<symbol id="shield" viewBox="0 0 48 48"><path d="M24 6q8 6 17 6-1 21-17 30Q8 33 7 12q9 0 17-6Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="5"/><path d="M24 15q3 2 9 3-2 9-9 15z" fill="currentColor"/></symbol>
+<symbol id="padlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M7 12V7a5 5 0 1 1 10 0v5" stroke="currentColor" fill="none" stroke-width="3"/><circle cx="12" cy="16" r="2" fill="#12132b"/></symbol>
+</defs></svg>
+<main id="machine" data-mode="loading">
+<header>
+<div class="brand"><div class="badge"><svg><use href="#glove"/></svg></div><h1>Pocket <strong>Punch</strong></h1></div>
+<span class="vents" aria-hidden="true"></span>
+<button id="sound" class="key" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path id="speaker" d="M15 9q3 3 0 6m3-9q6 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<button id="power" class="key" aria-label="Power off"><svg viewBox="0 0 24 24"><path d="M12 2v9M6.5 5.5a8.5 8.5 0 1 0 11 0" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+</header>
+<section id="frame">
+<div id="glass">
+<canvas width="1200" height="675" id="ring" aria-label="Boxing ring"></canvas>
+<div id="pick" hidden>
+<div class="faces">
+<button class="hero" id="you"><img alt=""><span class="tag"><b>YOU</b><strong></strong></span></button>
+<button class="hero" id="rival"><img alt=""><span class="tag"><b>RIVAL</b><strong></strong></span></button>
+<em class="vs">VS</em>
+</div>
+<div id="slots"></div>
+<div class="hint" id="hint" aria-live="polite"></div>
+</div>
+<div id="hud" hidden><div class="meters" id="p1"><b></b><i></i><s></s></div><div id="timer">60</div><div class="meters" id="p2"><b></b><i></i><s></s></div></div>
+<div id="banner" aria-live="polite"><b>POCKET PUNCH</b><small>Entering the ring…</small></div>
+<div id="help" hidden>
+<h2>HOW TO PLAY</h2>
+<div class="how">
+<b>Move</b><span>Stick left / right <kbd>A D</kbd></span>
+<b>Duck</b><span>Stick down <kbd>S</kbd></span>
+<b>Punch</b><span>Tap red <kbd>F</kbd> twice for a jab–cross</span>
+<b>Power</b><span>Hold red for 0.4s</span>
+<b>Hook</b><span>Forward + red</span>
+<b>Uppercut</b><span>Up <kbd>W</kbd> + red</span>
+<b>Body</b><span>Down + red or blue</span>
+<b>Guard</b><span>Hold blue <kbd>J</kbd> or time a parry</span>
+</div>
+<p>Win by KO or lead on health at the bell.</p>
+<button id="closeHelp">BACK</button>
+</div>
+</div>
+</section>
+<div class="options">
+<button id="roster" class="key" aria-label="Choose fighters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-8 14-8 14 0M16 4q6 4 0 8m2 3q4 1 4 5"/></svg></button>
+<div id="levels" role="group" aria-label="Difficulty"><button>Easy</button><button>Normal</button><button>Hard</button></div>
+<button id="guide" class="key" aria-label="How to play">?</button>
+</div>
+<div class="deck">
+<div class="stick-zone" id="stick" role="group" aria-label="Joystick. Drag to move or duck."><div class="well"><span>▲</span><span>▲</span><span>▲</span><span>▲</span><div class="shaft"></div><div class="ball"></div></div><small>W A S D</small></div>
+<div class="middle"><button class="key" id="pause" aria-label="Pause">Ⅱ</button><button id="start">START</button><small>ENTER</small></div>
+<div class="punchers"><button id="block" class="pad" aria-label="Guard"><svg><use href="#shield"/></svg><small>J</small></button>
+<button id="punch" class="pad" aria-label="Punch"><svg><use href="#glove"/></svg><small>F</small></button></div>
+</div>
+</main>
+<script type="module" src="client.js"></script>
+</body></html>
