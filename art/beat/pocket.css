@@ -458,10 +458,9 @@ body[data-console="on"] .selecting #controls #charge{visibility:hidden}
   .glass #lobby .actions{height:clamp(28px,16cqh,42px);padding-bottom:5px}
 }
 
-@container (max-width:47px) and (max-height:48px){
+@container (max-height:55px){
   .glass #roster .pending>span{font-size:0}
   .glass #roster .pending strong{font-size:8px;line-height:1.4}
-  .glass #roster .pending svg{height:calc(100% - 11px)}
 }
 @container (max-height:225px) and (max-width:450px){
   .glass #lobby .fighterName{left:3%}
