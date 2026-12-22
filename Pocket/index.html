@@ -1815,16 +1815,19 @@ function createMusic(ctx) {
     source.start();
   }
 
-  function playSection(buffer, when, offset, duration, output = out, fadeOut = .055) {
+  function playSection(buffer, when, offset, duration, {output = out, crossIn, crossOut} = {}) {
     if (stopped || offset >= buffer.duration) return;
     const source = ctx.createBufferSource(), env = ctx.createGain();
     source.buffer = buffer;
     source.connect(env);
     env.connect(output);
     env.gain.setValueAtTime(0, when);
-    env.gain.linearRampToValueAtTime(.65, when + .007);
+    // Approximate equal power at the midpoint when joining different bars.
+    if (crossIn) env.gain.linearRampToValueAtTime(.65 * Math.SQRT1_2, when + crossIn / 2);
+    env.gain.linearRampToValueAtTime(.65, when + (crossIn || .007));
     if (duration) {
-      env.gain.setValueAtTime(.65, when + duration - fadeOut);
+      env.gain.setValueAtTime(.65, when + duration - (crossOut || .055));
+      if (crossOut) env.gain.linearRampToValueAtTime(.65 * Math.SQRT1_2, when + duration - crossOut / 2);
       env.gain.linearRampToValueAtTime(0, when + duration);
     }
     playing.add(source);
@@ -1837,30 +1840,33 @@ function createMusic(ctx) {
     source.start(when, offset, duration ?? buffer.duration - offset);
   }
 
-  function playRace(buffer, when, offset, goAt, q, firstBeat = 0) {
+  function playRace(buffer, when, offset, goAt, q) {
     if (stopped || muted || offset >= buffer.duration) return;
     // Change only the song level. The countdown, pads and volume knob
     // have independent gains. Unmuting rejoins the envelope in progress.
     const song = ctx.createGain();
     song.connect(out);
-    const lift = goAt - .6 * q;
-    const levelAt = t => t >= goAt ? 1 : t >= lift
-      ? .32 + .68 * (t - lift) / (.6 * q)
-      : .22 + .10 * Math.max(0, 1 - (lift - t) / (3.4 * q));
-    song.gain.setValueAtTime(levelAt(when), when);
-    if (when < lift) song.gain.linearRampToValueAtTime(.32, lift);
+    // One quiet level and one short lift at GO. Avoid swelling through
+    // a transition or resetting the gain when playback is already live.
+    const quiet = .24, rise = .04;
+    const progress = Math.min(1, Math.max(0, 1 + (when - goAt) / rise));
+    song.gain.setValueAtTime(quiet + (1 - quiet) * progress, when);
+    if (when < goAt - rise) song.gain.setValueAtTime(quiet, goAt - rise);
     if (when < goAt) song.gain.linearRampToValueAtTime(1, goAt);
 
-    // A clip can start right on its first hit. For the missing lead-in
-    // borrow a whole-bar-aligned passage from the same recording. Crossfade
-    // into the original timeline without moving any scoring targets.
-    const earliest = Math.max(0, firstBeat - .06);
-    const gap = Math.max(0, earliest - offset);
-    if (gap > .01) {
-      const bar = 4 * q, pickup = offset + Math.ceil(gap / bar) * bar;
-      playSection(buffer, when, pickup, gap + .012, song, .012);
+    // When the recording covers the countdown, use one uninterrupted
+    // source. Never skip the opening because beat detection began later.
+    const gap = Math.max(0, -offset);
+    if (gap <= .01) {
+      playSection(buffer, when + gap, Math.max(0, offset), undefined, {output:song});
+      return;
     }
-    playSection(buffer, when + gap, Math.max(0, offset + gap), undefined, song);
+    const bar = 4 * q, pickup = offset + Math.ceil(gap / bar) * bar;
+    // For short clips and early saved selections, blend the pickup into
+    // the downbeat, or file time zero if the recording starts even later.
+    const join = Math.max(gap, goAt - when - rise);
+    playSection(buffer, when, pickup, join + rise, {output:song, crossOut:rise});
+    playSection(buffer, when + join, Math.max(0, offset + join), undefined, {output:song, crossIn:rise});
   }
   function fade(value) {
     const now = ctx.currentTime;
@@ -2494,7 +2500,7 @@ function schedule(){
       // paused sample after its two clicks, even mid-approach.
       const from=countLength===4?releaseBeat-countLength:releaseBeat;
       const when=Math.max(head+.005,first+from*q);
-      music.playRace(map.buffer,when,offset+(when-first),first-approach*q,q,map.times[0]);
+      music.playRace(map.buffer,when,offset+(when-first),first-approach*q,q);
       fileQueued=true;
       return;
     }
@@ -3660,8 +3666,9 @@ songFile.onchange=async()=>{
     // Allow native playback in that case, but never persist a movie.
     if(container?source!==file&&source.type==='audio/mp4':await standaloneAudio(file))map.source=source;
     if(!current())return;
-    // Leave four beats of audio for the approach where possible.
-    draftSong=songSection(map,Math.min(4,Math.max(0,map.times.length-beats)));
+    // Reserve one bar for the countdown and one for tile travel. Never
+    // shorten a race for this, or move a saved or manually selected hit.
+    draftSong=songSection(map,Math.min(4+approach,Math.max(0,map.times.length-beats)));
     error='';
   }catch(e){
     if(e.name==='NotReadableError'||e.name==='NotFoundError')error='Couldn’t open this file. Save it to Files and choose it again.';
