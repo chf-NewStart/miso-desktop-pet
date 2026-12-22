@@ -114,6 +114,12 @@ async function decodeSong(source,current){
   if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
   return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
 }
+// Unversioned maps predate the updated hold detector.
+const songDetectorVersion=2;
+function analyzeSong(buffer){
+  const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
+  return {...detectSong(channels,buffer.sampleRate),detectorVersion:songDetectorVersion};
+}
 // A movie may arrive with an audio extension or MIME type. Keep only formats
 // identified as standalone audio here, or a new audio-only recordingAudio blob.
 async function standaloneAudio(file){
@@ -161,8 +167,7 @@ songFile.onchange=async()=>{
     if(buffer.duration>600){error='Choose a clip up to 10 minutes long.';return}
     $('songStatus').textContent='Finding the beat…';
     error='Couldn’t find a steady beat. Try a section with clearer drums.';
-    const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
-    const map=detectSong(channels,buffer.sampleRate);
+    const map=analyzeSong(buffer);
     if(map.times.length<16){
       error='That clip has fewer than 16 beats. Try a longer section with clear drums.';
       return;
@@ -297,7 +302,7 @@ function showSongEditor(){
 $('saveSong').onclick=async()=>{
   const section=draftSong;
   if(!section?.map.source||$('saveSong').disabled||$('songEditor').inert)return;
-  const {source,name,bpm,times,pads,holds,saved}=section.map;
+  const {source,name,bpm,times,pads,holds,detectorVersion,saved}=section.map;
   const {index,shift,first}=section;
   stopPreview();
   const ticket=++loadTicket;
@@ -317,7 +322,7 @@ $('saveSong').onclick=async()=>{
         // Re-importing the original file should preserve a custom title.
         if(item.result&&!section.map.renamed)title=item.result.name;
         catalog.put({id,name:title,bpm:section.bpm,first,updated:Date.now()});
-        audio.put({bytes,type:source.type,bpm,times,pads,holds,saved:{id,index,shift}},id);
+        audio.put({bytes,type:source.type,bpm,times,pads,holds,detectorVersion,saved:{id,index,shift}},id);
       };
     });
     section.map.name=title;
@@ -347,6 +352,14 @@ async function reopenSong({id,name}){
     delete map.bytes;
     map.buffer=await decodeSong(map.source,current);
     if(!current())return;
+    // Refresh in memory only. Keep the saved chart playable if detection
+    // fails or would cut short the player's selected excerpt.
+    if((map.detectorVersion??1)<songDetectorVersion){
+      try{
+        const updated=analyzeSong(map.buffer);
+        if(updated.times.length>=Math.min(map.times.length,map.saved.index+beats))Object.assign(map,updated);
+      }catch{/* Fall back to the saved beat map. */}
+    }
     draftSong=songSection(map,map.saved.index,map.saved.shift);
     showSongEditor();
     $('previewSong').focus();

@@ -215,26 +215,55 @@ function detectSong(channels,sampleRate){
       left=peak;peak=corr;
     }
   }
-  // A note can have vibrato and brief interruptions from drum attacks.
-  // Reject short hits, long background drones, and runs dominated by gaps.
+  // Follow a smooth pitch bend from one voiced frame to the next. Keep
+  // the overall range within half an octave so a scale cannot become one hold.
   const threshold=loudest*.0004;
   let beat=0,lastHold=-4;
   for(let f=0;f<pitch.length;f++){
     if(!pitch[f]||power[f]<threshold)continue;
-    const tolerance=Math.max(1,.09*pitch[f]);
-    let last=f,count=1;
+    let last=f,count=1,low=pitch[f],high=pitch[f];
     for(let j=f+1;j<pitch.length&&j<=last+3;j++){
-      if(power[j]>=threshold&&Math.abs(pitch[j]-pitch[f])<=tolerance){last=j;count++}
+      const lag=pitch[j];
+      if(!lag||power[j]<threshold)continue;
+      if(Math.abs(lag-pitch[last])>Math.max(1,.10*pitch[last]))continue;
+      const min=Math.min(low,lag),max=Math.max(high,lag);
+      if(max>min*Math.SQRT2)continue;
+      low=min;high=max;last=j;count++;
     }
     const span=last-f+1,onset=start+f*stepSec,end=Math.min(stop,start+(last+1)*stepSec);
     f=last;
     if(span<12||span*stepSec>6||count<span*.72)continue;
-    while(beat<times.length&&times[beat]<onset-.16)beat++;
+    // Anchor syncopated sustained sounds to the beat under the onset.
+    // A one-frame margin accommodates the analysis window straddling a hit.
+    while(beat+1<times.length&&times[beat+1]<=onset+stepSec)beat++;
     if(beat>=times.length-1)break;
-    const duration=end-times[beat];
-    if(duration>=.48&&beat>=lastHold+4){
-      holds[beat]=duration;
-      lastHold=beat;
+    let head=beat;
+    const q=times[beat+1]-times[beat];
+    if(times[beat+1]-onset<.35*q)head++;
+    if(head>=times.length-1)break;
+    // A run of syncopated accents resolving into a pitch slide plays as
+    // one gesture. Require an accent between beats in each interval,
+    // with a real dip before each, to exclude a continuous backing tone.
+    if(beat>=2&&head===beat&&high>=1.15*low&&end-times[beat-2]<=2.4){
+      let pickup=true;
+      for(let i=beat-2;i<=beat;i++){
+        const spacing=times[i+1]-times[i];
+        const middle=times[i]+spacing/2;
+        const before=Math.round((middle-start-.09)/stepSec);
+        const after=Math.round((middle-start+.08)/stepSec);
+        const center=Math.round(middle*hz),radius=Math.round(.1*spacing*hz);
+        let accent=0;
+        for(let k=center-radius;k<=center+radius;k++)accent=Math.max(accent,pulse[k]);
+        if(accent<.45||!(power[after]>=threshold&&power[before]<=.08*power[after])){
+          pickup=false;break;
+        }
+      }
+      if(pickup)head-=2;
+    }
+    const duration=end-times[head];
+    if(duration>=.48&&head>=lastHold+4){
+      holds[head]=duration;
+      lastHold=head;
     }
   }
   return {bpm,times,pads,holds};

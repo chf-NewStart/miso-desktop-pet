@@ -128,3 +128,32 @@ for(const count of [16,64]){
   }
 }
 console.log('Custom tempo, excerpt, short clip and pad checks passed');
+
+// The same off-beat accents can lead into a slide or stay short, distinct
+// taps. A moving pitch can cross several analysis bins without a new attack.
+for(const rate of [8000,32000,44100,48000]){
+  for(const tempo of [120,135,150]){
+    const song=track(rate,[[tempo,32]]);
+    const q=60/tempo;
+    for(const at of song.times)song.pcm[Math.round(at*rate)]=.97;
+    function sound(at,duration,slide){
+      let phase=0;
+      for(let i=0;i<duration*rate;i++){
+        const t=i/rate;
+        phase+=2*Math.PI*(slide?390+Math.min(1,t/duration)*112:295)/rate;
+        song.pcm[Math.round(at*rate)+i]+=.32*Math.cos(phase);
+      }
+    }
+    for(const beat of [6,7,8,18,19])sound(song.times[beat]+q*.5,.38*q,false);
+    sound(song.times[20]+q*.5,1.5*q,true);
+    const map=detectSong([song.pcm],rate);
+    assert.deepEqual(map.holds.flatMap((s,i)=>s?[i]:[]),[18],'only the phrase ending in a slide gets a hold');
+    assert(Math.abs(map.holds[18]-4*q)<.06);
+    assert(Math.abs(map.times[18]-song.times[18])<.02);
+    const {notes}=songSection(map);
+    assert(notes[18].end>notes[21].at&&notes[18].end<notes[23].at);
+    assert(notes.slice(19,22).every(n=>n.heldBy===18));
+    assert(notes.slice(6,9).every(n=>n.heldBy==null&&n.end==null));
+  }
+}
+console.log('Pitch slide and syncopated hold checks passed');
