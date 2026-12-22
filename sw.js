@@ -1,5 +1,5 @@
 // site.cjs injects a revision and integrity hashes for this one game.
-const bundle = {"revision":"72b7c29fd8148adccca4","files":{"index.html":"sha256-Pb2a0e2r7TnpfUnrbdlIJFVDcci3qehLBonHPsu9PFI=","manifest.webmanifest":"sha256-sY/Yj8pcrNouIevcB2rkrVVxaa3N1FWZVROHoyaXCOE=","apple-touch-icon.png":"sha256-zre8aIyF7Ck4L4mAIDlbvzRaNLtsDY49q8dY57QUbOk=","icon-192.png":"sha256-EiFnst8rDotlr+kR3HK0rnKLAZM4MFjTQSfMCo12sbs=","icon-512.png":"sha256-SHxPRLCmg+DSL4JD+0+g33upyq+uQZIYTN4d6I/teK8="}};
+const bundle = {"revision":"fb5a4909469fcbcbd48c","files":{"index.html":"sha256-rMc0/I8SK7t12ttghkxdtGxycN+d0H7oYUzV9otkM/8=","manifest.webmanifest":"sha256-sY/Yj8pcrNouIevcB2rkrVVxaa3N1FWZVROHoyaXCOE=","apple-touch-icon.png":"sha256-zre8aIyF7Ck4L4mAIDlbvzRaNLtsDY49q8dY57QUbOk=","icon-192.png":"sha256-EiFnst8rDotlr+kR3HK0rnKLAZM4MFjTQSfMCo12sbs=","icon-512.png":"sha256-SHxPRLCmg+DSL4JD+0+g33upyq+uQZIYTN4d6I/teK8="}};
 const root = self.registration.scope;
 const prefix = 'beat-sprint:' + encodeURIComponent(root) + ':';
 const current = prefix + bundle.revision;

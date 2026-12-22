@@ -235,12 +235,13 @@ main{max-width:100%;width:min(1080px,96%)}
 .locked svg{background:#303c55;display:block;width:100%;border-radius:6px 6px 0 0}
 .locked strong{position:absolute;top:39%;left:50%;transform:translate(-50%,-50%);font-weight:1000;color:#8390a9;font-size:clamp(22px,3.7vw,38px)}
 .locked b{color:#768299}.locked{border-color:#435068}
-.tile.pending{container-type:size;border-color:#987641;background:repeating-linear-gradient(135deg,#28263b,#28263b 6px,#302c40 6px,#302c40 12px)}
-.pending span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffda88;font-weight:800;font-size:clamp(8px,15cqw,13px);line-height:1.08;letter-spacing:-.03em}
-.pending strong{color:#fff6d9;font-weight:950;font-size:1.12em;margin:0 0 .12em}
-.pending svg{width:32%;height:28%;margin-bottom:4%}
-@container (max-height:61px){.pending svg{display:none}}
-@container (max-width:50px){.pending span{font-size:7px}}
+.tile.pending{container-type:size;border-color:#ac8753;overflow:hidden;background:linear-gradient(145deg,#94745f,#454262 72%)}
+.pending svg{position:absolute;inset:2% 0 auto;width:100%;height:calc(95% - 25px)}
+.pending>span{position:absolute;inset:auto 0 0;background:#15152c;color:#ffda88;font-weight:800;
+  font-size:clamp(8px,10cqw,11px);line-height:1.2;padding:2% 0;letter-spacing:-.025em}
+.pending strong{display:block;color:#fff6d9;font-size:clamp(10px,15cqw,15px)}
+@container (max-width:89px) or (max-height:78px){.pending .permission{display:none}}
+@container (max-height:61px){.pending svg{height:calc(100% - 22px)}.pending>span{padding:0}}
 #roster .tile em{font-size:clamp(24px,5dvh,50px);line-height:1}
 .arena{height:clamp(205px,min(35dvh,32vw),350px)}
 @media(max-width:575px) and (orientation:portrait){
@@ -420,6 +421,58 @@ body[data-console="on"] #powerScreen{display:none}
   #lobby .actions button,#lobby .actions #play{padding-inline:7px;letter-spacing:0;font-size:13px}
   #songBox{font-size:14px}
 }
+
+#go,.pad,#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#controls .holding{outline:3px solid #86ffd5;outline-offset:2px}
+
+#startPrompt:disabled{opacity:1;cursor:default;pointer-events:none}
+
+/* The cassette browser replaces the editor so the race controls still fit on phones. */
+#songBox{overflow:auto;overscroll-behavior:contain;max-height:94vh;max-height:94dvh}
+#songBox .songButtons{margin-top:10px}
+#songBox .songButtons button{min-width:0;min-height:44px}
+#songStatus,#songHolds,#songTemporary,#libraryStatus{margin:10px 0 0;font:650 13px/1.4 system-ui,sans-serif}
+#songHolds{color:#a1ffef}
+#songTemporary{color:#ffeeb5}
+#songBox #saveSong,#songBox #libraryBack{width:100%;margin-top:10px;min-height:44px;color:#9affea}
+#songBox #saveSong:disabled{opacity:1;background:#272844;box-shadow:inset 0 2px 4px #0c0e25}
+#songBox #restoreSong{width:100%;margin:6px 0 0;background:none;border:none;box-shadow:none;color:white;font-size:14px}
+#songBox .songFoot{margin-top:9px}
+#songBox #restoreSong:not([hidden])+.songFoot{margin-top:0}
+#libraryStatus{color:#edeafc}
+#songList{display:grid;gap:10px;margin:16px 0 4px}
+#songList:empty{margin-top:8px}
+.savedTrack{display:flex;align-items:stretch;gap:8px;min-width:0}
+#songBox .savedTrack button{padding:10px 12px;border-radius:13px}
+#songBox .openTrack{
+  text-align:left;min-width:0;flex:1;background:#121826;
+  box-shadow:inset 0 2px 5px #050818,0 1px 1px #f1f0ff99
+}
+.openTrack strong{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openTrack small{color:#abf9ed;font:750 12px/1.5 ui-monospace,monospace}
+#songBox .deleteTrack{color:#ffc1b3;align-self:center;width:48px;height:48px}
+.deleteTrack svg{display:block;width:100%}
+#songRemoval p{overflow-wrap:anywhere;margin:18px 0}
+#removeTitle{unicode-bidi:isolate}
+#songBox #removeSong{color:#29182c;background:linear-gradient(#ffb598,#ff857c)}
+@media(max-height:735px),(max-width:375px){
+  #songBox{padding:12px 14px}
+  #songBox .songDisplay{margin-top:9px;padding:12px}
+  #songName{font-size:19px;margin:2px 0 7px}
+  #songAdjust{margin-top:10px}
+  #songStatus,#songHolds,#songTemporary{margin-top:7px}
+}
+
+.trackName{display:flex;align-items:center;gap:6px;min-width:0}
+#songName{flex:1;min-width:0}
+#songBox .editTrack{flex:none;color:#97f8e1;align-self:center;width:46px;height:46px}
+#songBox #editSong{background:transparent;box-shadow:none;height:44px;width:44px;padding:11px;margin-right:-8px}
+.editTrack svg{display:block;width:100%}
+#songRename label{display:block;font-weight:800;margin-top:18px}
+#trackTitle{box-sizing:border-box;width:100%;font:700 17px system-ui,sans-serif;padding:12px;color:white;
+  margin:6px 0;border:2px solid #72699c;background:#121826;border-radius:10px}
+#trackTitle:focus{border-color:#9affea;outline:none}
+#renameStatus{font-size:14px;font-weight:600;margin:5px 0 14px}
 
 /* The pad's hit area stays put as its keycap travels down into the socket. */
 html{background:#15142c}
@@ -813,6 +866,113 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   #choose{font-size:14px;gap:5px}
 }
 
+/* Light the physical rim for the lifetime of a hold. */
+#controls .holding{outline:none}
+#controls.dual .pad.holding:before,#controls #go.holding:before{
+  box-shadow:inset 0 5px 6px #0c0a29,0 0 0 3px #78ffd8,0 0 12px 4px #42efbd9c
+}
+
+/* Only the display changes between boot, character select and the race. */
+.glass .who select{appearance:none}
+.glass #lobby{
+  position:absolute;inset:0;z-index:2;container-type:size;overflow:hidden;
+  background:#151a30;color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto auto
+}
+body[data-console="on"] #raceStage.selecting .glass>:not(#lobby){visibility:hidden}
+.glass #lobby .arena{height:auto;min-height:0;border:0;border-radius:0;box-shadow:none}
+.glass #lobby .fighter canvas{height:98%;width:100%;max-height:100%;bottom:-1%;object-fit:contain}
+.glass #lobby .fighterName b{font-size:clamp(14px,5.6cqh,34px);padding:3px 9px}
+.glass #lobby .fighterName small{font-size:clamp(8px,2.85cqh,15px);padding:3px 6px}
+.glass #lobby .versus{font-size:clamp(32px,14cqh,70px)}
+.glass #lobby .selectPanel{border:0;box-shadow:none;border-radius:0;margin:0;padding:0 3.5cqw 2cqh}
+.glass #choose{font-size:clamp(12px,4cqh,19px);line-height:1.1;letter-spacing:.04em;margin:0;height:9cqh}
+.glass #roster{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2cqh 1.4cqw;max-width:min(100%,149cqh)}
+.glass #roster .tile{height:clamp(39px,16cqh,92px);border-width:2px;overflow:visible;border-radius:6px}
+.glass #roster .tile :is(canvas,em),.glass #roster .locked svg{height:100%;width:100%;min-height:0;object-fit:cover;object-position:50% 25%;border-radius:4px}
+.glass #roster .tile b{display:none}
+.glass #roster .tile[data-side]:before{font-size:clamp(7px,2.55cqh,12px);left:-3px;top:-4px;line-height:1.1;padding:0 2px}
+.glass #roster .locked strong{top:50%;font-size:clamp(16px,6cqh,32px)}
+.glass #roster .pending{overflow:hidden}
+.glass .actions{background:#151a30;padding:0 3% 2.35cqh;gap:3%;height:clamp(43px,13cqh,62px)}
+.glass #lobby .actions{margin:0}
+.glass #lobby .actions button{
+  min-height:0;min-width:0;height:88%;padding:0 3%;font-size:clamp(11px,3.55cqh,16px);border-radius:18px;gap:4px
+}
+.glass #lobby .actions #play{padding:4px 5% 0;border-radius:14px}
+.glass #lobby .actions #play:after{margin-left:5px}
+.glass #lobby .actions #play:is([data-down],:active){padding-block:8px 0}
+.glass #lobby .actions svg{width:1.1em;height:1.1em}
+.glass #lobbyTip,#tips p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#tips,body:not([data-console="on"]) #tips{
+  display:grid!important;grid-template-columns:1fr auto 1fr;grid-template-rows:auto;
+  align-items:center;justify-items:center;gap:12px
+}
+#tips #back{grid-column:1;justify-self:end;grid-row:1}
+#tips #start{grid-column:2;grid-row:1}
+body[data-console="on"] .selecting #controls .metric:first-child small{display:block;position:relative;color:transparent;text-shadow:none}
+body[data-console="on"] .selecting #controls .metric:first-child small:after{
+  content:'RACER';position:absolute;inset:0;color:#eefaff;letter-spacing:.06em
+}
+body[data-console="on"] .selecting #controls #power{position:relative;color:transparent;text-shadow:none}
+body[data-console="on"] .selecting #controls #power:after{content:'YOU';color:#ff9a78;position:absolute;inset:0}
+body[data-console="on"] .selecting:has(#lobby[data-edit="1"]) #controls #power:after{content:'AI';color:#80d8ff}
+body[data-console="on"] .selecting #controls #charge{visibility:hidden}
+@container (max-height:290px){
+  .glass #lobby .actions{height:39px;padding-bottom:6px}
+  .glass #roster .tile{height:max(34px,15cqh)}
+  .glass #lobby .selectPanel{padding-bottom:5px}
+  .glass #choose{display:none}
+  .glass #lobby .selectPanel{padding-top:7px}
+  .glass #lobby .fighterName b{font-size:12px;padding:2px 4px}
+  .glass #lobby .fighterName small{font-size:8px;padding:1px 3px}
+}
+@container (min-aspect-ratio: 2.15/1){
+  .glass #roster{grid-template-columns:repeat(12,minmax(0,1fr));max-width:100%;gap:1.2cqw}
+  .glass #roster .tile{height:min(6cqw,23cqh)}
+  .glass #choose{display:none}
+  .glass #lobby .selectPanel{padding:6px 3%}
+  .glass #lobby .actions{height:clamp(28px,16cqh,42px);padding-bottom:5px}
+}
+
+@container (max-width:47px) and (max-height:48px){
+  .glass #roster .pending>span{font-size:0}
+  .glass #roster .pending strong{font-size:8px;line-height:1.4}
+  .glass #roster .pending svg{height:calc(100% - 11px)}
+}
+@container (max-height:225px) and (max-width:450px){
+  .glass #lobby .fighterName{left:3%}
+  .glass #lobby #side1 .fighterName{left:auto;right:3%}
+  .glass #lobby .fighterName b{font-size:10px}
+  .glass #lobby .fighter canvas{width:90%;object-position:60% 50%}
+  .glass #lobby #side0 canvas{left:57%}
+  .glass #lobby #side1 canvas{left:43%}
+}
+
+#tips #songs{
+  grid-column:3;grid-row:1;justify-self:start;display:inline-grid;place-items:center;
+  position:relative;min-width:48px;padding:0;font-size:0;line-height:0;
+  background:linear-gradient(#43465c,#21223c);color:white;border:2px solid #111129;border-radius:24px;
+  box-shadow:inset 0 2px 1px #ffffff50,0 3px 0 #0f1020
+}
+#tips #songs:after{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
+#tips #songs svg{width:20px;height:20px;color:inherit}
+#tips #songs[aria-pressed=true] svg{color:#7fffee;filter:drop-shadow(0 0 3px #35d9bf88)}
+#tips #songs:enabled:active{box-shadow:inset 0 2px 4px #151528}
+#result #challenge{background:#ffe160;color:#16162c;min-height:30px;padding:4px 12px;font-size:13px}
+.glass #lobby .actions .rosterArrow{
+  display:grid;place-items:center;position:relative;flex:none;min-width:32px;width:12%;height:100%;
+  padding:0;box-shadow:none;border:0;background:none;color:#ff997c;margin-right:auto
+}
+.glass #lobby .actions .rosterArrow:last-child{color:#67d8ff;margin:0 0 0 auto}
+.glass #lobby .actions .rosterArrow svg{width:min(95%,32px);height:auto;filter:drop-shadow(0 2px #0007)}
+.glass #lobby .actions .rosterArrow:last-child svg{transform:rotate(180deg)}
+#selectedSong{color:#8ff6ea;font-size:clamp(11px,3cqh,15px);max-width:34%;font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:360px){
+  .glass #lobby .actions{gap:2%}
+  .glass #lobby .actions #play{padding-inline:3%}
+}
+
 </style>
 </head>
 <body data-console="off">
@@ -980,9 +1140,22 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
 </section>
 <dialog id="songBox" aria-labelledby="songTitle">
   <div class="songRow"><h2 id="songTitle">Race to your music</h2><button id="songClose" aria-label="Close music" autofocus>×</button></div>
+  <form id="songRename" method="dialog" hidden>
+    <label for="trackTitle">Song title</label>
+    <input id="trackTitle" type="text" maxlength="160" dir="auto" autocomplete="off" required>
+    <p id="renameStatus" role="status"></p>
+    <div class="songRow songButtons">
+      <button type="button" id="renameCancel">Cancel</button>
+      <button type="submit" class="primary" id="renameApply">Rename</button>
+    </div>
+  </form>
+  <div id="songEditor">
   <div class="songDisplay">
     <div class="songRow"><span id="songKind">BUILT-IN</span><span id="songBpm"></span></div>
-    <div id="songName" dir="auto"></div>
+    <div class="trackName">
+      <div id="songName" dir="auto"></div>
+      <button id="editSong" class="editTrack" aria-label="Rename song" title="Rename song" hidden></button>
+    </div>
     <div id="songLights" aria-hidden="true"></div>
     <div id="songAdjust" hidden>
       <div class="songRow"><label for="songStart">First hit</label><output for="songStart" id="songTime"></output></div>
@@ -994,16 +1167,32 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
       </div>
     </div>
   </div>
+  <p id="songHolds" hidden></p>
   <p id="songStatus" role="status"></p>
   <div class="songRow songButtons" id="songActions" hidden>
     <button id="previewSong">▶ Preview</button><button id="applySong">Use song</button>
   </div>
+  <button id="saveSong" hidden>Save on this device</button>
+  <p id="songTemporary" hidden>Temporary playback only. Choose an audio file to save this track.</p>
   <input type="file" id="songFile" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.mp4,.mov,.webm" hidden>
   <div class="songRow songButtons">
     <button id="pickSong">Choose file</button>
-    <button id="restoreSong" hidden>Meadow Hop</button>
+    <button id="mySongs">My songs</button>
   </div>
-  <p class="songFoot">Your file stays on this device. Switch back to Meadow Hop to share a race.</p>
+  <button id="restoreSong" hidden>Back to Meadow Hop</button>
+  <p class="songFoot">Audio stays on this device. Invitations use Meadow Hop.</p>
+  </div>
+  <div id="songLibrary" hidden>
+    <p id="libraryStatus" role="status"></p>
+    <div id="songList"></div>
+    <div id="songRemoval" hidden>
+      <p>Delete <strong id="removeTitle" dir="auto"></strong> and its timing from this device?</p>
+      <div class="songRow songButtons">
+        <button id="cancelRemove">Cancel</button><button id="removeSong">Delete</button>
+      </div>
+    </div>
+    <button id="libraryBack">Back to music</button>
+  </div>
 </dialog>
 <dialog id="shareBox" aria-labelledby="shareTitle">
   <h2 id="shareTitle">Invite a friend</h2>
@@ -1029,7 +1218,7 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
 <div class="rhythmLane">
  <canvas id="lane" aria-label="Match circles and diamonds when they reach the gold ring"></canvas>
  <button id="startPrompt" type="button" aria-label="Press the red button to start" hidden>
-   <span>Press</span><i aria-hidden="true"></i><span>to start</span>
+   <span>Press</span><i aria-hidden="true"></i><span id="promptVerb">to start</span>
  </button>
 </div>
 </div>
@@ -1777,8 +1966,27 @@ function decodeReplay(code,level,dual=false){
 function songSection(map,index=0,shift=0){
   const times=map.times.slice(index,index+beats);
   const q=(times.at(-1)-times[0])/(times.length-1);
-  return {map,index,shift,q,bpm:Math.round(60/q),first:times[0]+shift/1000,
-    notes:times.map((t,i)=>({at:(t-times[0])/q,pad:map.pads[index+i]}))};
+  const first=times[0]+shift/1000;
+  const notes=times.map((t,i)=>({at:(t-times[0])/q,pad:map.pads[index+i]}));
+  // Keep one scoring opportunity per beat for both racers. During a
+  // sustained sound, one press covers the ticks inside its coloured tail.
+  const limit=Math.min(notes.length-.04,((map.buffer?.duration??Infinity)-first)/q);
+  for(let i=0;i<notes.length;i++){
+    const seconds=map.holds?.[index+i];
+    if(!(seconds>0))continue;
+    const owner=i,head=notes[i];
+    let end=Math.min(limit,head.at+Math.min(2.4,seconds)/q);
+    let j=i+1;
+    while(j<notes.length&&notes[j].at<=end+1e-8)j++;
+    if(j<notes.length)end=Math.min(end,notes[j].at-.19/q);
+    if((end-head.at)*q<.40)continue;
+    head.end=end;
+    while(i+1<j&&notes[i+1].at<=end+1e-8){
+      const next=notes[++i];
+      next.heldBy=owner;next.pad=head.pad;
+    }
+  }
+  return {map,index,shift,q,bpm:Math.round(60/q),first,notes};
 }
 class Match {
   constructor(names,level,random=Math.random,dual=false,replay=null,song=null){
@@ -1786,7 +1994,8 @@ class Match {
     this.song=song;
     this.level=levels[level];this.q=song?song.q:60/this.level.bpm;
     this.dual=dual;
-    this.chart=song?song.notes.map(n=>({at:n.at,pad:dual?n.pad:'beat'})):chart(level,dual);
+    this.chart=song?song.notes.map(n=>({...n,pad:dual?n.pad:'beat'})):chart(level,dual);
+    this.hold=null;
     this.next=0;this.aiBeat=0;this.tick=-540;this.b=-4.5;this.over=false;this.lastPress=-100;
     this.notes=Array(this.chart.length).fill('');
     this.recording=[];
@@ -1840,25 +2049,49 @@ class Match {
       if(this.ghost){
         while(this.ghost[this.aiBeat]?.tick===this.tick)grade(this.players[1],this.ghost[this.aiBeat++].quality);
       }else if(this.b>=this.chart[this.aiBeat]?.at)grade(this.players[1],this.ai[this.aiBeat++]);
-      while(this.next<this.chart.length&&(this.b-this.chart[this.next].at)*this.q>this.window(1))this.judge('miss');
+      while(this.next<this.chart.length){
+        const note=this.chart[this.next];
+        if(note.heldBy!=null){
+          if(this.b<note.at)break;
+          if(this.hold?.index===note.heldBy)this.judge(this.hold.quality,0,'sustain');
+          else this.notes[this.next++]='miss'; // one dropped hold costs one combo
+        }else if((this.b-note.at)*this.q>this.window(1))this.judge('miss');
+        else break;
+      }
+      if(this.hold&&this.b>=this.hold.end){
+        this.hold=null;
+        this.feedback('held',0,false);
+      }
     }
   }
-  tap(beat,pad='beat'){
+  release(beat,source='tap'){
+    if(!this.hold||source!==this.hold.source||!Number.isFinite(beat))return;
+    this.advance(beat);
+    if(!this.hold||this.over)return;
+    // A thumb can lift slightly before the final edge leaves the ring.
+    if((this.hold.end-beat)*this.q<=.09)return;
+    this.hold=null;
+    grade(this.players[0],'early');
+    this.feedback('dropped',0,false);
+  }
+  tap(beat,pad='beat',source='tap'){
     if(!Number.isFinite(beat))return;
     this.advance(beat);
-    if(this.over||this.next>=this.chart.length||beat<-.16/this.q||beat<this.b-.015)return;
+    if(this.over||this.hold||this.next>=this.chart.length||beat<-.16/this.q||beat<this.b-.015)return;
     if((beat-this.lastPress)*this.q<.085)return;
     this.lastPress=beat;
     // At a tightly spaced pair, a hit closer to the second note belongs to it.
     if((beat-this.chart[this.next].at)*this.q>this.window(1))this.judge('miss');
-    if(this.next>=this.chart.length)return;
+    if(this.next>=this.chart.length||this.chart[this.next].heldBy!=null)return;
     const note=this.chart[this.next],offset=(beat-note.at)*this.q;
     if(offset < -this.window(-1)){
       this.judge('early',offset);
       return;
     }
     if(this.dual&&pad!==note.pad){this.judge('miss',offset,'wrong');return}
-    this.judge(Math.abs(offset)<=.078?'perfect':'good',offset);
+    const quality=Math.abs(offset)<=.078?'perfect':'good';
+    if(note.end!=null)this.hold={index:this.next,end:note.end,pad,source,quality};
+    this.judge(quality,offset);
   }
   result(){
     const d=this.players[0].progress-this.players[1].progress;
@@ -2015,7 +2248,7 @@ const images={},names=['Houfu','Ittisak','Nasser','Husam','Sardaar','Miso','Mapl
 const racers=names.filter(name=>Object.hasOwn(atlas,name));
 const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('course');
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
-let doneAt=0,localSong=null;
+let localSong=null;
 let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,lastFeedback=-1,flash=0,lastDraw=0;
 const powerKey=$('powerKey'),powerSetting='beat-sprint:power';
 let chime=null,powerSince=0,frameQueued=false;
@@ -2076,9 +2309,16 @@ function size(){
   }
 }
 function feedback(quality,offset,boosted){
-  const words={perfect:'Perfect!',good:offset<0?'Good · a little early':'Good · a little late',early:'Too early',miss:'Miss',wrong:'Other pad!'};
+  const words={held:'Held!',dropped:'Released early',sustain:'Hold…',perfect:'Perfect!',good:offset<0?'Good · a little early':'Good · a little late',early:'Too early',miss:'Miss',wrong:'Other pad!'};
   $('feedback').textContent=boosted?'Fast mode!':words[quality];
   $('feedback').style.color=boosted?'#ffe053':quality==='perfect'?'#aaffd6':'#fff';
+  if(quality==='held'||quality==='sustain'||quality==='dropped'){
+    if(boosted)music?.hit('boost');
+    else if(quality==='dropped')music?.hit('miss');
+    flash=quality==='dropped'?-1:1;
+    lastFeedback=timestamp();
+    return;
+  }
   if(quality!=='early')music?.hit(boosted?'boost':quality==='wrong'?'miss':quality);
   flash=quality==='perfect'||quality==='good'?1:-1;
   lastFeedback=timestamp();
@@ -2091,6 +2331,11 @@ function configure(){
   pads.hidden=!race.dual;go.hidden=race.dual;
   $('hint').textContent=race.dual?'Circle on the left, diamond on the right. Tap at the ring.':(touchDeck?'Tap as each note reaches the gold ring.':'Tap or press Space at the gold ring.');
   lane.setAttribute('aria-label',touchDeck?$('hint').textContent:race.dual?'Match circles with the left pad or F and diamonds with the right pad or J at the gold ring.':'Press Space or tap when each note reaches the gold ring.');
+  if(race.chart.some(n=>n.end!=null)){
+    const tip=' Hold through each long tail.';
+    $('hint').textContent+=tip;
+    lane.setAttribute('aria-label',lane.getAttribute('aria-label')+tip);
+  }
   lane.style.cursor=race.dual?'default':'pointer';
   race.feedback=feedback;
   race.players.forEach((p,i)=>portrait($('portrait'+i),p.name));
@@ -2098,6 +2343,7 @@ function configure(){
   lastDraw=0;
 }
 function reset(){
+  clearPadPress();
   stopMusic();
   state='idle';flash=0;
   $('pause').disabled=true;$('pause').textContent='Pause';
@@ -2105,6 +2351,9 @@ function reset(){
   for(const s of settings)s.disabled=false;
   start.disabled=!ready;start.setAttribute('aria-label','Start race');
   $('startPrompt').hidden=!lobby.hidden;
+  $('startPrompt').disabled=false;
+  $('startPrompt').setAttribute('aria-label','Press the red button to start');
+  $('promptVerb').textContent='to start';
   for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=true;
@@ -2199,38 +2448,80 @@ function schedule(){
   }catch{stopMusic()}
 }
 function done(){
-  state='done';doneAt=timestamp();const outcome=race.result(),p=race.players[0],r=race.players[1];
+  clearPadPress();
+  state='done';const outcome=race.result(),p=race.players[0],r=race.players[1];
   if(music){
     stopMusic();
     try{music=createMusic(context);music.mute(muted);music.hit(outcome)}catch{stopMusic()}
   }
-  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Race again';$('pause').disabled=true;
+  $('result').hidden=false;$('resume').hidden=true;$('pause').disabled=true;
+  for(const button of [go,$('beat'),$('snap')])button.disabled=true;
+  start.setAttribute('aria-label','Replay race');
+  $('promptVerb').textContent='to replay';
+  $('startPrompt').setAttribute('aria-label','Press the red button to replay');
+  $('startPrompt').disabled=true;
+  $('startPrompt').hidden=false;
   $('feedback').textContent=$('cue').textContent='';
   $('title').textContent={win:'You win!',loss:label()+' wins',tie:'Dead heat!'}[outcome];
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
-  go.querySelector('span').textContent='Race again';
+  go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=!!race.song;
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
-function press(pad='beat'){
+// Only the pointer or physical key that started a hold can release it.
+let heldButton=null;
+function clearPadPress(){
+  if(heldButton)heldButton.classList.remove('pressed','holding');
+  heldButton=null;
+}
+function syncHold(){
+  const next=race.hold&&race.hold.source!=null&&state==='run'?
+    (pads.hidden?go:$(race.hold.pad)):null;
+  if(next===heldButton)return;
+  clearPadPress();
+  if(next){
+    heldButton=next;
+    clearTimeout(next.release);
+    next.classList.add('pressed','holding');
+  }
+}
+function releaseInput(source){
+  if(state!=='run'||!race.hold||race.hold.source!==source)return;
+  const b=beatNow();
+  if(b<releaseBeat)race.hold.source=null;
+  else race.release(b,source);
+  syncHold();
+  if(race.over)done();
+}
+function press(pad='beat',source='tap'){
   if(!ready||!isOn()||state==='idle')return;
-  if(state==='done'){if(timestamp()-doneAt>.65)lineUp();return}
+  if(state==='done')return;
   if(state==='paused'){togglePause();return}
-  const b=beatNow(),button=race.dual?$(pad):go;
-  button.classList.add('pressed');clearTimeout(button.release);
-  button.release=setTimeout(()=>button.classList.remove('pressed'),86);
+  const b=beatNow(),button=pads.hidden?go:$(pad);
+  if(race.hold&&race.hold.source==null&&(!race.dual||pad===race.hold.pad)){
+    race.hold.source=source;
+    race.hold.pad=pad;
+    syncHold();
+    return;
+  }
+  if(button!==heldButton){
+    button.classList.add('pressed');clearTimeout(button.release);
+    button.release=setTimeout(()=>button.classList.remove('pressed'),86);
+  }
   if(b<releaseBeat)return;
   if(race.dual)music?.pad(pad);
-  race.tap(b,pad);if(race.over)done();
+  race.tap(b,pad,source);syncHold();if(race.over)done();
 }
 function togglePause(){
   if(state==='run'){
     state='paused';stopMusic();
+    if(race.hold)race.hold.source=null;
+    clearPadPress();
     $('cue').textContent='';$('feedback').textContent='';
     $('pause').textContent='Resume';$('result').hidden=false;$('resume').hidden=false;
-    $('resume').textContent='Resume';$('title').textContent='Paused';$('details').textContent='Resume with a two-beat count-in.';
+    $('resume').textContent='Resume';$('title').textContent='Paused';$('details').textContent=race.hold?'Press and hold the same pad during the count-in.':'Resume with a two-beat count-in.';
     go.querySelector('span').textContent='Resume';
   }else if(state==='paused'){
     releaseBeat=Math.max(-approach,race.b);
@@ -2264,11 +2555,28 @@ function showLane(b){
   }
   if(b < -approach)return;
   for(let i=0;i<race.chart.length;i++){
-    const note=race.chart[i],center=x+(note.at-b)*step;
-    if(center<-radius||center>w+radius)continue;
+    const note=race.chart[i];
+    if(note.heldBy!=null)continue;
+    const active=race.hold?.index===i;
+    const center=active?x:x+(note.at-b)*step;
     const hit=race.notes[i];
-    if(hit&&hit!=='miss')continue;
-    c.globalAlpha=hit?.30:1;
+    if(center<-radius||center>w+radius||(hit&&hit!=='miss'&&!active))continue;
+    c.globalAlpha=(hit&&!active) ? .30 : 1;
+    if(note.end!=null){
+      const tail=x+(note.end-b)*step,half=radius*.35;
+      const tint=race.dual?(note.pad==='snap'?'#6ed8ff':'#ff9c76'):'#ffda44';
+      if(tail>center){
+        c.fillStyle=active?'#85ffcd':tint;
+        c.strokeStyle=active?'#defff0':'#fcf9ef';c.lineWidth=2;
+        c.beginPath();c.roundRect(center,cy-half,tail-center+half,half*2,half);c.fill();c.stroke();
+        c.fillStyle='#1b2546';
+        for(let j=i+1;race.chart[j]?.heldBy===i;j++){
+          const tick=x+(race.chart[j].at-b)*step;
+          if(tick>center+radius)c.fillRect(tick-1.5,cy-half*.55,3,half*1.1);
+        }
+      }
+      if(active)circle(x,radius+4,null,'#85ffcd',3);
+    }
     c.fillStyle='#74819a';c.fillRect(center-1,5,2,6);c.fillRect(center-1,h-11,2,6);
     const r=radius*.73;
     if(race.dual){
@@ -2341,12 +2649,16 @@ function loop(now){
   if(state==='run'){
     schedule();b=beatNow();
     const held=b<releaseBeat;
-    if(!held)race.advance(b);
+    if(!held){
+      if(race.hold?.source===null)race.release(releaseBeat,null);
+      race.advance(b);
+      syncHold();
+    }
     if(race.over)done();
     else{
       $('cue').textContent=held?String(Math.min(countLength,Math.ceil(releaseBeat-b)))
         :b<releaseBeat+.82?'GO!':'';
-      if(timestamp()-lastFeedback>.38)$('feedback').textContent='';
+      if(timestamp()-lastFeedback>.38)$('feedback').textContent=race.hold?'Hold…':'';
     }
     if(held&&releaseBeat>-approach)b=releaseBeat;
   }
@@ -2354,17 +2666,31 @@ function loop(now){
   showLane(b);display();
 }
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
-$('resume').onclick=()=>{if(state==='done')lineUp();else togglePause();$('resume').blur()};
-start.onclick=()=>{if(state==='idle')begin();else lineUp();start.blur()};
+$('resume').onclick=()=>{togglePause();$('resume').blur()};
+function pressStart(){
+  if(!isOn()||!lobby.hidden)return;
+  const launch=state==='idle'||state==='done';
+  if(state!=='idle')lineUp();
+  if(launch)begin();
+  start.blur();
+}
+start.onclick=pressStart;
 $('startPrompt').onclick=begin;
 for(const el of [go,lane,$('beat'),$('snap')]){
-  const hit=()=>press(el.id==='snap'?'snap':'beat');
+  const hit=source=>press(el.id==='snap'?'snap':'beat',source);
   el.addEventListener('pointerdown',e=>{
     // A second thumb can land while the other is still down.
     if(e.button!==0||(el===lane&&race?.dual))return;
-    e.preventDefault();hit();
+    e.preventDefault();
+    el.setPointerCapture?.(e.pointerId);
+    hit(e.pointerId);
   });
-  el.addEventListener('click',e=>{if(e.detail===0&&el!==lane)hit()});
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    el.addEventListener(type,e=>releaseInput(e.pointerId));
+  }
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  // A screen-reader activation is a single action, with no matching up event.
+  el.addEventListener('click',e=>{if(e.detail===0&&el!==lane)hit('activate')});
 }
 const keys={Space:'beat',KeyD:'beat',KeyF:'beat',KeyJ:'snap',KeyK:'snap'};
 window.addEventListener('keydown',e=>{
@@ -2374,12 +2700,14 @@ window.addEventListener('keydown',e=>{
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressReady()}
     return;
   }
-  if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat&&state==='idle'){
-    e.preventDefault();begin();return;
+  if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat&&(state==='idle'||state==='done')){
+    e.preventDefault();pressStart();return;
   }
-  if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code])}
+  if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code],e.code)}
   if(!e.repeat&&(e.code==='KeyP'||e.code==='Escape')){e.preventDefault();togglePause()}
 });
+window.addEventListener('keyup',e=>{if(keys[e.code])releaseInput(e.code)});
+window.addEventListener('blur',()=>{if(state==='run'&&race.hold)togglePause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')togglePause()});
 window.addEventListener('resize',size);
 async function load(){
@@ -2524,7 +2852,13 @@ function prepareLobby(){
       slot.disabled=true;
       slot.title=name+' · Pending permission';
       slot.setAttribute('aria-label',slot.title);
-      slot.innerHTML='<span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 1h10v2h-1v3l-2 2 2 2v3h1v2H3v-2h1v-3l2-2-2-2V3H3Zm2 2v3l2 2-2 2v3h6v-3L9 8l2-2V3Zm1 2h4L8 7Zm0 7 2-2 2 2Z"/></svg><strong></strong>Pending<br>permission</span>';
+      // A simple ponytail outline, independent of the private character art.
+      slot.innerHTML=`<svg viewBox="0 0 100 90" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+        <path fill="#101327" d="M3 90Q4 76 31 72L35 66Q26 60 24 49Q17 49 17 39Q9 45 12 57Q2 52 4 39Q5 30 17 27C19 8 32 2 50 2Q82 1 84 32Q93 38 84 47L80 48Q76 60 67 66L72 72Q96 75 99 90Z"/>
+        <g fill="#ffdb83"><path d="M42 37V33a9 9 0 0 1 18 0v4h-4v-4a5 5 0 0 0-10 0v4Z"/>
+        <rect x="39" y="36" width="24" height="18" rx="4"/></g>
+        <path fill="#292137" d="M50 46a3 3 0 1 1 2 0v4h-2Z"/>
+      </svg><span><strong></strong>Pending<span class="permission"> permission</span></span>`;
       slot.querySelector('strong').textContent=name;
       roster.append(slot);
       continue;
@@ -2780,7 +3114,77 @@ function detectSong(channels,sampleRate){
   const median=gaps[Math.floor(gaps.length/2)];
   const typical=gaps.filter(g=>Math.abs(g-median)<median*.05);
   const bpm=Math.round(60*typical.length/typical.reduce((sum,g)=>sum+g,0));
-  return {bpm,times,pads};
+
+  // Pitch can come from a voice or an instrument. Keep this independent
+  // of the onset detector so a held sound never retimes the underlying beat.
+  const holds=times.map(()=>0);
+  const stride=Math.round(sampleRate/4000),rate=sampleRate/stride;
+  const size=Math.floor(.032*rate),stepSec=.04;
+  const minLag=Math.floor(rate/620),maxLag=Math.ceil(rate/100);
+  const start=Math.max(0,times[0]-.24),stop=Math.min(length/sampleRate,times.at(-1)+.8);
+  const pitch=new Uint8Array(Math.ceil((stop-start)/stepSec));
+  const power=new Float32Array(pitch.length);
+  let x=new Float32Array(size),temp=new Float32Array(size),loudest=0;
+  for(let f=0;f<pitch.length;f++){
+    const offset=Math.floor((start+f*stepSec)*sampleRate);
+    if(offset+size*stride>length)break;
+    // Average down to ~4 kHz and roll off rumbling bass. Use the stronger
+    // channel independently per window, avoiding stereo phase cancellation.
+    for(const samples of channels){
+      let low=0,energy=0;
+      for(let j=0,k=offset;j<size;j++){
+        let sum=0;
+        for(let m=0;m<stride;m++)sum+=samples[k++];
+        const v=sum/stride-low;
+        low+=.32*v;
+        temp[j]=v;energy+=v*v;
+      }
+      if(energy>power[f]){
+        power[f]=energy;
+        const swap=x;x=temp;temp=swap;
+      }
+    }
+    if(power[f]<size*1e-7)continue;
+    loudest=Math.max(loudest,power[f]);
+    // First strong local autocorrelation peak, roughly 100–620 Hz.
+    // Stop early on voiced frames and reuse the window's energy.
+    let den=2*power[f],left=0,peak=0;
+    for(let lag=1;lag<=maxLag+1;lag++){
+      den-=x[lag-1]**2+x[size-lag]**2;
+      if(lag<minLag-1)continue;
+      let dot=0;
+      for(let j=lag;j<size;j++)dot+=x[j]*x[j-lag];
+      const corr=2*dot/(den+1e-12);
+      if(lag>minLag&&peak>.68&&peak>left&&peak>=corr){
+        pitch[f]=lag-1;
+        break;
+      }
+      left=peak;peak=corr;
+    }
+  }
+  // A note can have vibrato and brief interruptions from drum attacks.
+  // Reject short hits, long background drones, and runs dominated by gaps.
+  const threshold=loudest*.0004;
+  let beat=0,lastHold=-4;
+  for(let f=0;f<pitch.length;f++){
+    if(!pitch[f]||power[f]<threshold)continue;
+    const tolerance=Math.max(1,.09*pitch[f]);
+    let last=f,count=1;
+    for(let j=f+1;j<pitch.length&&j<=last+3;j++){
+      if(power[j]>=threshold&&Math.abs(pitch[j]-pitch[f])<=tolerance){last=j;count++}
+    }
+    const span=last-f+1,onset=start+f*stepSec,end=Math.min(stop,start+(last+1)*stepSec);
+    f=last;
+    if(span<12||span*stepSec>6||count<span*.72)continue;
+    while(beat<times.length&&times[beat]<onset-.16)beat++;
+    if(beat>=times.length-1)break;
+    const duration=end-times[beat];
+    if(duration>=.48&&beat>=lastHold+4){
+      holds[beat]=duration;
+      lastHold=beat;
+    }
+  }
+  return {bpm,times,pads,holds};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={detectSong};
 
@@ -2924,8 +3328,8 @@ async function recordingAudio(file){
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={recordingAudio};
 
-// File bytes, decoded PCM and beat maps live only in this page. Invitations
-// and the offline cache never receive a file, its name or its timestamps.
+// Imports stay in memory unless the player explicitly saves a song.
+// Invitations and the offline cache never receive files or their beat maps.
 const songBox=$('songBox'),songFile=$('songFile'),songStart=$('songStart');
 const lights=Array.from({length:8},()=>{
   const light=document.createElement('i');
@@ -2952,15 +3356,25 @@ function stopPreview(){
 function renderSong(){
   stopPreview();
   const s=draftSong;
-  $('songKind').textContent=s?'AUTO · '+s.notes.length+' HITS':'BUILT-IN';
+  $('songKind').textContent=s?'AUTO · '+s.notes.length+' BEATS':'BUILT-IN';
+  const count=s?.notes.filter(n=>n.end!=null).length||0;
+  $('songHolds').hidden=!count;
+  $('songHolds').textContent=count?count+(count===1?' hold':' holds')+' · Hold the pad through each long tail.':'';
   $('songBpm').textContent=(s?.bpm??levels[Number(level.value)].bpm)+' BPM';
   $('songName').textContent=s?s.map.name:'Meadow Hop';
+  $('editSong').hidden=!s;
   $('songAdjust').hidden=$('songActions').hidden=!s;
   $('restoreSong').hidden=!localSong&&!s;
   $('pickSong').classList.toggle('primary',!s);
   $('songStatus').textContent=s?(muted?'Sound is off. Turn up the console volume to hear a preview.':
-    'Preview plays eight clicks on the detected beat. Use − or + to adjust the timing.'):
-    'Choose a song or a screen recording with sound. Beat Sprint finds the beat automatically.';
+    'Preview eight beats. Adjust timing with − and +.'):
+    'Choose a song or a screen recording with sound. The game finds the beat automatically.';
+  const saved=s?.map.saved;
+  $('saveSong').hidden=!s?.map.source;
+  $('songTemporary').hidden=!s||!!s.map.source;
+  $('saveSong').disabled=!!saved&&saved.index===s.index&&saved.shift===s.shift;
+  $('saveSong').textContent=!saved?'Save on this device':$('saveSong').disabled?'✓ Saved on this device':'Update saved timing';
+  if(state==='paused')$('songStatus').textContent+=' Changing songs resets the race.';
   $('previewSong').disabled=muted;
   lights.forEach((el,i)=>el.dataset.pad=s?s.notes[i].pad:(i%4<2?'beat':'snap'));
   if(!s)return;
@@ -2975,9 +3389,11 @@ function renderSong(){
   $('later').disabled=s.shift>=200;
 }
 $('songs').onclick=()=>{
-  if(!ready||!isOn()||ghost||lobby.hidden)return;
+  if(!ready||!isOn()||ghost)return;
+  cancelReady();
+  if(state==='run')togglePause();
   draftSong=localSong;
-  renderSong();
+  showSongEditor();
   songBox.showModal();
 };
 $('songClose').onclick=()=>songBox.close();
@@ -2987,7 +3403,9 @@ songBox.onclose=()=>{
   draftSong=null;
   songFile.value='';
   $('songName').textContent='';
-  $('pickSong').disabled=false;
+  if(!lobby.hidden&&localSong)syncRoster();
+  clearRename();
+  clearSongList();
 };
 $('pickSong').onclick=()=>{stopPreview();songFile.value='';songFile.click()};
 // Check duration before expanding compressed audio into PCM. Some containers
@@ -3026,14 +3444,26 @@ async function decodeSong(source,current){
   if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
   return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
 }
+// A movie may arrive with an audio extension or MIME type. Keep only formats
+// identified as standalone audio here, or a new audio-only recordingAudio blob.
+async function standaloneAudio(file){
+  try{
+    const header=new Uint8Array(await readMediaBytes(file.slice(0,12)));
+    const tag=String.fromCharCode(...header);
+    return /^(ID3|fLaC|(?:RIFF|RF64|BW64)....WAVE|FORM....AIF[FC])/s.test(tag)||
+      (header[0]===255&&(header[1]&224)===224);
+  }catch{return false}
+}
 songFile.onchange=async()=>{
   const file=songFile.files[0];
   if(!file||!songBox.open)return;
   const ticket=++loadTicket;
   const current=()=>songBox.open&&ticket===loadTicket;
   $('songActions').hidden=$('songAdjust').hidden=$('restoreSong').hidden=true;
-  $('pickSong').disabled=true;
-  const video=file.type?.startsWith('video/')||/\.(mp4|mov|m4v)$/i.test(file.name);
+  $('editSong').hidden=$('songHolds').hidden=$('saveSong').hidden=$('songTemporary').hidden=true;
+  $('pickSong').disabled=$('mySongs').disabled=true;
+  const video=file.type?.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(file.name);
+  const container=video||/\.(m4a|m4b)$/i.test(file.name)||/^audio\/(mp4|x-m4a)$/i.test(file.type);
   $('songStatus').textContent=video?'Reading the recording’s audio track…':'Reading the song…';
   let error='Couldn’t open this file. Save it to Files and choose it again.';
   try{
@@ -3042,7 +3472,7 @@ songFile.onchange=async()=>{
       return;
     }
     let source=file;
-    if(video){
+    if(container){
       try{source=await recordingAudio(file)}
       catch(e){
         // Leave other containers and uncommon layouts to the native decoder.
@@ -3069,6 +3499,10 @@ songFile.onchange=async()=>{
     }
     map.name=file.name.replace(/\.[^.]+$/,'')||'Local song';
     map.buffer=buffer;
+    // recordingAudio returns the original file for unsupported layouts.
+    // Allow native playback in that case, but never persist a movie.
+    if(container?source!==file&&source.type==='audio/mp4':await standaloneAudio(file))map.source=source;
+    if(!current())return;
     // Leave four beats of audio for the approach where possible.
     draftSong=songSection(map,Math.min(4,Math.max(0,map.times.length-beats)));
     error='';
@@ -3078,7 +3512,7 @@ songFile.onchange=async()=>{
   }finally{
     if(current()){
       songFile.value='';
-      $('pickSong').disabled=false;
+      $('pickSong').disabled=$('mySongs').disabled=false;
       renderSong();
       if(error)$('songStatus').textContent=error;
     }
@@ -3133,6 +3567,249 @@ function confirmSong(section){
 $('restoreSong').onclick=()=>confirmSong(null);
 $('applySong').onclick=()=>confirmSong(draftSong);
 
+// The small catalogue can be listed without loading every song's audio.
+// Both stores commit together, including on quota failure or cancellation.
+function songStore(mode,work){
+  return new Promise((resolve,reject)=>{
+    const request=window.indexedDB.open('beat-sprint:songs',1);
+    let blocked=false;
+    request.onblocked=()=>{blocked=true;reject(Error('Storage busy'))};
+    request.onerror=()=>reject(request.error);
+    request.onupgradeneeded=()=>{
+      if(blocked){request.transaction.abort();return}
+      request.result.createObjectStore('catalog',{keyPath:'id'});
+      request.result.createObjectStore('audio');
+    };
+    request.onsuccess=()=>{
+      const db=request.result;
+      let tx;
+      try{
+        if(blocked)return;
+        tx=db.transaction(['catalog','audio'],mode);
+        tx.onerror=e=>reject(e.target.error);
+        tx.onabort=()=>reject(tx.error);
+        const result=work(tx.objectStore('catalog'),tx.objectStore('audio'));
+        tx.oncomplete=()=>resolve(result?.result);
+      }catch(e){
+        tx?.abort();
+        reject(e);
+      }finally{db.close()}
+    };
+  });
+}
+// A repeated import should update the same track, even under a new filename.
+// Hash small blocks on explicit Save to bound memory on a phone.
+async function songId(source){
+  const parts=[],size=2*1024*1024;
+  for(let start=0;start<source.size;start+=size){
+    const bytes=await readMediaBytes(source.slice(start,start+size));
+    parts.push(await crypto.subtle.digest('SHA-256',bytes));
+  }
+  const hash=await crypto.subtle.digest('SHA-256',await readMediaBytes(new Blob(parts)));
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function clearSongList(){
+  $('songList').textContent=$('removeTitle').textContent='';
+  $('removeSong').onclick=null;
+  $('songRemoval').hidden=true;
+  $('songList').hidden=$('songList').inert=false;
+}
+function showSongEditor(){
+  ++loadTicket;
+  clearSongList();
+  $('songTitle').textContent='Race to your music';
+  $('songLibrary').hidden=true;
+  $('songEditor').hidden=$('songEditor').inert=false;
+  $('pickSong').disabled=$('mySongs').disabled=false;
+  songBox.scrollTop=0;
+  renderSong();
+}
+$('saveSong').onclick=async()=>{
+  const section=draftSong;
+  if(!section?.map.source||$('saveSong').disabled||$('songEditor').inert)return;
+  const {source,name,bpm,times,pads,holds,saved}=section.map;
+  const {index,shift,first}=section;
+  stopPreview();
+  const ticket=++loadTicket;
+  $('songEditor').inert=true;
+  $('songStatus').textContent='Saving audio and timing…';
+  let message='Saved in My songs on this device.';
+  try{
+    const id=saved?.id||await songId(source);
+    // WebKit can stall on a Blob transaction. Store the encoded audio bytes
+    // without a file handle, video frames or the much larger decoded PCM.
+    const bytes=await readMediaBytes(source);
+    if(ticket!==loadTicket||!songBox.open)return;
+    let title=name;
+    await songStore('readwrite',(catalog,audio)=>{
+      const item=catalog.get(id);
+      item.onsuccess=()=>{
+        // Re-importing the original file should preserve a custom title.
+        if(item.result&&!section.map.renamed)title=item.result.name;
+        catalog.put({id,name:title,bpm:section.bpm,first,updated:Date.now()});
+        audio.put({bytes,type:source.type,bpm,times,pads,holds,saved:{id,index,shift}},id);
+      };
+    });
+    section.map.name=title;
+    section.map.renamed=false;
+    section.map.saved={id,index,shift};
+  }catch(e){
+    message=e?.name==='QuotaExceededError'?'Storage is full. You can still play this song.':
+      'Couldn’t save in this browser. You can still play this song.';
+  }finally{
+    if(ticket===loadTicket&&songBox.open){
+      $('songEditor').inert=false;
+      renderSong();
+      $('songStatus').textContent=message;
+    }
+  }
+};
+async function reopenSong({id,name}){
+  const ticket=++loadTicket;
+  const current=()=>songBox.open&&ticket===loadTicket;
+  $('songList').inert=true;
+  $('libraryStatus').textContent='Opening the song…';
+  try{
+    const map=await songStore('readonly',(_,audio)=>audio.get(id));
+    if(!current())return;
+    map.name=name;
+    map.source=new Blob([map.bytes],{type:map.type});
+    delete map.bytes;
+    map.buffer=await decodeSong(map.source,current);
+    if(!current())return;
+    draftSong=songSection(map,map.saved.index,map.saved.shift);
+    showSongEditor();
+    $('previewSong').focus();
+  }catch{
+    if(!current())return;
+    $('songList').inert=false;
+    $('libraryStatus').textContent='Couldn’t open this song. Try choosing the file again.';
+  }
+}
+function confirmRemoval({id,name}){
+  $('songList').hidden=true;
+  $('songRemoval').hidden=false;
+  $('removeTitle').textContent=name;
+  $('libraryStatus').textContent='';
+  $('cancelRemove').focus();
+  $('removeSong').onclick=async()=>{
+    const ticket=++loadTicket;
+    $('songRemoval').inert=true;
+    try{
+      await songStore('readwrite',(catalog,audio)=>{
+        catalog.delete(id);
+        audio.delete(id);
+      });
+      if(localSong?.map.saved?.id===id){setSong(null);reset()}
+      if(draftSong?.map.saved?.id===id)draftSong=null;
+      if(ticket===loadTicket&&songBox.open)browseSongs();
+    }catch{
+      if(ticket===loadTicket)$('libraryStatus').textContent='Couldn’t delete this song. Try again.';
+    }finally{$('songRemoval').inert=false}
+  };
+}
+const pencil='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+$('editSong').innerHTML=pencil;
+$('editSong').onclick=()=>renameSong(draftSong.map);
+function clearRename(){
+  $('trackTitle').value=$('renameStatus').textContent='';
+  $('songRename').hidden=true;
+  $('songRename').onsubmit=$('renameCancel').onclick=null;
+}
+function renameSong(track,fromList=false){
+  stopPreview();
+  const form=$('songRename'),input=$('trackTitle');
+  const id=fromList?track.id:track.saved?.id;
+  $('songEditor').hidden=$('songLibrary').hidden=true;
+  $('songTitle').textContent='Rename song';
+  $('renameStatus').textContent=id?'Changes the title in My songs.':'The original file keeps its name.';
+  form.hidden=form.inert=false;
+  songBox.scrollTop=0;
+  input.value=track.name;
+  input.focus();
+  input.select();
+  const back=()=>{
+    clearRename();
+    if(fromList)browseSongs();
+    else{showSongEditor();$('editSong').focus()}
+  };
+  $('renameCancel').onclick=back;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const name=input.value.trim();
+    if(!name){
+      $('renameStatus').textContent='Enter a song title.';
+      input.focus();
+      return;
+    }
+    const ticket=++loadTicket;
+    form.inert=true;
+    try{
+      // Renaming never needs to decode or rewrite the saved audio.
+      if(id){
+        await songStore('readwrite',catalog=>{
+          const item=catalog.get(id);
+          item.onsuccess=()=>{
+            if(!item.result){catalog.transaction.abort();return}
+            catalog.put({...item.result,name});
+          };
+        });
+        for(const section of [localSong,draftSong]){
+          if(section?.map.saved?.id===id)section.map.name=name;
+        }
+      }
+      track.name=name;
+      if(!id)track.renamed=true;
+      if(ticket===loadTicket&&songBox.open)back();
+    }catch{
+      if(ticket===loadTicket)$('renameStatus').textContent='Couldn’t rename this song. Try again.';
+    }finally{form.inert=false}
+  };
+}
+function addSongRow(track){
+  const row=document.createElement('div'),open=document.createElement('button'),remove=document.createElement('button');
+  row.className='savedTrack';
+  open.className='openTrack';
+  const title=document.createElement('strong'),detail=document.createElement('small');
+  title.dir='auto';
+  title.textContent=track.name;
+  detail.textContent=track.bpm+' BPM · Start '+songTime(track.first);
+  open.append(title,detail);
+  open.onclick=()=>reopenSong(track);
+  remove.className='deleteTrack';
+  remove.setAttribute('aria-label','Delete '+track.name);
+  remove.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21 M9 6V3H15V6 M6 6L7 21H17L18 6 M10 10V17 M14 10V17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>';
+  remove.onclick=()=>confirmRemoval(track);
+  const edit=document.createElement('button');
+  edit.className='editTrack';
+  edit.setAttribute('aria-label','Rename '+track.name);
+  edit.innerHTML=pencil;
+  edit.onclick=()=>renameSong(track,true);
+  row.append(open,edit,remove);
+  $('songList').append(row);
+}
+async function browseSongs(){
+  stopPreview();
+  const ticket=++loadTicket;
+  clearSongList();
+  $('songEditor').hidden=true;
+  $('songLibrary').hidden=false;
+  $('songTitle').textContent='My songs';
+  $('libraryStatus').textContent='Loading songs…';
+  songBox.scrollTop=0;
+  try{
+    const list=await songStore('readonly',catalog=>catalog.getAll());
+    if(ticket!==loadTicket||!songBox.open)return;
+    $('libraryStatus').textContent=list.length?'Saved in this browser. Clearing site data removes these songs.':
+      'No songs saved yet. Choose a file, then tap “Save on this device”.';
+    list.sort((a,b)=>b.updated-a.updated).forEach(addSongRow);
+  }catch{
+    if(ticket===loadTicket)$('libraryStatus').textContent='Storage is unavailable. You can still choose a file and play.';
+  }
+}
+$('mySongs').onclick=$('cancelRemove').onclick=browseSongs;
+$('libraryBack').onclick=()=>{showSongEditor();$('mySongs').focus()};
+
 
 // The existing game owns settings, including replay locks and race resets.
 // Each rocker mirrors one of those settings, with a detent for each value.
@@ -3174,16 +3851,89 @@ function installSelector(input, caption, labels) {
 }
 const syncPads=installSelector(mode,'Pads',['2','1']);
 const syncTempo=installSelector(level,'Speed',['Easy','Normal','Hard']);
+// The roster and track share one physical display. Keep both pads mounted
+// throughout the race, even when either hand can play a single-pad chart.
+const glass=track.querySelector('.glass'),backKey=$('back');
+glass.append(lobby);
+tips.append($('songs'));
+$('songs').setAttribute('aria-label','Music');
+$('resume').after($('challenge'));
+const pickerActions=lobby.querySelector('.actions');
+const playing=document.createElement('span');
+playing.id='selectedSong';
+$('play').after(playing);
+for(const dir of [-1,1]){
+  const arrow=document.createElement('button');
+  arrow.className='rosterArrow';
+  arrow.setAttribute('aria-label',dir<0?'Previous racer':'Next racer');
+  arrow.innerHTML='<svg viewBox="0 0 28 18" aria-hidden="true"><path fill="currentColor" d="M0 9 9 0h5L7 7h20v4H7l7 7H9Z"/></svg>';
+  arrow.onclick=()=>moveSelection(dir);
+  if(dir<0)pickerActions.prepend(arrow);else pickerActions.append(arrow);
+}
+pads.append($('pause'));
+function moveSelection(direction){
+  if(!canConfirm()||readyTimer!==null)return;
+  const other=selectors[1-choosing].value;
+  const available=racers.filter(name=>name!==other);
+  const pos=available.indexOf(selectors[choosing].value);
+  pick(available[(pos+direction+available.length)%available.length]);
+}
+for(const [id,dir] of [['beat',-1],['snap',1]]){
+  $(id).addEventListener('pointerdown',e=>{if(e.button===0)moveSelection(dir)});
+  $(id).addEventListener('click',e=>{if(e.detail===0)moveSelection(dir)});
+}
+const raceStart=start.onclick;
+start.onclick=()=>{if(lobby.hidden)raceStart();else pressReady()};
+backKey.onclick=()=>{if(lobby.hidden)showLobby();else if(canConfirm()&&!ghost)selectSide(1-choosing)};
+window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||!canConfirm()||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+  const dir={ArrowLeft:-1,KeyD:-1,KeyF:-1,ArrowRight:1,KeyJ:1,KeyK:1}[e.code];
+  if(dir){
+    e.preventDefault();
+    if(!e.repeat){
+      const button=$(dir<0?'beat':'snap');
+      button.classList.add('pressed');clearTimeout(button.release);
+      button.release=setTimeout(()=>button.classList.remove('pressed'),100);
+      moveSelection(dir);
+    }
+  }else if(!ghost&&(e.code==='ArrowUp'||e.code==='ArrowDown')){
+    e.preventDefault();if(!e.repeat)selectSide(1-choosing);
+  }else if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){
+    e.preventDefault();if(!e.repeat)pressReady();
+  }
+});
+function songLabel(){
+  $('songs').title=localSong?.map.name||'Music';
+  playing.hidden=!localSong;
+  playing.textContent=localSong?'♫ '+localSong.map.name:'';
+}
+songBox.addEventListener('close',songLabel);
 const baseSyncRoster=syncRoster;
 syncRoster=()=>{
   baseSyncRoster();syncPads();syncTempo();
-  // Move the same Pause button so its keyboard, focus and resume actions agree.
-  const pause=$('pause');
-  if(race.dual){
-    if(pause.parentElement!==pads)pads.append(pause);
-  }else if(pause.parentElement===pads)$('sound').after(pause);
+  const picking=!lobby.hidden;
+  track.hidden=tips.hidden=$('pause').hidden=false;
+  track.setAttribute('aria-label',picking?'Choose racers':'Rhythm race');
+  track.classList.toggle('selecting',picking);
+  $('songs').hidden=false;
+  $('songs').disabled=!!ghost;
+  songLabel();
+  $('controls').classList.add('dual');
+  pads.hidden=false;go.hidden=true;
+  pads.setAttribute('aria-label',picking?'Racer selection':'Drum pads');
+  backKey.disabled=picking&&!!ghost;
+  backKey.setAttribute('aria-label',picking?'Switch between you and the AI':'Racers');
+  start.setAttribute('aria-label',picking?'Ready, line up racers':'Start race');
+  $('beat').setAttribute('aria-label',picking?'Previous racer':'Left pad, circle');
+  $('snap').setAttribute('aria-label',picking?'Next racer':race.dual?'Right pad, diamond':'Right pad, same beat');
+  if(!picking)scoreDisplay(0);
+  if(picking){
+    $('beat').disabled=$('snap').disabled=false;
+    $('choose').textContent=ghost?'Beat your friend':choosing?'Choose rival':'Choose racer';
+    scoreDisplay(racers.indexOf(selectors[choosing].value)+1);
+    $('charge').querySelectorAll('i').forEach(el=>el.classList.remove('lit'));
+  }
 };
-
 // Stepped game volume never changes device volume. A tap cycles the knob,
 // and dragging or arrow keys choose a position without wrapping.
 const volumeKnob=$('sound');
