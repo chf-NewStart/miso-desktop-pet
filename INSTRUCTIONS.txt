@@ -229,8 +229,9 @@ Your friend can race your recording whenever they like.
 
 Set Pads to 1 or 2. Choose Easy, Normal or Hard. Tap the dial to cycle the
 game volume or drag it up or down. Notes enter after 4 → 3 → 2 → 1 → GO!
-Tap when each note reaches the gold ring. Restart race repeats the countdown
-with the same settings. Choose Start race again after the finish to replay.
+Tap when each note reaches the gold ring. The red START key repeats the countdown
+with the same settings. After the finish, Race again returns both racers
+to the starting line. Press START when you're ready for the countdown.
 
     Two pads      Circle  → F or tap the left pad
                   Diamond → J or tap the right pad

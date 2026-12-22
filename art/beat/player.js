@@ -42,16 +42,19 @@ function configure(){
 }
 function reset(){
   stopMusic();
-  $('restart').hidden=false;
   state='idle';flash=0;
   $('pause').disabled=true;$('pause').textContent='Pause';
   $('result').hidden=true;$('feedback').textContent=$('cue').textContent='';
   for(const s of settings)s.disabled=false;
-  start.hidden=false;start.textContent='Start race';
-  for(const el of [start,go,$('beat'),$('snap')])el.disabled=!ready;
+  start.disabled=!ready;start.setAttribute('aria-label','Start race');
+  for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=true;
   if(ready)configure();
+}
+function prepareRematch(){
+  reset();
+  start.focus({preventScroll:true});
 }
 // Taps, movement and count-ins share a monotonic clock. WebKit can leave
 // resume() pending or report a running audio context with a frozen playhead.
@@ -82,7 +85,8 @@ function updateMusic(){
 }
 function begin(){
   if(!ready)return;
-  reset();showTrack();start.hidden=true;
+  reset();showTrack();start.setAttribute('aria-label','Restart race');
+  for(const el of [go,$('beat'),$('snap')])el.disabled=false;
   for(const s of settings)s.disabled=true;
   releaseBeat=-approach;
   countLength=remainingClicks=4;
@@ -122,24 +126,24 @@ function schedule(){
 }
 function done(){
   state='done';doneAt=timestamp();const outcome=race.result(),p=race.players[0],r=race.players[1];
-  $('restart').hidden=true;
+  start.setAttribute('aria-label','Start race');
   if(music){
     stopMusic();
     try{music=createMusic(context);music.mute(muted);music.hit(outcome)}catch{stopMusic()}
   }
-  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Start race again';$('pause').disabled=true;
+  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Race again';$('pause').disabled=true;
   $('feedback').textContent=$('cue').textContent='';
   $('title').textContent={win:'You win!',loss:label()+' wins',tie:'Dead heat!'}[outcome];
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
-  go.querySelector('span').textContent='Start race again';
+  go.querySelector('span').textContent='Race again';
   $('challenge').hidden=false;
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
 function press(pad='beat'){
-  if(!ready)return;
-  if(state==='idle'||state==='done'){if(state==='idle'||timestamp()-doneAt>.65)begin();return}
+  if(!ready||state==='idle')return;
+  if(state==='done'){if(timestamp()-doneAt>.65)prepareRematch();return}
   if(state==='paused'){togglePause();return}
   const b=beatNow(),button=race.dual?$(pad):go;
   button.classList.add('pressed');clearTimeout(button.release);
@@ -237,7 +241,7 @@ function loop(now){
   }
   if(!ready||state==='paused'||(state!=='run'&&now-lastDraw<75))return;
   lastDraw=now;
-  let b=state==='idle'?-.6:race.b;
+  let b=race.b;
   if(state==='run'){
     schedule();b=beatNow();
     const held=b<releaseBeat;
@@ -261,9 +265,8 @@ $('sound').onclick=()=>{
   $('sound').blur();
 };
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
-$('resume').onclick=()=>{if(state==='done')begin();else togglePause();$('resume').blur()};
+$('resume').onclick=()=>{if(state==='done')prepareRematch();else togglePause();$('resume').blur()};
 start.onclick=()=>{begin();start.blur()};
-$('restart').onclick=()=>{begin();$('restart').blur()};
 for(const el of [go,lane,$('beat'),$('snap')]){
   const hit=()=>press(el.id==='snap'?'snap':'beat');
   el.addEventListener('pointerdown',e=>{
@@ -302,5 +305,5 @@ async function load(){
   prepareLobby();size();ready=true;reset();requestAnimationFrame(loop);
   document.body.dataset.ready='true';
 }
-load().catch(error=>{console.error(error);$('play').textContent=start.textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
+load().catch(error=>{console.error(error);$('play').textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
 

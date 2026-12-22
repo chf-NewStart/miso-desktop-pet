@@ -47,7 +47,9 @@ Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right an
 
 **Pause** sits below the counter between the two pads. In one-pad mode it moves to the top of the console. Press **P** on a keyboard to pause or resume.
 
-**Restart race** starts a new countdown with the same lineup, difficulty and pads. After the finish, choose **Start race again** for a rematch. Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
+After the finish, **Race again** lines up the same racers and keeps your settings. Press the red **START** key when you're ready. During a run, pressing **START** again restarts the countdown.
+
+Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
 
 A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than a Good tap at the same combo until you reach the speed limit.
 
@@ -63,7 +65,7 @@ First to 100 m wins. At 64 beats, the runner in front wins.
 ```
 
 A miss breaks the combo. Tap once per note and leave room for rests.
-Use **P** to pause or select **Race again** after the finish.
+Use **P** to pause or resume.
 
 ## Call a friend across your desktop
 
