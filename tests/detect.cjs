@@ -157,3 +157,57 @@ for(const rate of [8000,32000,44100,48000]){
   }
 }
 console.log('Pitch slide and syncopated hold checks passed');
+
+// A high bend masked for 40 ms by percussion should join across the
+// attack, but the same pitches separated by silence are two short notes.
+for(const rate of [8000,32000,44100,48000]){
+  for(const masked of [true,false]){
+    const song=track(rate,[[135,32]],.6);
+    for(const at of song.times)song.pcm[Math.round(at*rate)]=.97;
+    const start=song.times[9],q=60/135;
+    const at=Math.round(start*rate);
+    let phase=0,burst=0;
+    for(let j=0;j<1.76*rate;j++){
+      const t=j/rate;
+      if(t<2.5*q){
+        if(t%q>=.5*q&&t%q<.88*q)song.pcm[at+j]+=.32*Math.cos(2*Math.PI*295*t);
+      }else if(t>=1.32&&t<1.36){
+        if(j%Math.round(rate/4000)===0)burst=.4*noise();
+        if(masked)song.pcm[at+j]+=burst;
+      }else{
+        const frequency=t<1.32?395:480+60*Math.min(1,(t-1.36)/.24);
+        phase+=2*Math.PI*frequency/rate;
+        song.pcm[at+j]+=.32*Math.cos(phase);
+      }
+    }
+    const result=detectSong([song.pcm],rate);
+    const {notes}=songSection(result);
+    assert.deepEqual(result.holds.flatMap((s,i)=>s?[i]:[]),masked?[11]:[]);
+    if(!masked)continue;
+    for(let i=9;i<=11;i++){
+      assert(Math.abs(result.times[i]-song.times[i]-.5*q)<.015,'hit follows the attack');
+    }
+    assert(notes.slice(9,11).every(n=>n.heldBy==null&&n.end==null));
+    assert.equal(notes[13].heldBy,11,'the final beat belongs to the hold');
+    assert(Math.abs(result.holds[11]-1.5*q)<.03);
+  }
+}
+
+// Repeated attacks must stay separate, even at the same pitch. Some
+// plucks decay into the next hit, others leave a small gap.
+for(const rate of [8000,32000,44100,48000]){
+  for(const step of [0,22])for(const length of [.16,.18,.20,.22,.24,.25]){
+    const song=track(rate,[[120,22]],.6);
+    for(const at of song.times)song.pcm[Math.round(at*rate)]=.97;
+    for(let note=0;note<4;note++){
+      const offset=Math.round((song.times[8]+note*.25)*rate);
+      for(let j=0;j<rate*length;j++){
+        const t=j/rate;
+        song.pcm[offset+j]+=.4*Math.exp(-12*t)*Math.sin(2*Math.PI*(320+step*note)*t);
+      }
+    }
+    const result=detectSong([song.pcm],rate);
+    assert(!result.holds.some(Boolean),`merged plucks at ${rate} Hz, step ${step}, length ${length}`);
+  }
+}
+console.log('Separate attacks and masked rise checks passed');

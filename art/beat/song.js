@@ -115,7 +115,7 @@ async function decodeSong(source,current){
   return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
 }
 // Unversioned maps predate the updated hold detector.
-const songDetectorVersion=2;
+const songDetectorVersion=3;
 function analyzeSong(buffer){
   const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
   return {...detectSong(channels,buffer.sampleRate),detectorVersion:songDetectorVersion};
