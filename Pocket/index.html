@@ -795,7 +795,7 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
     </button>
     <button id="side1" class="fighter" aria-label="Pick AI racer" aria-pressed="false">
       <canvas width="600" height="500" id="hero1"></canvas>
-      <span class="fighterName"><small id="enemy">AI RIVAL</small><b id="name1">Sardaar</b></span>
+      <span class="fighterName"><small id="enemy">AI RIVAL</small><b id="name1">Ittisak</b></span>
     </button>
     <span class="versus" aria-hidden="true">VS</span>
   </div>
@@ -1917,7 +1917,7 @@ async function load(){
   }));
   selectors.forEach((sel,i)=>{
     for(const name of names)sel.add(new Option(name,name));
-    sel.value=i?'Sardaar':'Houfu';
+    sel.value=i?'Ittisak':'Houfu';
     sel.onchange=()=>{if(sel.value===selectors[1-i].value){
       if(ghost){sel.value=race.players[i].name;return}
       selectors[1-i].value=race.players[i].name;
