@@ -3208,26 +3208,55 @@ function detectSong(channels,sampleRate){
       left=peak;peak=corr;
     }
   }
-  // A note can have vibrato and brief interruptions from drum attacks.
-  // Reject short hits, long background drones, and runs dominated by gaps.
+  // Follow a smooth pitch bend from one voiced frame to the next. Keep
+  // the overall range within half an octave so a scale cannot become one hold.
   const threshold=loudest*.0004;
   let beat=0,lastHold=-4;
   for(let f=0;f<pitch.length;f++){
     if(!pitch[f]||power[f]<threshold)continue;
-    const tolerance=Math.max(1,.09*pitch[f]);
-    let last=f,count=1;
+    let last=f,count=1,low=pitch[f],high=pitch[f];
     for(let j=f+1;j<pitch.length&&j<=last+3;j++){
-      if(power[j]>=threshold&&Math.abs(pitch[j]-pitch[f])<=tolerance){last=j;count++}
+      const lag=pitch[j];
+      if(!lag||power[j]<threshold)continue;
+      if(Math.abs(lag-pitch[last])>Math.max(1,.10*pitch[last]))continue;
+      const min=Math.min(low,lag),max=Math.max(high,lag);
+      if(max>min*Math.SQRT2)continue;
+      low=min;high=max;last=j;count++;
     }
     const span=last-f+1,onset=start+f*stepSec,end=Math.min(stop,start+(last+1)*stepSec);
     f=last;
     if(span<12||span*stepSec>6||count<span*.72)continue;
-    while(beat<times.length&&times[beat]<onset-.16)beat++;
+    // Anchor syncopated sustained sounds to the beat under the onset.
+    // A one-frame margin accommodates the analysis window straddling a hit.
+    while(beat+1<times.length&&times[beat+1]<=onset+stepSec)beat++;
     if(beat>=times.length-1)break;
-    const duration=end-times[beat];
-    if(duration>=.48&&beat>=lastHold+4){
-      holds[beat]=duration;
-      lastHold=beat;
+    let head=beat;
+    const q=times[beat+1]-times[beat];
+    if(times[beat+1]-onset<.35*q)head++;
+    if(head>=times.length-1)break;
+    // A run of syncopated accents resolving into a pitch slide plays as
+    // one gesture. Require an accent between beats in each interval,
+    // with a real dip before each, to exclude a continuous backing tone.
+    if(beat>=2&&head===beat&&high>=1.15*low&&end-times[beat-2]<=2.4){
+      let pickup=true;
+      for(let i=beat-2;i<=beat;i++){
+        const spacing=times[i+1]-times[i];
+        const middle=times[i]+spacing/2;
+        const before=Math.round((middle-start-.09)/stepSec);
+        const after=Math.round((middle-start+.08)/stepSec);
+        const center=Math.round(middle*hz),radius=Math.round(.1*spacing*hz);
+        let accent=0;
+        for(let k=center-radius;k<=center+radius;k++)accent=Math.max(accent,pulse[k]);
+        if(accent<.45||!(power[after]>=threshold&&power[before]<=.08*power[after])){
+          pickup=false;break;
+        }
+      }
+      if(pickup)head-=2;
+    }
+    const duration=end-times[head];
+    if(duration>=.48&&head>=lastHold+4){
+      holds[head]=duration;
+      lastHold=head;
     }
   }
   return {bpm,times,pads,holds};
@@ -3490,6 +3519,12 @@ async function decodeSong(source,current){
   if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
   return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
 }
+// Unversioned maps predate the updated hold detector.
+const songDetectorVersion=2;
+function analyzeSong(buffer){
+  const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
+  return {...detectSong(channels,buffer.sampleRate),detectorVersion:songDetectorVersion};
+}
 // A movie may arrive with an audio extension or MIME type. Keep only formats
 // identified as standalone audio here, or a new audio-only recordingAudio blob.
 async function standaloneAudio(file){
@@ -3537,8 +3572,7 @@ songFile.onchange=async()=>{
     if(buffer.duration>600){error='Choose a clip up to 10 minutes long.';return}
     $('songStatus').textContent='Finding the beat…';
     error='Couldn’t find a steady beat. Try a section with clearer drums.';
-    const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
-    const map=detectSong(channels,buffer.sampleRate);
+    const map=analyzeSong(buffer);
     if(map.times.length<16){
       error='That clip has fewer than 16 beats. Try a longer section with clear drums.';
       return;
@@ -3673,7 +3707,7 @@ function showSongEditor(){
 $('saveSong').onclick=async()=>{
   const section=draftSong;
   if(!section?.map.source||$('saveSong').disabled||$('songEditor').inert)return;
-  const {source,name,bpm,times,pads,holds,saved}=section.map;
+  const {source,name,bpm,times,pads,holds,detectorVersion,saved}=section.map;
   const {index,shift,first}=section;
   stopPreview();
   const ticket=++loadTicket;
@@ -3693,7 +3727,7 @@ $('saveSong').onclick=async()=>{
         // Re-importing the original file should preserve a custom title.
         if(item.result&&!section.map.renamed)title=item.result.name;
         catalog.put({id,name:title,bpm:section.bpm,first,updated:Date.now()});
-        audio.put({bytes,type:source.type,bpm,times,pads,holds,saved:{id,index,shift}},id);
+        audio.put({bytes,type:source.type,bpm,times,pads,holds,detectorVersion,saved:{id,index,shift}},id);
       };
     });
     section.map.name=title;
@@ -3723,6 +3757,14 @@ async function reopenSong({id,name}){
     delete map.bytes;
     map.buffer=await decodeSong(map.source,current);
     if(!current())return;
+    // Refresh in memory only. Keep the saved chart playable if detection
+    // fails or would cut short the player's selected excerpt.
+    if((map.detectorVersion??1)<songDetectorVersion){
+      try{
+        const updated=analyzeSong(map.buffer);
+        if(updated.times.length>=Math.min(map.times.length,map.saved.index+beats))Object.assign(map,updated);
+      }catch{/* Fall back to the saved beat map. */}
+    }
     draftSong=songSection(map,map.saved.index,map.saved.shift);
     showSongEditor();
     $('previewSong').focus();
