@@ -57,7 +57,7 @@ header{margin:0 2px 15px}
 #charge i{height:27px;width:12px;background:#eae7dc;border-radius:3px;border:1px solid #c3beae}
 #charge i.lit{background:#ffba2d;border-color:#c57814}
 .instructions{flex-wrap:wrap;font-size:14px;color:#4e5667;margin:17px 3px 0;gap:9px}
-.instructions p{margin:0}#restart{min-height:32px;border:0;background:transparent;font-size:14px;padding:2px}
+.instructions p{margin:0}
 #tips #back{position:relative;display:inline-grid;place-items:center;min-width:48px;padding:0}
 #tips #back::after{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
 [hidden]{display:none!important}
@@ -100,19 +100,15 @@ main{max-width:100%;width:min(1080px,96%)}
 #snap i{transform:rotate(45deg);border-radius:4px;width:21px;height:21px;box-shadow:inset 0 0 0 3px #89e1ff}
 .pad kbd{font:800 15px system-ui;border:1.5px solid;border-radius:6px;min-width:27px;padding:3px 6px;background:#ffffff85;box-shadow:0 1px 0}
 .pad.pressed,.pad:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 4px #15254430;filter:brightness(1.15)}
-#start{position:absolute;z-index:1;left:50%;top:17%;transform:translate(-50%,-50%);background:var(--sun);box-shadow:0 3px var(--ink);font-weight:900;white-space:nowrap;font-size:18px;min-height:42px;padding:6px 24px}
-#start:active:not(:disabled){transform:translate(-50%,calc(-50% + 3px))}
 #result>div{max-width:95%;min-width:min(340px,94%)}
 #resume{min-height:40px}
 .instructions{justify-content:flex-start;column-gap:18px}
-#restart{margin-left:auto;order:3}
 #hint{font-weight:750}
 @media(pointer:coarse){.keys,kbd{display:none}#pads{max-width:660px}.pad{height:clamp(80px,15dvh,145px)}}
 @media(max-width:910px){.brand svg{width:32px;height:32px}nav{gap:5px}nav select,nav button{padding:5px 8px;font-size:14px}.metric{min-width:90px}.controls{padding-inline:14px}.pad{gap:8px;padding:5px 8px}}
 @media(max-width:730px){
   .sound span,.keys{display:none}.brand{gap:7px}.controls{padding-inline:10px}.metric{min-width:66px}
   #pads{gap:10px}.instructions{justify-content:center;column-gap:12px}
-  #restart{margin-left:0}#start{font-size:16px;min-height:36px;padding:6px 19px}
   #result>div{padding:9px 12px}#result h2{font-size:22px}
 }
 @media(max-width:650px){
@@ -138,7 +134,7 @@ main{max-width:100%;width:min(1080px,96%)}
   #remaining{font-size:13px}#remaining small{display:none}
   .stage{border-radius:15px}
   #course{height:clamp(119px,calc(100dvh - 221px),255px)}
-  #lane{height:clamp(52px,15dvh,75px)}#start{min-height:30px;font-size:14px;padding:3px 13px}
+  #lane{height:clamp(52px,15dvh,75px)}
   .controls{display:flex;padding:6px 9px 9px;gap:9px}
   .metric{min-width:65px}.metric div,.metric:last-child div{display:block}
   .pad,#go{height:clamp(42px,14dvh,68px);border-radius:13px;font-size:17px}
@@ -177,8 +173,7 @@ main{max-width:100%;width:min(1080px,96%)}
 .tile[aria-pressed=true]{border-color:#ffe154;box-shadow:0 0 0 2px #ffe154,0 5px 0 #a74e20;transform:translateY(-3px) skew(-5deg)}
 .tile:hover:not(:disabled){border-color:white;filter:none}
 .actions{display:flex;align-items:center;justify-content:center;gap:clamp(9px,2.2vw,26px);margin-top:22px}
-.actions button{background:transparent;border:2px solid #92a7c8;color:white;font-weight:800;min-height:45px;padding:7px 13px;min-width:16%}
-.actions #play{background:var(--amber);font-size:clamp(19px,2.2vw,25px);color:#192439;font-weight:1000;letter-spacing:-.025em;border-color:#ffe990;box-shadow:0 4px #ba5d20;min-width:34%;padding:8px 15px}
+.actions button{background:var(--navy);border:2px solid #92a7c8;color:white;font-weight:800;min-height:45px;padding:7px 13px;min-width:16%}
 .invite svg{width:17px;vertical-align:-3px;margin-right:7px;fill:currentColor}
 #lobbyTip{font-size:14px;color:#495674;margin:18px 0 4px}
 #lobbyTip i{font-style:normal;color:#af3018}#lobbyTip i+i{color:#125ea8}
@@ -201,7 +196,6 @@ main{max-width:100%;width:min(1080px,96%)}
   .selectPanel{padding:10px 12px 15px}
   .tile b{font-size:12px;line-height:1.5}
   #choose{margin-bottom:10px}#invite span{display:none}.actions button{padding:5px 9px;font-size:13px}
-  .actions #play{font-size:17px;min-width:37%;padding:7px 10px}
   .actions{gap:9px}.invite svg{width:14px;margin-right:4px}.tile em{font-size:33px}
   #lobbyTip{margin:13px 8px 0}
 }
@@ -210,7 +204,7 @@ main{max-width:100%;width:min(1080px,96%)}
   #roster{max-width:min(98%,146dvh);gap:7px}.tile b{display:none}.tile em{font-size:12dvh}
   .fighterName b{font-size:6.2dvh}.fighterName small{font-size:10px}
   #choose{font-size:14px;margin-bottom:7px}.actions{margin-top:10px}
-  .actions button,.actions #play{font-size:14px;min-height:32px;padding:3px 13px}
+  .actions button{font-size:14px;min-height:32px;padding:3px 13px}
   .tile[data-side]::before{font-size:9px}#lobbyTip{margin:9px 0 0}
   #invite span{display:none}
 }
@@ -274,6 +268,37 @@ main{max-width:100%;width:min(1080px,96%)}
 @media(max-width:575px){.selection path{stroke-width:5px}#choose{font-size:16px;margin-bottom:11px}.actions #swap{min-width:0}.fighter[aria-pressed=true] canvas{filter:drop-shadow(2px 0 #ffffc4) drop-shadow(-2px 0 #ffffc4) drop-shadow(0 -2px #ffffc4)}}
 @media(orientation:landscape) and (max-height:560px){#choose{font-size:14px;margin:0 0 8px}.selection path{stroke-width:5px}.arena{height:36dvh}}
 
+/* The START key sits in a dark socket on the case, below the screen. */
+.actions .startKey,#tips .startKey{
+  position:relative;isolation:isolate;flex:none;white-space:nowrap;
+  width:clamp(100px,23vw,136px);min-width:0;height:46px;min-height:44px;
+  padding:0 0 4px 3px;border:3px solid #20162d;border-radius:28px;
+  background:#511928;color:#fff8e9;
+  box-shadow:0 -2px 1px #251736,0 2px 1px #fff7,inset 0 2px 4px #180817;
+  font:950 15px/1 ui-rounded,system-ui,sans-serif;letter-spacing:.14em;
+  text-transform:uppercase;text-shadow:0 -1px 1px #891122,0 1px #960d25;
+  transition:padding 80ms ease-out
+}
+.startKey::before{
+  content:'';position:absolute;inset:1px 1px 5px;z-index:-1;border-radius:inherit;
+  background:linear-gradient(#ff6860 0%,#f13338 32%,#db1829 80%,#b71122);
+  box-shadow:inset 0 2px 1px #ffb7a6,inset 0 -2px 2px #b30922,0 4px #800b1c;
+  transition:transform 80ms ease-out,box-shadow 80ms ease-out
+}
+.actions .startKey:active:enabled,#tips .startKey:active:enabled{
+  padding-top:6px;transform:none;transition:none
+}
+.startKey:active:enabled::before{
+  transform:translateY(3px);box-shadow:inset 0 2px 3px #9d1222,0 1px #800b1c;transition:none
+}
+@media(orientation:landscape) and (max-height:560px){
+  .actions .startKey,#tips .startKey{height:32px;min-height:32px;width:96px;font-size:12px}
+}
+@media(max-width:370px){
+  .actions .startKey,#tips .startKey{width:88px;font-size:13px}
+  .actions button{min-width:0;padding-inline:6px}
+}
+
 /* The pad's hit area stays put as its keycap travels down into the socket. */
 html{background:#15142c}
 body{min-height:100dvh;background:radial-gradient(ellipse at 50% -20%,#44426d,transparent 75%),#15142c;color:#f8f6ff;-webkit-tap-highlight-color:transparent}
@@ -291,9 +316,7 @@ nav select{color-scheme:dark}#bests{color:#242345}
 .selectPanel,#controls{background:var(--case);border:1px solid #8e86da;box-shadow:inset 0 2px 2px #fff4,inset 0 -5px 1px #271e62,inset 3px 1px 4px #e9e2ff30,inset -3px 1px 4px #27205460}
 .selectPanel{border-top:6px solid #111127;padding-bottom:23px}
 #lobbyTip{margin:14px auto 0;font-size:13px}
-.actions #play,.actions #invite,#swap,#back,#restart,#challenge{background:linear-gradient(#43465c,#21223c);color:white;border:2px solid #111129;border-radius:24px;box-shadow:inset 0 2px 1px #ffffff50,0 3px 0 #0f1020,0 4px 1px #d1cfff66;font-weight:850}
-.actions #play{background:linear-gradient(#ffe782,#ffc236);color:#31233a;box-shadow:inset 0 2px 2px #fff7c5,0 4px 0 #823e1a,0 6px 0 #1d1740}
-#restart{padding:4px 11px;font-size:13px}
+.actions #invite,#swap,#back,#challenge{background:linear-gradient(#43465c,#21223c);color:white;border:2px solid #111129;border-radius:24px;box-shadow:inset 0 2px 1px #ffffff50,0 3px 0 #0f1020,0 4px 1px #d1cfff66;font-weight:850}
 .stage{color:var(--ink);border-radius:24px;background:#16172e}
 .stats{background:linear-gradient(#fffef5,#eeedf6)}
 #controls{position:relative;color:#f7f5ff;padding:20px clamp(10px,3vw,30px) 27px;border-top:7px solid #111127;isolation:isolate}
@@ -396,7 +419,7 @@ nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px sol
 #controls #snap i{width:clamp(21px,6.1vw,35px);max-width:35px;margin-bottom:0}
 #controls.dual .pad:before,#controls #go:before{box-shadow:0 -3px 2px #292344,0 3px 1px #b2a6ff,inset 0 6px 7px #0c0a29,0 0 0 5px #403779,0 0 0 6px #2f2756,0 3px 1px 6px #aea3ef}
 #tips{margin:8px 3% 0;justify-content:center;color:#eeeaff;font-size:13px;text-align:center}
-#tips #restart{order:2;margin-left:0}#tips p{order:3}#tips p:last-child{display:none}
+#tips p{order:3}#tips p:last-child{display:none}
 #controls .metric #charge{transform:none}
 #controls.dual .pad{font-size:clamp(13px,1.85vw,18px)}
 #course{height:clamp(166px,min(32dvh,55vw),335px)}
@@ -421,7 +444,7 @@ nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px sol
   .who select{font-size:14px;min-width:0;max-width:100%}.runner .who strong{font-size:9px}
   #tips{margin:7px 0 2px;font-size:11px}#tips p{width:100%;margin-top:2px}
   #controls #go{font-size:11px}
-  .instructions #restart,#back,#challenge{padding:5px 9px;font-size:12px}
+  #back,#challenge{padding:5px 9px;font-size:12px}
   #lobbyTip{font-size:12px;margin:12px 3px 6px}
   #controls:not(.dual):after{display:none}
 }
@@ -621,6 +644,13 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   #controls.dual #snap{grid-column:4}
   #controls.dual #pause{grid-column:3;grid-row:1/3}
 }
+#lobby .actions{margin-top:clamp(12px,2.1dvh,21px)}
+#lobby .actions #invite,#lobby .actions #swap{min-width:0}
+#tips .startKey{order:1}
+#tips #challenge{order:2}
+@media(orientation:landscape) and (max-height:560px){
+  #lobby .actions{margin-top:8px}
+}
 
 </style>
 <meta name="application-name" content="Beat Sprint">
@@ -781,11 +811,11 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
   <div class="selectPanel">
     <h2 id="choose" aria-live="polite">Choose your racer</h2>
     <div id="roster" role="group" aria-labelledby="choose"></div>
-    <div class="actions">
-      <button id="swap" hidden>Play AI</button>
-      <button id="play" disabled>Loading…</button>
-      <button class="invite" id="invite" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10L16 5M8 14L16 19" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4.5" r="4"/><circle cx="18" cy="19.5" r="4"/></svg>Invite<span> a friend</span></button>
-    </div>
+  </div>
+  <div class="actions">
+    <button id="swap" hidden>Play AI</button>
+    <button id="play" class="startKey" aria-label="Start race" disabled>Loading…</button>
+    <button class="invite" id="invite" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10L16 5M8 14L16 19" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4.5" r="4"/><circle cx="18" cy="19.5" r="4"/></svg>Invite<span> a friend</span></button>
   </div>
   <p id="lobbyTip" aria-live="polite"></p>
 </section>
@@ -805,7 +835,6 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
 </div>
 <div class="track">
  <canvas id="course" aria-label="You run in the top lane. Your AI rival runs in the bottom lane."></canvas>
- <button id="start" disabled>Loading…</button>
  <div id="cue"></div><div id="feedback"></div>
  <div id="result" hidden><div><h2 id="title"></h2><p id="details"></p><button id="resume" hidden>Resume</button></div></div>
 </div>
@@ -827,8 +856,9 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
      <path d="M2 17.5v-1C2 13.8 5 12 9 12s7 1.8 7 4.5v1M16 2.8a3.5 3.5 0 0 1 0 6.4M18 12.5c2.5.7 4 2.1 4 4v1"/>
    </svg>
  </button>
+ <button id="start" class="startKey" type="button" aria-label="Start race" disabled>Start</button>
  <button id="challenge" hidden>Challenge a friend</button>
- <p><span id="hint">Match the shape at the gold ring.</span> <b>Four hits in a row</b> trigger Fast mode.</p><button id="restart">↺ Restart race</button>
+ <p><span id="hint">Match the shape at the gold ring.</span> <b>Four hits in a row</b> trigger Fast mode.</p>
  <p>Reach 100 m first or lead after 64 beats. <span class="keys">Press P to pause.</span></p>
 </div>
 </main>
@@ -1634,16 +1664,19 @@ function configure(){
 }
 function reset(){
   stopMusic();
-  $('restart').hidden=false;
   state='idle';flash=0;
   $('pause').disabled=true;$('pause').textContent='Pause';
   $('result').hidden=true;$('feedback').textContent=$('cue').textContent='';
   for(const s of settings)s.disabled=false;
-  start.hidden=false;start.textContent='Start race';
-  for(const el of [start,go,$('beat'),$('snap')])el.disabled=!ready;
+  start.disabled=!ready;start.setAttribute('aria-label','Start race');
+  for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=true;
   if(ready)configure();
+}
+function prepareRematch(){
+  reset();
+  start.focus({preventScroll:true});
 }
 // Taps, movement and count-ins share a monotonic clock. WebKit can leave
 // resume() pending or report a running audio context with a frozen playhead.
@@ -1674,7 +1707,8 @@ function updateMusic(){
 }
 function begin(){
   if(!ready)return;
-  reset();showTrack();start.hidden=true;
+  reset();showTrack();start.setAttribute('aria-label','Restart race');
+  for(const el of [go,$('beat'),$('snap')])el.disabled=false;
   for(const s of settings)s.disabled=true;
   releaseBeat=-approach;
   countLength=remainingClicks=4;
@@ -1714,24 +1748,24 @@ function schedule(){
 }
 function done(){
   state='done';doneAt=timestamp();const outcome=race.result(),p=race.players[0],r=race.players[1];
-  $('restart').hidden=true;
+  start.setAttribute('aria-label','Start race');
   if(music){
     stopMusic();
     try{music=createMusic(context);music.mute(muted);music.hit(outcome)}catch{stopMusic()}
   }
-  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Start race again';$('pause').disabled=true;
+  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Race again';$('pause').disabled=true;
   $('feedback').textContent=$('cue').textContent='';
   $('title').textContent={win:'You win!',loss:label()+' wins',tie:'Dead heat!'}[outcome];
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
-  go.querySelector('span').textContent='Start race again';
+  go.querySelector('span').textContent='Race again';
   $('challenge').hidden=false;
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
 function press(pad='beat'){
-  if(!ready)return;
-  if(state==='idle'||state==='done'){if(state==='idle'||timestamp()-doneAt>.65)begin();return}
+  if(!ready||state==='idle')return;
+  if(state==='done'){if(timestamp()-doneAt>.65)prepareRematch();return}
   if(state==='paused'){togglePause();return}
   const b=beatNow(),button=race.dual?$(pad):go;
   button.classList.add('pressed');clearTimeout(button.release);
@@ -1845,7 +1879,7 @@ function loop(now){
   }
   if(!ready||state==='paused'||(state!=='run'&&now-lastDraw<75))return;
   lastDraw=now;
-  let b=state==='idle'?-.6:race.b;
+  let b=race.b;
   if(state==='run'){
     schedule();b=beatNow();
     const held=b<releaseBeat;
@@ -1862,9 +1896,8 @@ function loop(now){
   showLane(b);display();
 }
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
-$('resume').onclick=()=>{if(state==='done')begin();else togglePause();$('resume').blur()};
+$('resume').onclick=()=>{if(state==='done')prepareRematch();else togglePause();$('resume').blur()};
 start.onclick=()=>{begin();start.blur()};
-$('restart').onclick=()=>{begin();$('restart').blur()};
 for(const el of [go,lane,$('beat'),$('snap')]){
   const hit=()=>press(el.id==='snap'?'snap':'beat');
   el.addEventListener('pointerdown',e=>{
@@ -1903,7 +1936,7 @@ async function load(){
   prepareLobby();size();ready=true;reset();requestAnimationFrame(loop);
   document.body.dataset.ready='true';
 }
-load().catch(error=>{console.error(error);$('play').textContent=start.textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
+load().catch(error=>{console.error(error);$('play').textContent='Reload the file';$('details').textContent='Artwork unavailable.'});
 
 
 // Invitations are self-contained. The fragment is never sent to the web server.
@@ -1979,7 +2012,8 @@ function syncRoster(){
   $('enemy').textContent=ghost?'Replay':'AI RIVAL';$('opponent').textContent=ghost?'FRIEND':'AI';
   $('swap').hidden=!ghost;
   $('choose').textContent=ghost?'Beat your friend':choosing?'Choose your rival':'Choose your racer';
-  $('play').textContent=ghost?'Race replay':'Start race';
+  $('play').textContent='Start';
+  $('play').setAttribute('aria-label',ghost?'Race replay':'Start race');
   $('play').disabled=$('swap').disabled=$('invite').disabled=false;
   $('lobbyTip').textContent=badInvite?'That invite was incomplete. Pick a new matchup.':ghost?
     'Your friend’s recorded run as '+picks[1]+' is ready. Pick your racer to challenge it.':
