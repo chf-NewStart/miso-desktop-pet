@@ -390,8 +390,8 @@ nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px sol
 .glass{position:relative;border:clamp(7px,1.5vw,14px) solid #13131e;overflow:hidden;border-radius:clamp(15px,3vw,27px);background:#151625;box-shadow:0 -3px 1px #312957,0 2px 2px #cdc6ff,0 0 0 3px #453d79}
 .glass:after{content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;background:linear-gradient(126deg,#ffffff16 0 14%,#ffffff04 14.2% 23%,transparent 23.3%);box-shadow:inset 0 3px 7px #09092180,inset 0 -1px 3px #fff3}
 #controls.dual .pad{height:clamp(90px,min(27vw,16dvh),170px)}
-#controls .pad i{width:clamp(18px,5.4vw,34px)}
-#controls #snap i{width:clamp(16px,4.4vw,29px)}
+#controls .pad i{width:clamp(26px,7.5vw,43px);max-width:43px;margin-bottom:0}
+#controls #snap i{width:clamp(21px,6.1vw,35px);max-width:35px;margin-bottom:0}
 #controls.dual .pad:before,#controls #go:before{box-shadow:0 -3px 2px #292344,0 3px 1px #b2a6ff,inset 0 6px 7px #0c0a29,0 0 0 5px #403779,0 0 0 6px #2f2756,0 3px 1px 6px #aea3ef}
 #tips{margin:8px 3% 0;justify-content:center;color:#eeeaff;font-size:13px;text-align:center}
 #tips #restart{order:2;margin-left:0}#tips p{order:3}#tips p:last-child{display:none}
@@ -405,7 +405,7 @@ nav select,nav button{background:linear-gradient(#373449,#1c1c31);border:1px sol
   #controls .pad i{width:clamp(17px,3dvh,30px)}#controls #snap i{width:clamp(15px,2.6dvh,25px)}
   #controls.dual .pad{font-size:15px}
   #controls.dual{grid-template-columns:1fr clamp(90px,16vw,158px) 1fr}
-  html:not(.touchDeck) #hint{font-size:0}html:not(.touchDeck) #hint:before{content:'F  ○  Beat    /    J  ◆  Snap. ';white-space:pre;font-size:13px}
+  html:not(.touchDeck) #hint{font-size:0}html:not(.touchDeck) #hint:before{content:'○  F    /    ◇  J     ';white-space:pre;font-size:13px}
   html:not(.touchDeck) main:has(#go:not([hidden])) #hint:before{content:'Space to tap. '}
 }
 @media(max-width:730px){
@@ -769,8 +769,8 @@ header nav #bests,header nav #pause{background:linear-gradient(#48475a,#242438);
 </div><div class="controls" id="controls">
  <div class="metric"><div><small>COMBO</small><b id="combo">0×</b></div></div>
  <div id="pads" role="group" aria-label="Drum pads">
-   <button id="beat" class="pad" disabled aria-keyshortcuts="F D Space"><i aria-hidden="true"></i>Beat <kbd>F</kbd></button>
-   <button id="snap" class="pad" disabled aria-keyshortcuts="J K"><i aria-hidden="true"></i>Snap <kbd>J</kbd></button>
+   <button id="beat" class="pad" disabled aria-keyshortcuts="F D Space" aria-label="Left pad, circle"><i aria-hidden="true"></i><kbd>F</kbd></button>
+   <button id="snap" class="pad" disabled aria-keyshortcuts="J K" aria-label="Right pad, diamond"><i aria-hidden="true"></i><kbd>J</kbd></button>
  </div>
  <button id="go" hidden disabled><span>Tap to the beat</span><kbd>SPACE</kbd></button>
  <div class="metric"><div><small id="power">FAST MODE</small><div id="charge"><i></i><i></i><i></i><i></i></div></div></div>
@@ -1574,8 +1574,8 @@ function configure(){
   course.setAttribute('aria-label','You run in the top lane. '+(ghost?'A replay of your friend':'Your AI rival')+' runs in the bottom lane.');
   $('controls').classList.toggle('dual',race.dual);
   pads.hidden=!race.dual;go.hidden=race.dual;
-  $('hint').textContent=race.dual?'Circle for Beat, diamond for Snap. Tap at the ring.':(touchDeck?'Tap as each note reaches the gold ring.':'Tap or press Space at the gold ring.');
-  lane.setAttribute('aria-label',touchDeck?$('hint').textContent:race.dual?'Match circles with F or Beat and diamonds with J or Snap at the gold ring.':'Press Space or tap when each note reaches the gold ring.');
+  $('hint').textContent=race.dual?'Circle on the left, diamond on the right. Tap at the ring.':(touchDeck?'Tap as each note reaches the gold ring.':'Tap or press Space at the gold ring.');
+  lane.setAttribute('aria-label',touchDeck?$('hint').textContent:race.dual?'Match circles with the left pad or F and diamonds with the right pad or J at the gold ring.':'Press Space or tap when each note reaches the gold ring.');
   lane.style.cursor=race.dual?'default':'pointer';
   race.feedback=feedback;
   race.players.forEach((p,i)=>portrait($('portrait'+i),p.name));
