@@ -44,11 +44,17 @@ async function test(scenario){
   run(source);
   await settle();
   assert.equal(sandbox.document.body.dataset.ready,'true');
-  $('rival').value='Ittisak';
+  assert.equal($('name0').textContent,'Houfu');
+  assert.equal($('name1').textContent,'Ittisak');
+  const matchup=scenario==='frozen'?'Houfu,Sardaar':'Houfu,Ittisak';
+  if(scenario==='frozen'){
+    $('side1').onclick();
+    run("pick('Sardaar')");
+  }
   if(scenario==='muted')$('sound').onclick();
   const tap=(pad='beat')=>$(pad).pointerdown({button:0,preventDefault(){}});
   function checkMatchup(){
-    assert.equal(run('race.players.map(p=>p.name).join()'),'Houfu,Ittisak');
+    assert.equal(run('race.players.map(p=>p.name).join()'),matchup);
     assert.ok(run('race.dual && race.level.bpm===138'));
     assert.equal(run('muted'),scenario==='muted');
   }

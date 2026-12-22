@@ -295,7 +295,7 @@ async function load(){
   }));
   selectors.forEach((sel,i)=>{
     for(const name of names)sel.add(new Option(name,name));
-    sel.value=i?'Sardaar':'Houfu';
+    sel.value=i?'Ittisak':'Houfu';
     sel.onchange=()=>{if(sel.value===selectors[1-i].value){
       if(ghost){sel.value=race.players[i].name;return}
       selectors[1-i].value=race.players[i].name;
