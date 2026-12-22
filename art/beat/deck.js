@@ -38,16 +38,89 @@ function installSelector(input, caption, labels) {
 }
 const syncPads=installSelector(mode,'Pads',['2','1']);
 const syncTempo=installSelector(level,'Speed',['Easy','Normal','Hard']);
+// The roster and track share one physical display. Keep both pads mounted
+// throughout the race, even when either hand can play a single-pad chart.
+const glass=track.querySelector('.glass'),backKey=$('back');
+glass.append(lobby);
+tips.append($('songs'));
+$('songs').setAttribute('aria-label','Music');
+$('resume').after($('challenge'));
+const pickerActions=lobby.querySelector('.actions');
+const playing=document.createElement('span');
+playing.id='selectedSong';
+$('play').after(playing);
+for(const dir of [-1,1]){
+  const arrow=document.createElement('button');
+  arrow.className='rosterArrow';
+  arrow.setAttribute('aria-label',dir<0?'Previous racer':'Next racer');
+  arrow.innerHTML='<svg viewBox="0 0 28 18" aria-hidden="true"><path fill="currentColor" d="M0 9 9 0h5L7 7h20v4H7l7 7H9Z"/></svg>';
+  arrow.onclick=()=>moveSelection(dir);
+  if(dir<0)pickerActions.prepend(arrow);else pickerActions.append(arrow);
+}
+pads.append($('pause'));
+function moveSelection(direction){
+  if(!canConfirm()||readyTimer!==null)return;
+  const other=selectors[1-choosing].value;
+  const available=racers.filter(name=>name!==other);
+  const pos=available.indexOf(selectors[choosing].value);
+  pick(available[(pos+direction+available.length)%available.length]);
+}
+for(const [id,dir] of [['beat',-1],['snap',1]]){
+  $(id).addEventListener('pointerdown',e=>{if(e.button===0)moveSelection(dir)});
+  $(id).addEventListener('click',e=>{if(e.detail===0)moveSelection(dir)});
+}
+const raceStart=start.onclick;
+start.onclick=()=>{if(lobby.hidden)raceStart();else pressReady()};
+backKey.onclick=()=>{if(lobby.hidden)showLobby();else if(canConfirm()&&!ghost)selectSide(1-choosing)};
+window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||!canConfirm()||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+  const dir={ArrowLeft:-1,KeyD:-1,KeyF:-1,ArrowRight:1,KeyJ:1,KeyK:1}[e.code];
+  if(dir){
+    e.preventDefault();
+    if(!e.repeat){
+      const button=$(dir<0?'beat':'snap');
+      button.classList.add('pressed');clearTimeout(button.release);
+      button.release=setTimeout(()=>button.classList.remove('pressed'),100);
+      moveSelection(dir);
+    }
+  }else if(!ghost&&(e.code==='ArrowUp'||e.code==='ArrowDown')){
+    e.preventDefault();if(!e.repeat)selectSide(1-choosing);
+  }else if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){
+    e.preventDefault();if(!e.repeat)pressReady();
+  }
+});
+function songLabel(){
+  $('songs').title=localSong?.map.name||'Music';
+  playing.hidden=!localSong;
+  playing.textContent=localSong?'♫ '+localSong.map.name:'';
+}
+songBox.addEventListener('close',songLabel);
 const baseSyncRoster=syncRoster;
 syncRoster=()=>{
   baseSyncRoster();syncPads();syncTempo();
-  // Move the same Pause button so its keyboard, focus and resume actions agree.
-  const pause=$('pause');
-  if(race.dual){
-    if(pause.parentElement!==pads)pads.append(pause);
-  }else if(pause.parentElement===pads)$('sound').after(pause);
+  const picking=!lobby.hidden;
+  track.hidden=tips.hidden=$('pause').hidden=false;
+  track.setAttribute('aria-label',picking?'Choose racers':'Rhythm race');
+  track.classList.toggle('selecting',picking);
+  $('songs').hidden=false;
+  $('songs').disabled=!!ghost;
+  songLabel();
+  $('controls').classList.add('dual');
+  pads.hidden=false;go.hidden=true;
+  pads.setAttribute('aria-label',picking?'Racer selection':'Drum pads');
+  backKey.disabled=picking&&!!ghost;
+  backKey.setAttribute('aria-label',picking?'Switch between you and the AI':'Racers');
+  start.setAttribute('aria-label',picking?'Ready, line up racers':'Start race');
+  $('beat').setAttribute('aria-label',picking?'Previous racer':'Left pad, circle');
+  $('snap').setAttribute('aria-label',picking?'Next racer':race.dual?'Right pad, diamond':'Right pad, same beat');
+  if(!picking)scoreDisplay(0);
+  if(picking){
+    $('beat').disabled=$('snap').disabled=false;
+    $('choose').textContent=ghost?'Beat your friend':choosing?'Choose rival':'Choose racer';
+    scoreDisplay(racers.indexOf(selectors[choosing].value)+1);
+    $('charge').querySelectorAll('i').forEach(el=>el.classList.remove('lit'));
+  }
 };
-
 // Stepped game volume never changes device volume. A tap cycles the knob,
 // and dragging or arrow keys choose a position without wrapping.
 const volumeKnob=$('sound');

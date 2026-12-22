@@ -330,11 +330,13 @@ async function test(scenario){
     assert.equal(run('race.replayCode()'),'');
     assert.ok(starts.at(-1).transport.stopped);
   }
-  assert.equal($('resume').textContent,'Race again');
-  assert.ok(!$('result').hidden&&!$('resume').hidden);
-  // Race again and the red button both return to the lineup from results.
-  $(scenario==='pending'?'start':'resume').onclick();
-  await checkLineup();
+  assert.ok(!$('result').hidden&&$('resume').hidden);
+  assert.ok(!$('startPrompt').hidden&&$('startPrompt').disabled);
+  assert.equal($('promptVerb').textContent,'to replay');
+  assert.equal($('start')['aria-label'],'Replay race');
+  tick(1000);tap();space();
+  assert.equal(run('state'),'done','stray pad presses do not replay');
+  // The physical red key goes directly to a clean countdown.
   await countdown();
   for(const state of ['run','paused']){
     if(state==='paused')$('pause').onclick();

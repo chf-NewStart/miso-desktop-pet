@@ -35,7 +35,7 @@ if (beat) {
     source = source.replace('/*'+token+'*/', () => readFileSync(join(__dirname,'beat',file+'.js'),'utf8'));
   const read=name=>readFileSync(join(__dirname,'beat',name),'utf8');
   source=source.replace('<!--SELECT-->',()=>read('lobby.html').replace('<!--ARENA-->',()=>read('arena.svg')))
-    .replace('/*LOBBY_CSS*/',()=>read('lobby.css'));
+    .replace('/*LOBBY_CSS*/',()=>read('lobby.css')+'\n'+read('library.css'));
 }
 if (!source.includes('/*ATLAS*/{}')) throw new Error('Missing artwork placeholder');
 writeFileSync(out, source.replace('/*ATLAS*/{}', JSON.stringify(atlas)));

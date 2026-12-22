@@ -121,7 +121,13 @@ function prepareLobby(){
       slot.disabled=true;
       slot.title=name+' · Pending permission';
       slot.setAttribute('aria-label',slot.title);
-      slot.innerHTML='<span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 1h10v2h-1v3l-2 2 2 2v3h1v2H3v-2h1v-3l2-2-2-2V3H3Zm2 2v3l2 2-2 2v3h6v-3L9 8l2-2V3Zm1 2h4L8 7Zm0 7 2-2 2 2Z"/></svg><strong></strong>Pending<br>permission</span>';
+      // A simple ponytail outline, independent of the private character art.
+      slot.innerHTML=`<svg viewBox="0 0 100 90" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+        <path fill="#101327" d="M3 90Q4 76 31 72L35 66Q26 60 24 49Q17 49 17 39Q9 45 12 57Q2 52 4 39Q5 30 17 27C19 8 32 2 50 2Q82 1 84 32Q93 38 84 47L80 48Q76 60 67 66L72 72Q96 75 99 90Z"/>
+        <g fill="#ffdb83"><path d="M42 37V33a9 9 0 0 1 18 0v4h-4v-4a5 5 0 0 0-10 0v4Z"/>
+        <rect x="39" y="36" width="24" height="18" rx="4"/></g>
+        <path fill="#292137" d="M50 46a3 3 0 1 1 2 0v4h-2Z"/>
+      </svg><span><strong></strong>Pending<span class="permission"> permission</span></span>`;
       slot.querySelector('strong').textContent=name;
       roster.append(slot);
       continue;

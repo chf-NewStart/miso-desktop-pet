@@ -129,8 +129,27 @@ function decodeReplay(code,level,dual=false){
 function songSection(map,index=0,shift=0){
   const times=map.times.slice(index,index+beats);
   const q=(times.at(-1)-times[0])/(times.length-1);
-  return {map,index,shift,q,bpm:Math.round(60/q),first:times[0]+shift/1000,
-    notes:times.map((t,i)=>({at:(t-times[0])/q,pad:map.pads[index+i]}))};
+  const first=times[0]+shift/1000;
+  const notes=times.map((t,i)=>({at:(t-times[0])/q,pad:map.pads[index+i]}));
+  // Keep one scoring opportunity per beat for both racers. During a
+  // sustained sound, one press covers the ticks inside its coloured tail.
+  const limit=Math.min(notes.length-.04,((map.buffer?.duration??Infinity)-first)/q);
+  for(let i=0;i<notes.length;i++){
+    const seconds=map.holds?.[index+i];
+    if(!(seconds>0))continue;
+    const owner=i,head=notes[i];
+    let end=Math.min(limit,head.at+Math.min(2.4,seconds)/q);
+    let j=i+1;
+    while(j<notes.length&&notes[j].at<=end+1e-8)j++;
+    if(j<notes.length)end=Math.min(end,notes[j].at-.19/q);
+    if((end-head.at)*q<.40)continue;
+    head.end=end;
+    while(i+1<j&&notes[i+1].at<=end+1e-8){
+      const next=notes[++i];
+      next.heldBy=owner;next.pad=head.pad;
+    }
+  }
+  return {map,index,shift,q,bpm:Math.round(60/q),first,notes};
 }
 class Match {
   constructor(names,level,random=Math.random,dual=false,replay=null,song=null){
@@ -138,7 +157,8 @@ class Match {
     this.song=song;
     this.level=levels[level];this.q=song?song.q:60/this.level.bpm;
     this.dual=dual;
-    this.chart=song?song.notes.map(n=>({at:n.at,pad:dual?n.pad:'beat'})):chart(level,dual);
+    this.chart=song?song.notes.map(n=>({...n,pad:dual?n.pad:'beat'})):chart(level,dual);
+    this.hold=null;
     this.next=0;this.aiBeat=0;this.tick=-540;this.b=-4.5;this.over=false;this.lastPress=-100;
     this.notes=Array(this.chart.length).fill('');
     this.recording=[];
@@ -192,25 +212,49 @@ class Match {
       if(this.ghost){
         while(this.ghost[this.aiBeat]?.tick===this.tick)grade(this.players[1],this.ghost[this.aiBeat++].quality);
       }else if(this.b>=this.chart[this.aiBeat]?.at)grade(this.players[1],this.ai[this.aiBeat++]);
-      while(this.next<this.chart.length&&(this.b-this.chart[this.next].at)*this.q>this.window(1))this.judge('miss');
+      while(this.next<this.chart.length){
+        const note=this.chart[this.next];
+        if(note.heldBy!=null){
+          if(this.b<note.at)break;
+          if(this.hold?.index===note.heldBy)this.judge(this.hold.quality,0,'sustain');
+          else this.notes[this.next++]='miss'; // one dropped hold costs one combo
+        }else if((this.b-note.at)*this.q>this.window(1))this.judge('miss');
+        else break;
+      }
+      if(this.hold&&this.b>=this.hold.end){
+        this.hold=null;
+        this.feedback('held',0,false);
+      }
     }
   }
-  tap(beat,pad='beat'){
+  release(beat,source='tap'){
+    if(!this.hold||source!==this.hold.source||!Number.isFinite(beat))return;
+    this.advance(beat);
+    if(!this.hold||this.over)return;
+    // A thumb can lift slightly before the final edge leaves the ring.
+    if((this.hold.end-beat)*this.q<=.09)return;
+    this.hold=null;
+    grade(this.players[0],'early');
+    this.feedback('dropped',0,false);
+  }
+  tap(beat,pad='beat',source='tap'){
     if(!Number.isFinite(beat))return;
     this.advance(beat);
-    if(this.over||this.next>=this.chart.length||beat<-.16/this.q||beat<this.b-.015)return;
+    if(this.over||this.hold||this.next>=this.chart.length||beat<-.16/this.q||beat<this.b-.015)return;
     if((beat-this.lastPress)*this.q<.085)return;
     this.lastPress=beat;
     // At a tightly spaced pair, a hit closer to the second note belongs to it.
     if((beat-this.chart[this.next].at)*this.q>this.window(1))this.judge('miss');
-    if(this.next>=this.chart.length)return;
+    if(this.next>=this.chart.length||this.chart[this.next].heldBy!=null)return;
     const note=this.chart[this.next],offset=(beat-note.at)*this.q;
     if(offset < -this.window(-1)){
       this.judge('early',offset);
       return;
     }
     if(this.dual&&pad!==note.pad){this.judge('miss',offset,'wrong');return}
-    this.judge(Math.abs(offset)<=.078?'perfect':'good',offset);
+    const quality=Math.abs(offset)<=.078?'perfect':'good';
+    if(note.end!=null)this.hold={index:this.next,end:note.end,pad,source,quality};
+    this.judge(quality,offset);
   }
   result(){
     const d=this.players[0].progress-this.players[1].progress;

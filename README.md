@@ -40,9 +40,9 @@ or computer. On iPhone or iPad, open the game in Safari and use **Share → Add 
 
 Press **⏻** to see the pixel logo and hear the rising startup chime. Press it again for a wave goodbye and a descending chime. You can set the volume before powering on. If you leave the console on, the next visit opens quietly at racer selection when browser storage is available.
 
-**Tap a large portrait**, then pick from the grid. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
+**Tap a large portrait** or press the racers key to switch sides. Pick from the grid, use the on-screen arrows or press the red circle for previous and blue diamond for next. The gold outline follows the side you're choosing. The purple question mark chooses a random racer. The four dark silhouettes are reserved for future characters.
 
-The web beta has six playable racers. Nasser’s slot is marked **Pending permission**. His artwork is excluded from the game, and old invitations involving his slot return to racer selection.
+The web beta has six playable racers. A locked ponytail silhouette reserves Nasser’s slot pending permission. His playable artwork is excluded from the game, and old invitations involving his slot return to racer selection.
 
 **Race to your own music on the web**
 
@@ -54,16 +54,18 @@ Pick an audio file or a screen recording with sound. On iPhone or iPad, choose a
 
 Beat Sprint automatically maps up to 64 beats. **First hit** moves the race to a different section. Preview plays eight clicks over the recording. Adjust the timing in 20 ms steps if the clicks sound early or late. Easy, Normal and Hard change the AI while your recording plays at its original speed.
 
-The recording and beat map stay in the current tab. Reloading clears them. Select **Music → Meadow Hop** to restore the built-in music and share races.
+A long, steady vocal or instrument can become a hold. Press when the head reaches the gold ring and keep the same pad or key down until the tail clears. The beats inside the tail count toward your combo. Lifting too soon breaks the combo.
+
+Imports are temporary by default. Choose **Save on this device** to keep audio, beat map and timing settings in this browser. Open **♪ → My songs** to replay, rename or delete saved tracks. Tap the pencil to change a title without changing the original file. Clearing site data removes this library. No songs are uploaded or shared in race links. Select **Music → Meadow Hop** to restore the built-in music and share races.
 
 - **Invite a friend** shares the two racers, difficulty and controls for a race against AI.
 - **Challenge a friend** after a race lets someone compete against a replay of your run. The link carries your timing and grades. You can take turns whenever you like.
 
 Press **Ready** to line up. Tap the round **red button** or the matching prompt on the screen to start. On a keyboard, press **Enter** at the starting line. Wait for **4 → 3 → 2 → 1 → GO!** The first note enters from the right and takes four beats to reach the gold ring. Tap as it arrives.
 
-**Pause** sits below the counter between the two pads. In one-pad mode it moves to the top of the console. Press **P** on a keyboard to pause or resume.
+**Pause** sits below the counter between the two pads. The music key also pauses the race when you open it. Press **P** on a keyboard to pause or resume.
 
-After the finish, **Race again** lines up the same racers and keeps your settings. During a race, pressing the red button resets the run and returns you to the starting line. Either way, the countdown waits for another press.
+After the finish, press the **small red button** once to replay the same matchup with a fresh countdown. During a race, pressing it resets the run and waits at the starting line.
 
 Start with **Pads 1** and **Easy** to learn the rhythm. Tap the volume dial to cycle through four levels, or drag it up and down.
 
@@ -73,7 +75,7 @@ A **Perfect** tap is within 78 ms of the beat. It adds about 39% more speed than
 | --- | --- | --- | --- |
 | Two pads | ● Circle | **F** | Left pad |
 | Two pads | ◆ Diamond | **J** | Right pad |
-| One pad | Every note | **Space** | Tap to the beat |
+| One pad | Every note | **Space** | Either pad |
 
 ```text
 Accurate tap → gain speed → four hits in a row → automatic Fast boost
@@ -204,6 +206,9 @@ Run these commands from the repository root with Node.js, the WebP utility
 ```sh
 node tests/rhythm.cjs
 node tests/countdown.cjs
+node tests/detect.cjs
+node tests/holds.cjs
+node tests/recording.cjs
 mkdir -p build/site/Walk-and-Fast build/site/Playground build/site/Classic build/site/Pocket
 node art/demo.cjs build/site/Classic/index.html pets --beat
 node art/beat/pocket.cjs build/site/Classic/index.html build/Beat-Sprint.html

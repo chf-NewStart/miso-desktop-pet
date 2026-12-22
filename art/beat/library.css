@@ -1,0 +1,46 @@
+/* The cassette browser replaces the editor so the race controls still fit on phones. */
+#songBox{overflow:auto;overscroll-behavior:contain;max-height:94vh;max-height:94dvh}
+#songBox .songButtons{margin-top:10px}
+#songBox .songButtons button{min-width:0;min-height:44px}
+#songStatus,#songHolds,#songTemporary,#libraryStatus{margin:10px 0 0;font:650 13px/1.4 system-ui,sans-serif}
+#songHolds{color:#a1ffef}
+#songTemporary{color:#ffeeb5}
+#songBox #saveSong,#songBox #libraryBack{width:100%;margin-top:10px;min-height:44px;color:#9affea}
+#songBox #saveSong:disabled{opacity:1;background:#272844;box-shadow:inset 0 2px 4px #0c0e25}
+#songBox #restoreSong{width:100%;margin:6px 0 0;background:none;border:none;box-shadow:none;color:white;font-size:14px}
+#songBox .songFoot{margin-top:9px}
+#songBox #restoreSong:not([hidden])+.songFoot{margin-top:0}
+#libraryStatus{color:#edeafc}
+#songList{display:grid;gap:10px;margin:16px 0 4px}
+#songList:empty{margin-top:8px}
+.savedTrack{display:flex;align-items:stretch;gap:8px;min-width:0}
+#songBox .savedTrack button{padding:10px 12px;border-radius:13px}
+#songBox .openTrack{
+  text-align:left;min-width:0;flex:1;background:#121826;
+  box-shadow:inset 0 2px 5px #050818,0 1px 1px #f1f0ff99
+}
+.openTrack strong{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openTrack small{color:#abf9ed;font:750 12px/1.5 ui-monospace,monospace}
+#songBox .deleteTrack{color:#ffc1b3;align-self:center;width:48px;height:48px}
+.deleteTrack svg{display:block;width:100%}
+#songRemoval p{overflow-wrap:anywhere;margin:18px 0}
+#removeTitle{unicode-bidi:isolate}
+#songBox #removeSong{color:#29182c;background:linear-gradient(#ffb598,#ff857c)}
+@media(max-height:735px),(max-width:375px){
+  #songBox{padding:12px 14px}
+  #songBox .songDisplay{margin-top:9px;padding:12px}
+  #songName{font-size:19px;margin:2px 0 7px}
+  #songAdjust{margin-top:10px}
+  #songStatus,#songHolds,#songTemporary{margin-top:7px}
+}
+
+.trackName{display:flex;align-items:center;gap:6px;min-width:0}
+#songName{flex:1;min-width:0}
+#songBox .editTrack{flex:none;color:#97f8e1;align-self:center;width:46px;height:46px}
+#songBox #editSong{background:transparent;box-shadow:none;height:44px;width:44px;padding:11px;margin-right:-8px}
+.editTrack svg{display:block;width:100%}
+#songRename label{display:block;font-weight:800;margin-top:18px}
+#trackTitle{box-sizing:border-box;width:100%;font:700 17px system-ui,sans-serif;padding:12px;color:white;
+  margin:6px 0;border:2px solid #72699c;background:#121826;border-radius:10px}
+#trackTitle:focus{border-color:#9affea;outline:none}
+#renameStatus{font-size:14px;font-weight:600;margin:5px 0 14px}

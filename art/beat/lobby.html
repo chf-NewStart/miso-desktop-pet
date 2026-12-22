@@ -29,9 +29,22 @@
 </section>
 <dialog id="songBox" aria-labelledby="songTitle">
   <div class="songRow"><h2 id="songTitle">Race to your music</h2><button id="songClose" aria-label="Close music" autofocus>×</button></div>
+  <form id="songRename" method="dialog" hidden>
+    <label for="trackTitle">Song title</label>
+    <input id="trackTitle" type="text" maxlength="160" dir="auto" autocomplete="off" required>
+    <p id="renameStatus" role="status"></p>
+    <div class="songRow songButtons">
+      <button type="button" id="renameCancel">Cancel</button>
+      <button type="submit" class="primary" id="renameApply">Rename</button>
+    </div>
+  </form>
+  <div id="songEditor">
   <div class="songDisplay">
     <div class="songRow"><span id="songKind">BUILT-IN</span><span id="songBpm"></span></div>
-    <div id="songName" dir="auto"></div>
+    <div class="trackName">
+      <div id="songName" dir="auto"></div>
+      <button id="editSong" class="editTrack" aria-label="Rename song" title="Rename song" hidden></button>
+    </div>
     <div id="songLights" aria-hidden="true"></div>
     <div id="songAdjust" hidden>
       <div class="songRow"><label for="songStart">First hit</label><output for="songStart" id="songTime"></output></div>
@@ -43,16 +56,32 @@
       </div>
     </div>
   </div>
+  <p id="songHolds" hidden></p>
   <p id="songStatus" role="status"></p>
   <div class="songRow songButtons" id="songActions" hidden>
     <button id="previewSong">▶ Preview</button><button id="applySong">Use song</button>
   </div>
+  <button id="saveSong" hidden>Save on this device</button>
+  <p id="songTemporary" hidden>Temporary playback only. Choose an audio file to save this track.</p>
   <input type="file" id="songFile" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.mp4,.mov,.webm" hidden>
   <div class="songRow songButtons">
     <button id="pickSong">Choose file</button>
-    <button id="restoreSong" hidden>Meadow Hop</button>
+    <button id="mySongs">My songs</button>
   </div>
-  <p class="songFoot">Your file stays on this device. Switch back to Meadow Hop to share a race.</p>
+  <button id="restoreSong" hidden>Back to Meadow Hop</button>
+  <p class="songFoot">Audio stays on this device. Invitations use Meadow Hop.</p>
+  </div>
+  <div id="songLibrary" hidden>
+    <p id="libraryStatus" role="status"></p>
+    <div id="songList"></div>
+    <div id="songRemoval" hidden>
+      <p>Delete <strong id="removeTitle" dir="auto"></strong> and its timing from this device?</p>
+      <div class="songRow songButtons">
+        <button id="cancelRemove">Cancel</button><button id="removeSong">Delete</button>
+      </div>
+    </div>
+    <button id="libraryBack">Back to music</button>
+  </div>
 </dialog>
 <dialog id="shareBox" aria-labelledby="shareTitle">
   <h2 id="shareTitle">Invite a friend</h2>

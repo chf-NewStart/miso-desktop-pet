@@ -21,10 +21,11 @@ function track(rate,sections,start=.593){
   return {times,pads,intervals,pcm,rate};
 }
 function check(song,expectedBpm,channels=[song.pcm]){
-  const {bpm,times,pads}=detectSong(channels,song.rate);
+  const {bpm,times,pads,holds}=detectSong(channels,song.rate);
   assert.equal(bpm,expectedBpm);
   assert.equal(times.length,song.times.length);
   assert.equal(pads.length,times.length);
+  assert.deepEqual(holds,times.map(()=>0),'Percussion alone should produce taps');
   times.forEach((time,i)=>{
     assert(Math.abs(time-song.times[i])<.018,`beat ${i} at ${time}, wanted ${song.times[i]}`);
   });
@@ -61,6 +62,38 @@ for(const rate of [22050,44100]){
   // Stereo polarity inversion must not silence the drums.
   const pads=check(song,135,[song.pcm,song.pcm.map(x=>-x)]);
   assert.deepEqual(pads,song.pads);
+}
+for(const rate of [8000,32000,44100]){
+  const song=track(rate,[[120,36]]);
+  song.times.forEach((time,i)=>{
+    const hit=Math.round(time*rate);
+    for(let j=0;j<rate*.15;j++){
+      const t=j/rate;
+      song.pcm[hit+j]+=.4*(i%2?noise():Math.sin(2*Math.PI*73*t))*Math.exp(-23*t);
+    }
+  });
+  // A vocal-like phrase with vibrato and a brief interruption, a sustained
+  // high note, a short pluck and a constant background drone.
+  const melody=new Float32Array(song.pcm.length);
+  for(const [beat,freq,duration] of [[3,145,1.3],[10,440,1],[15,330,.16],[20,220,7]]){
+    const start=Math.round(song.times[beat]*rate);
+    let phase=0;
+    for(let j=0;j<duration*rate;j++){
+      const t=j/rate;
+      phase+=2*Math.PI*freq*(1+.024*Math.sin(12*Math.PI*t))/rate;
+      if(beat===3&&t>.69&&t<.74)continue;
+      melody[start+j]+=.22*Math.sin(phase)+.06*Math.sin(2*phase)+.03*Math.sin(3*phase);
+    }
+  }
+  const mix=song.pcm.map((v,i)=>v+melody[i]);
+  for(const channels of [[mix],[mix,mix.map(x=>-x)],[song.pcm,melody]]){
+    const {bpm,times,holds}=detectSong(channels,rate);
+    assert.equal(bpm,120);
+    assert.equal(times.length,song.times.length);
+    assert.equal(holds.length,times.length);
+    assert.deepEqual(holds.flatMap((s,i)=>s?[i]:[]),[3,10]);
+    assert(Math.abs(holds[3]-1.3)<.09&&Math.abs(holds[10]-1)<.09);
+  }
 }
 const rate=22050;
 for(const samples of [

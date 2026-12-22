@@ -1,5 +1,5 @@
-// File bytes, decoded PCM and beat maps live only in this page. Invitations
-// and the offline cache never receive a file, its name or its timestamps.
+// Imports stay in memory unless the player explicitly saves a song.
+// Invitations and the offline cache never receive files or their beat maps.
 const songBox=$('songBox'),songFile=$('songFile'),songStart=$('songStart');
 const lights=Array.from({length:8},()=>{
   const light=document.createElement('i');
@@ -26,15 +26,25 @@ function stopPreview(){
 function renderSong(){
   stopPreview();
   const s=draftSong;
-  $('songKind').textContent=s?'AUTO · '+s.notes.length+' HITS':'BUILT-IN';
+  $('songKind').textContent=s?'AUTO · '+s.notes.length+' BEATS':'BUILT-IN';
+  const count=s?.notes.filter(n=>n.end!=null).length||0;
+  $('songHolds').hidden=!count;
+  $('songHolds').textContent=count?count+(count===1?' hold':' holds')+' · Hold the pad through each long tail.':'';
   $('songBpm').textContent=(s?.bpm??levels[Number(level.value)].bpm)+' BPM';
   $('songName').textContent=s?s.map.name:'Meadow Hop';
+  $('editSong').hidden=!s;
   $('songAdjust').hidden=$('songActions').hidden=!s;
   $('restoreSong').hidden=!localSong&&!s;
   $('pickSong').classList.toggle('primary',!s);
   $('songStatus').textContent=s?(muted?'Sound is off. Turn up the console volume to hear a preview.':
-    'Preview plays eight clicks on the detected beat. Use − or + to adjust the timing.'):
-    'Choose a song or a screen recording with sound. Beat Sprint finds the beat automatically.';
+    'Preview eight beats. Adjust timing with − and +.'):
+    'Choose a song or a screen recording with sound. The game finds the beat automatically.';
+  const saved=s?.map.saved;
+  $('saveSong').hidden=!s?.map.source;
+  $('songTemporary').hidden=!s||!!s.map.source;
+  $('saveSong').disabled=!!saved&&saved.index===s.index&&saved.shift===s.shift;
+  $('saveSong').textContent=!saved?'Save on this device':$('saveSong').disabled?'✓ Saved on this device':'Update saved timing';
+  if(state==='paused')$('songStatus').textContent+=' Changing songs resets the race.';
   $('previewSong').disabled=muted;
   lights.forEach((el,i)=>el.dataset.pad=s?s.notes[i].pad:(i%4<2?'beat':'snap'));
   if(!s)return;
@@ -49,9 +59,11 @@ function renderSong(){
   $('later').disabled=s.shift>=200;
 }
 $('songs').onclick=()=>{
-  if(!ready||!isOn()||ghost||lobby.hidden)return;
+  if(!ready||!isOn()||ghost)return;
+  cancelReady();
+  if(state==='run')togglePause();
   draftSong=localSong;
-  renderSong();
+  showSongEditor();
   songBox.showModal();
 };
 $('songClose').onclick=()=>songBox.close();
@@ -61,7 +73,9 @@ songBox.onclose=()=>{
   draftSong=null;
   songFile.value='';
   $('songName').textContent='';
-  $('pickSong').disabled=false;
+  if(!lobby.hidden&&localSong)syncRoster();
+  clearRename();
+  clearSongList();
 };
 $('pickSong').onclick=()=>{stopPreview();songFile.value='';songFile.click()};
 // Check duration before expanding compressed audio into PCM. Some containers
@@ -100,14 +114,26 @@ async function decodeSong(source,current){
   if(!context||context.state==='closed')context=new Audio({latencyHint:'interactive'});
   return context.decodeAudioData(bytes.byteLength?bytes:await readMediaBytes(source));
 }
+// A movie may arrive with an audio extension or MIME type. Keep only formats
+// identified as standalone audio here, or a new audio-only recordingAudio blob.
+async function standaloneAudio(file){
+  try{
+    const header=new Uint8Array(await readMediaBytes(file.slice(0,12)));
+    const tag=String.fromCharCode(...header);
+    return /^(ID3|fLaC|(?:RIFF|RF64|BW64)....WAVE|FORM....AIF[FC])/s.test(tag)||
+      (header[0]===255&&(header[1]&224)===224);
+  }catch{return false}
+}
 songFile.onchange=async()=>{
   const file=songFile.files[0];
   if(!file||!songBox.open)return;
   const ticket=++loadTicket;
   const current=()=>songBox.open&&ticket===loadTicket;
   $('songActions').hidden=$('songAdjust').hidden=$('restoreSong').hidden=true;
-  $('pickSong').disabled=true;
-  const video=file.type?.startsWith('video/')||/\.(mp4|mov|m4v)$/i.test(file.name);
+  $('editSong').hidden=$('songHolds').hidden=$('saveSong').hidden=$('songTemporary').hidden=true;
+  $('pickSong').disabled=$('mySongs').disabled=true;
+  const video=file.type?.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(file.name);
+  const container=video||/\.(m4a|m4b)$/i.test(file.name)||/^audio\/(mp4|x-m4a)$/i.test(file.type);
   $('songStatus').textContent=video?'Reading the recording’s audio track…':'Reading the song…';
   let error='Couldn’t open this file. Save it to Files and choose it again.';
   try{
@@ -116,7 +142,7 @@ songFile.onchange=async()=>{
       return;
     }
     let source=file;
-    if(video){
+    if(container){
       try{source=await recordingAudio(file)}
       catch(e){
         // Leave other containers and uncommon layouts to the native decoder.
@@ -143,6 +169,10 @@ songFile.onchange=async()=>{
     }
     map.name=file.name.replace(/\.[^.]+$/,'')||'Local song';
     map.buffer=buffer;
+    // recordingAudio returns the original file for unsupported layouts.
+    // Allow native playback in that case, but never persist a movie.
+    if(container?source!==file&&source.type==='audio/mp4':await standaloneAudio(file))map.source=source;
+    if(!current())return;
     // Leave four beats of audio for the approach where possible.
     draftSong=songSection(map,Math.min(4,Math.max(0,map.times.length-beats)));
     error='';
@@ -152,7 +182,7 @@ songFile.onchange=async()=>{
   }finally{
     if(current()){
       songFile.value='';
-      $('pickSong').disabled=false;
+      $('pickSong').disabled=$('mySongs').disabled=false;
       renderSong();
       if(error)$('songStatus').textContent=error;
     }
@@ -206,3 +236,246 @@ function confirmSong(section){
 }
 $('restoreSong').onclick=()=>confirmSong(null);
 $('applySong').onclick=()=>confirmSong(draftSong);
+
+// The small catalogue can be listed without loading every song's audio.
+// Both stores commit together, including on quota failure or cancellation.
+function songStore(mode,work){
+  return new Promise((resolve,reject)=>{
+    const request=window.indexedDB.open('beat-sprint:songs',1);
+    let blocked=false;
+    request.onblocked=()=>{blocked=true;reject(Error('Storage busy'))};
+    request.onerror=()=>reject(request.error);
+    request.onupgradeneeded=()=>{
+      if(blocked){request.transaction.abort();return}
+      request.result.createObjectStore('catalog',{keyPath:'id'});
+      request.result.createObjectStore('audio');
+    };
+    request.onsuccess=()=>{
+      const db=request.result;
+      let tx;
+      try{
+        if(blocked)return;
+        tx=db.transaction(['catalog','audio'],mode);
+        tx.onerror=e=>reject(e.target.error);
+        tx.onabort=()=>reject(tx.error);
+        const result=work(tx.objectStore('catalog'),tx.objectStore('audio'));
+        tx.oncomplete=()=>resolve(result?.result);
+      }catch(e){
+        tx?.abort();
+        reject(e);
+      }finally{db.close()}
+    };
+  });
+}
+// A repeated import should update the same track, even under a new filename.
+// Hash small blocks on explicit Save to bound memory on a phone.
+async function songId(source){
+  const parts=[],size=2*1024*1024;
+  for(let start=0;start<source.size;start+=size){
+    const bytes=await readMediaBytes(source.slice(start,start+size));
+    parts.push(await crypto.subtle.digest('SHA-256',bytes));
+  }
+  const hash=await crypto.subtle.digest('SHA-256',await readMediaBytes(new Blob(parts)));
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function clearSongList(){
+  $('songList').textContent=$('removeTitle').textContent='';
+  $('removeSong').onclick=null;
+  $('songRemoval').hidden=true;
+  $('songList').hidden=$('songList').inert=false;
+}
+function showSongEditor(){
+  ++loadTicket;
+  clearSongList();
+  $('songTitle').textContent='Race to your music';
+  $('songLibrary').hidden=true;
+  $('songEditor').hidden=$('songEditor').inert=false;
+  $('pickSong').disabled=$('mySongs').disabled=false;
+  songBox.scrollTop=0;
+  renderSong();
+}
+$('saveSong').onclick=async()=>{
+  const section=draftSong;
+  if(!section?.map.source||$('saveSong').disabled||$('songEditor').inert)return;
+  const {source,name,bpm,times,pads,holds,saved}=section.map;
+  const {index,shift,first}=section;
+  stopPreview();
+  const ticket=++loadTicket;
+  $('songEditor').inert=true;
+  $('songStatus').textContent='Saving audio and timing…';
+  let message='Saved in My songs on this device.';
+  try{
+    const id=saved?.id||await songId(source);
+    // WebKit can stall on a Blob transaction. Store the encoded audio bytes
+    // without a file handle, video frames or the much larger decoded PCM.
+    const bytes=await readMediaBytes(source);
+    if(ticket!==loadTicket||!songBox.open)return;
+    let title=name;
+    await songStore('readwrite',(catalog,audio)=>{
+      const item=catalog.get(id);
+      item.onsuccess=()=>{
+        // Re-importing the original file should preserve a custom title.
+        if(item.result&&!section.map.renamed)title=item.result.name;
+        catalog.put({id,name:title,bpm:section.bpm,first,updated:Date.now()});
+        audio.put({bytes,type:source.type,bpm,times,pads,holds,saved:{id,index,shift}},id);
+      };
+    });
+    section.map.name=title;
+    section.map.renamed=false;
+    section.map.saved={id,index,shift};
+  }catch(e){
+    message=e?.name==='QuotaExceededError'?'Storage is full. You can still play this song.':
+      'Couldn’t save in this browser. You can still play this song.';
+  }finally{
+    if(ticket===loadTicket&&songBox.open){
+      $('songEditor').inert=false;
+      renderSong();
+      $('songStatus').textContent=message;
+    }
+  }
+};
+async function reopenSong({id,name}){
+  const ticket=++loadTicket;
+  const current=()=>songBox.open&&ticket===loadTicket;
+  $('songList').inert=true;
+  $('libraryStatus').textContent='Opening the song…';
+  try{
+    const map=await songStore('readonly',(_,audio)=>audio.get(id));
+    if(!current())return;
+    map.name=name;
+    map.source=new Blob([map.bytes],{type:map.type});
+    delete map.bytes;
+    map.buffer=await decodeSong(map.source,current);
+    if(!current())return;
+    draftSong=songSection(map,map.saved.index,map.saved.shift);
+    showSongEditor();
+    $('previewSong').focus();
+  }catch{
+    if(!current())return;
+    $('songList').inert=false;
+    $('libraryStatus').textContent='Couldn’t open this song. Try choosing the file again.';
+  }
+}
+function confirmRemoval({id,name}){
+  $('songList').hidden=true;
+  $('songRemoval').hidden=false;
+  $('removeTitle').textContent=name;
+  $('libraryStatus').textContent='';
+  $('cancelRemove').focus();
+  $('removeSong').onclick=async()=>{
+    const ticket=++loadTicket;
+    $('songRemoval').inert=true;
+    try{
+      await songStore('readwrite',(catalog,audio)=>{
+        catalog.delete(id);
+        audio.delete(id);
+      });
+      if(localSong?.map.saved?.id===id){setSong(null);reset()}
+      if(draftSong?.map.saved?.id===id)draftSong=null;
+      if(ticket===loadTicket&&songBox.open)browseSongs();
+    }catch{
+      if(ticket===loadTicket)$('libraryStatus').textContent='Couldn’t delete this song. Try again.';
+    }finally{$('songRemoval').inert=false}
+  };
+}
+const pencil='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+$('editSong').innerHTML=pencil;
+$('editSong').onclick=()=>renameSong(draftSong.map);
+function clearRename(){
+  $('trackTitle').value=$('renameStatus').textContent='';
+  $('songRename').hidden=true;
+  $('songRename').onsubmit=$('renameCancel').onclick=null;
+}
+function renameSong(track,fromList=false){
+  stopPreview();
+  const form=$('songRename'),input=$('trackTitle');
+  const id=fromList?track.id:track.saved?.id;
+  $('songEditor').hidden=$('songLibrary').hidden=true;
+  $('songTitle').textContent='Rename song';
+  $('renameStatus').textContent=id?'Changes the title in My songs.':'The original file keeps its name.';
+  form.hidden=form.inert=false;
+  songBox.scrollTop=0;
+  input.value=track.name;
+  input.focus();
+  input.select();
+  const back=()=>{
+    clearRename();
+    if(fromList)browseSongs();
+    else{showSongEditor();$('editSong').focus()}
+  };
+  $('renameCancel').onclick=back;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const name=input.value.trim();
+    if(!name){
+      $('renameStatus').textContent='Enter a song title.';
+      input.focus();
+      return;
+    }
+    const ticket=++loadTicket;
+    form.inert=true;
+    try{
+      // Renaming never needs to decode or rewrite the saved audio.
+      if(id){
+        await songStore('readwrite',catalog=>{
+          const item=catalog.get(id);
+          item.onsuccess=()=>{
+            if(!item.result){catalog.transaction.abort();return}
+            catalog.put({...item.result,name});
+          };
+        });
+        for(const section of [localSong,draftSong]){
+          if(section?.map.saved?.id===id)section.map.name=name;
+        }
+      }
+      track.name=name;
+      if(!id)track.renamed=true;
+      if(ticket===loadTicket&&songBox.open)back();
+    }catch{
+      if(ticket===loadTicket)$('renameStatus').textContent='Couldn’t rename this song. Try again.';
+    }finally{form.inert=false}
+  };
+}
+function addSongRow(track){
+  const row=document.createElement('div'),open=document.createElement('button'),remove=document.createElement('button');
+  row.className='savedTrack';
+  open.className='openTrack';
+  const title=document.createElement('strong'),detail=document.createElement('small');
+  title.dir='auto';
+  title.textContent=track.name;
+  detail.textContent=track.bpm+' BPM · Start '+songTime(track.first);
+  open.append(title,detail);
+  open.onclick=()=>reopenSong(track);
+  remove.className='deleteTrack';
+  remove.setAttribute('aria-label','Delete '+track.name);
+  remove.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21 M9 6V3H15V6 M6 6L7 21H17L18 6 M10 10V17 M14 10V17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>';
+  remove.onclick=()=>confirmRemoval(track);
+  const edit=document.createElement('button');
+  edit.className='editTrack';
+  edit.setAttribute('aria-label','Rename '+track.name);
+  edit.innerHTML=pencil;
+  edit.onclick=()=>renameSong(track,true);
+  row.append(open,edit,remove);
+  $('songList').append(row);
+}
+async function browseSongs(){
+  stopPreview();
+  const ticket=++loadTicket;
+  clearSongList();
+  $('songEditor').hidden=true;
+  $('songLibrary').hidden=false;
+  $('songTitle').textContent='My songs';
+  $('libraryStatus').textContent='Loading songs…';
+  songBox.scrollTop=0;
+  try{
+    const list=await songStore('readonly',catalog=>catalog.getAll());
+    if(ticket!==loadTicket||!songBox.open)return;
+    $('libraryStatus').textContent=list.length?'Saved in this browser. Clearing site data removes these songs.':
+      'No songs saved yet. Choose a file, then tap “Save on this device”.';
+    list.sort((a,b)=>b.updated-a.updated).forEach(addSongRow);
+  }catch{
+    if(ticket===loadTicket)$('libraryStatus').textContent='Storage is unavailable. You can still choose a file and play.';
+  }
+}
+$('mySongs').onclick=$('cancelRemove').onclick=browseSongs;
+$('libraryBack').onclick=()=>{showSongEditor();$('mySongs').focus()};

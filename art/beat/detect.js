@@ -167,6 +167,76 @@ function detectSong(channels,sampleRate){
   const median=gaps[Math.floor(gaps.length/2)];
   const typical=gaps.filter(g=>Math.abs(g-median)<median*.05);
   const bpm=Math.round(60*typical.length/typical.reduce((sum,g)=>sum+g,0));
-  return {bpm,times,pads};
+
+  // Pitch can come from a voice or an instrument. Keep this independent
+  // of the onset detector so a held sound never retimes the underlying beat.
+  const holds=times.map(()=>0);
+  const stride=Math.round(sampleRate/4000),rate=sampleRate/stride;
+  const size=Math.floor(.032*rate),stepSec=.04;
+  const minLag=Math.floor(rate/620),maxLag=Math.ceil(rate/100);
+  const start=Math.max(0,times[0]-.24),stop=Math.min(length/sampleRate,times.at(-1)+.8);
+  const pitch=new Uint8Array(Math.ceil((stop-start)/stepSec));
+  const power=new Float32Array(pitch.length);
+  let x=new Float32Array(size),temp=new Float32Array(size),loudest=0;
+  for(let f=0;f<pitch.length;f++){
+    const offset=Math.floor((start+f*stepSec)*sampleRate);
+    if(offset+size*stride>length)break;
+    // Average down to ~4 kHz and roll off rumbling bass. Use the stronger
+    // channel independently per window, avoiding stereo phase cancellation.
+    for(const samples of channels){
+      let low=0,energy=0;
+      for(let j=0,k=offset;j<size;j++){
+        let sum=0;
+        for(let m=0;m<stride;m++)sum+=samples[k++];
+        const v=sum/stride-low;
+        low+=.32*v;
+        temp[j]=v;energy+=v*v;
+      }
+      if(energy>power[f]){
+        power[f]=energy;
+        const swap=x;x=temp;temp=swap;
+      }
+    }
+    if(power[f]<size*1e-7)continue;
+    loudest=Math.max(loudest,power[f]);
+    // First strong local autocorrelation peak, roughly 100–620 Hz.
+    // Stop early on voiced frames and reuse the window's energy.
+    let den=2*power[f],left=0,peak=0;
+    for(let lag=1;lag<=maxLag+1;lag++){
+      den-=x[lag-1]**2+x[size-lag]**2;
+      if(lag<minLag-1)continue;
+      let dot=0;
+      for(let j=lag;j<size;j++)dot+=x[j]*x[j-lag];
+      const corr=2*dot/(den+1e-12);
+      if(lag>minLag&&peak>.68&&peak>left&&peak>=corr){
+        pitch[f]=lag-1;
+        break;
+      }
+      left=peak;peak=corr;
+    }
+  }
+  // A note can have vibrato and brief interruptions from drum attacks.
+  // Reject short hits, long background drones, and runs dominated by gaps.
+  const threshold=loudest*.0004;
+  let beat=0,lastHold=-4;
+  for(let f=0;f<pitch.length;f++){
+    if(!pitch[f]||power[f]<threshold)continue;
+    const tolerance=Math.max(1,.09*pitch[f]);
+    let last=f,count=1;
+    for(let j=f+1;j<pitch.length&&j<=last+3;j++){
+      if(power[j]>=threshold&&Math.abs(pitch[j]-pitch[f])<=tolerance){last=j;count++}
+    }
+    const span=last-f+1,onset=start+f*stepSec,end=Math.min(stop,start+(last+1)*stepSec);
+    f=last;
+    if(span<12||span*stepSec>6||count<span*.72)continue;
+    while(beat<times.length&&times[beat]<onset-.16)beat++;
+    if(beat>=times.length-1)break;
+    const duration=end-times[beat];
+    if(duration>=.48&&beat>=lastHold+4){
+      holds[beat]=duration;
+      lastHold=beat;
+    }
+  }
+  return {bpm,times,pads,holds};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={detectSong};

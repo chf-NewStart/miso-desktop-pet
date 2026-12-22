@@ -4,7 +4,7 @@ const images={},names=['Houfu','Ittisak','Nasser','Husam','Sardaar','Miso','Mapl
 const racers=names.filter(name=>Object.hasOwn(atlas,name));
 const selectors=[$('player'),$('rival')],go=$('go'),lane=$('lane'),course=$('course');
 const mode=$('mode'),start=$('start'),pads=$('pads'),settings=[...selectors,$('level'),mode];
-let doneAt=0,localSong=null;
+let localSong=null;
 let ready=false,state='idle',race,context,music,muted=false,origin=0,nextNote=-4,lastFeedback=-1,flash=0,lastDraw=0;
 const powerKey=$('powerKey'),powerSetting='beat-sprint:power';
 let chime=null,powerSince=0,frameQueued=false;
@@ -65,9 +65,16 @@ function size(){
   }
 }
 function feedback(quality,offset,boosted){
-  const words={perfect:'Perfect!',good:offset<0?'Good · a little early':'Good · a little late',early:'Too early',miss:'Miss',wrong:'Other pad!'};
+  const words={held:'Held!',dropped:'Released early',sustain:'Hold…',perfect:'Perfect!',good:offset<0?'Good · a little early':'Good · a little late',early:'Too early',miss:'Miss',wrong:'Other pad!'};
   $('feedback').textContent=boosted?'Fast mode!':words[quality];
   $('feedback').style.color=boosted?'#ffe053':quality==='perfect'?'#aaffd6':'#fff';
+  if(quality==='held'||quality==='sustain'||quality==='dropped'){
+    if(boosted)music?.hit('boost');
+    else if(quality==='dropped')music?.hit('miss');
+    flash=quality==='dropped'?-1:1;
+    lastFeedback=timestamp();
+    return;
+  }
   if(quality!=='early')music?.hit(boosted?'boost':quality==='wrong'?'miss':quality);
   flash=quality==='perfect'||quality==='good'?1:-1;
   lastFeedback=timestamp();
@@ -80,6 +87,11 @@ function configure(){
   pads.hidden=!race.dual;go.hidden=race.dual;
   $('hint').textContent=race.dual?'Circle on the left, diamond on the right. Tap at the ring.':'Tap or press Space at the gold ring.';
   lane.setAttribute('aria-label',race.dual?'Match circles with the left pad or F and diamonds with the right pad or J at the gold ring.':'Press Space or tap when each note reaches the gold ring.');
+  if(race.chart.some(n=>n.end!=null)){
+    const tip=' Hold through each long tail.';
+    $('hint').textContent+=tip;
+    lane.setAttribute('aria-label',lane.getAttribute('aria-label')+tip);
+  }
   lane.style.cursor=race.dual?'default':'pointer';
   race.feedback=feedback;
   race.players.forEach((p,i)=>portrait($('portrait'+i),p.name));
@@ -87,6 +99,7 @@ function configure(){
   lastDraw=0;
 }
 function reset(){
+  clearPadPress();
   stopMusic();
   state='idle';flash=0;
   $('pause').disabled=true;$('pause').textContent='Pause';
@@ -94,6 +107,9 @@ function reset(){
   for(const s of settings)s.disabled=false;
   start.disabled=!ready;start.setAttribute('aria-label','Start race');
   $('startPrompt').hidden=!lobby.hidden;
+  $('startPrompt').disabled=false;
+  $('startPrompt').setAttribute('aria-label','Press the red button to start');
+  $('promptVerb').textContent='to start';
   for(const el of [go,$('beat'),$('snap')])el.disabled=true;
   go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=true;
@@ -188,38 +204,80 @@ function schedule(){
   }catch{stopMusic()}
 }
 function done(){
-  state='done';doneAt=timestamp();const outcome=race.result(),p=race.players[0],r=race.players[1];
+  clearPadPress();
+  state='done';const outcome=race.result(),p=race.players[0],r=race.players[1];
   if(music){
     stopMusic();
     try{music=createMusic(context);music.mute(muted);music.hit(outcome)}catch{stopMusic()}
   }
-  $('result').hidden=false;$('resume').hidden=false;$('resume').textContent='Race again';$('pause').disabled=true;
+  $('result').hidden=false;$('resume').hidden=true;$('pause').disabled=true;
+  for(const button of [go,$('beat'),$('snap')])button.disabled=true;
+  start.setAttribute('aria-label','Replay race');
+  $('promptVerb').textContent='to replay';
+  $('startPrompt').setAttribute('aria-label','Press the red button to replay');
+  $('startPrompt').disabled=true;
+  $('startPrompt').hidden=false;
   $('feedback').textContent=$('cue').textContent='';
   $('title').textContent={win:'You win!',loss:label()+' wins',tie:'Dead heat!'}[outcome];
   $('details').textContent='You '+(p.progress*100).toFixed(1)+' m · '+label()+' '+(r.progress*100).toFixed(1)+' m';
   $('details').append(document.createElement('br'),p.perfect+' perfect · '+p.best+'× best combo · '+p.bursts+' boosts');
-  go.querySelector('span').textContent='Race again';
+  go.querySelector('span').textContent='Tap to the beat';
   $('challenge').hidden=!!race.song;
   for(const p of race.players){p.speed=p.boost=p.hit=0}
   lastDraw=0;
 }
-function press(pad='beat'){
+// Only the pointer or physical key that started a hold can release it.
+let heldButton=null;
+function clearPadPress(){
+  if(heldButton)heldButton.classList.remove('pressed','holding');
+  heldButton=null;
+}
+function syncHold(){
+  const next=race.hold&&race.hold.source!=null&&state==='run'?
+    (pads.hidden?go:$(race.hold.pad)):null;
+  if(next===heldButton)return;
+  clearPadPress();
+  if(next){
+    heldButton=next;
+    clearTimeout(next.release);
+    next.classList.add('pressed','holding');
+  }
+}
+function releaseInput(source){
+  if(state!=='run'||!race.hold||race.hold.source!==source)return;
+  const b=beatNow();
+  if(b<releaseBeat)race.hold.source=null;
+  else race.release(b,source);
+  syncHold();
+  if(race.over)done();
+}
+function press(pad='beat',source='tap'){
   if(!ready||!isOn()||state==='idle')return;
-  if(state==='done'){if(timestamp()-doneAt>.65)lineUp();return}
+  if(state==='done')return;
   if(state==='paused'){togglePause();return}
-  const b=beatNow(),button=race.dual?$(pad):go;
-  button.classList.add('pressed');clearTimeout(button.release);
-  button.release=setTimeout(()=>button.classList.remove('pressed'),86);
+  const b=beatNow(),button=pads.hidden?go:$(pad);
+  if(race.hold&&race.hold.source==null&&(!race.dual||pad===race.hold.pad)){
+    race.hold.source=source;
+    race.hold.pad=pad;
+    syncHold();
+    return;
+  }
+  if(button!==heldButton){
+    button.classList.add('pressed');clearTimeout(button.release);
+    button.release=setTimeout(()=>button.classList.remove('pressed'),86);
+  }
   if(b<releaseBeat)return;
   if(race.dual)music?.pad(pad);
-  race.tap(b,pad);if(race.over)done();
+  race.tap(b,pad,source);syncHold();if(race.over)done();
 }
 function togglePause(){
   if(state==='run'){
     state='paused';stopMusic();
+    if(race.hold)race.hold.source=null;
+    clearPadPress();
     $('cue').textContent='';$('feedback').textContent='';
     $('pause').textContent='Resume';$('result').hidden=false;$('resume').hidden=false;
-    $('resume').textContent='Resume';$('title').textContent='Paused';$('details').textContent='Resume with a two-beat count-in.';
+    $('resume').textContent='Resume';$('title').textContent='Paused';$('details').textContent=race.hold?'Press and hold the same pad during the count-in.':'Resume with a two-beat count-in.';
     go.querySelector('span').textContent='Resume';
   }else if(state==='paused'){
     releaseBeat=Math.max(-approach,race.b);
@@ -253,11 +311,28 @@ function showLane(b){
   }
   if(b < -approach)return;
   for(let i=0;i<race.chart.length;i++){
-    const note=race.chart[i],center=x+(note.at-b)*step;
-    if(center<-radius||center>w+radius)continue;
+    const note=race.chart[i];
+    if(note.heldBy!=null)continue;
+    const active=race.hold?.index===i;
+    const center=active?x:x+(note.at-b)*step;
     const hit=race.notes[i];
-    if(hit&&hit!=='miss')continue;
-    c.globalAlpha=hit?.30:1;
+    if(center<-radius||center>w+radius||(hit&&hit!=='miss'&&!active))continue;
+    c.globalAlpha=(hit&&!active) ? .30 : 1;
+    if(note.end!=null){
+      const tail=x+(note.end-b)*step,half=radius*.35;
+      const tint=race.dual?(note.pad==='snap'?'#6ed8ff':'#ff9c76'):'#ffda44';
+      if(tail>center){
+        c.fillStyle=active?'#85ffcd':tint;
+        c.strokeStyle=active?'#defff0':'#fcf9ef';c.lineWidth=2;
+        c.beginPath();c.roundRect(center,cy-half,tail-center+half,half*2,half);c.fill();c.stroke();
+        c.fillStyle='#1b2546';
+        for(let j=i+1;race.chart[j]?.heldBy===i;j++){
+          const tick=x+(race.chart[j].at-b)*step;
+          if(tick>center+radius)c.fillRect(tick-1.5,cy-half*.55,3,half*1.1);
+        }
+      }
+      if(active)circle(x,radius+4,null,'#85ffcd',3);
+    }
     c.fillStyle='#74819a';c.fillRect(center-1,5,2,6);c.fillRect(center-1,h-11,2,6);
     const r=radius*.73;
     if(race.dual){
@@ -314,12 +389,16 @@ function loop(now){
   if(state==='run'){
     schedule();b=beatNow();
     const held=b<releaseBeat;
-    if(!held)race.advance(b);
+    if(!held){
+      if(race.hold?.source===null)race.release(releaseBeat,null);
+      race.advance(b);
+      syncHold();
+    }
     if(race.over)done();
     else{
       $('cue').textContent=held?String(Math.min(countLength,Math.ceil(releaseBeat-b)))
         :b<releaseBeat+.82?'GO!':'';
-      if(timestamp()-lastFeedback>.38)$('feedback').textContent='';
+      if(timestamp()-lastFeedback>.38)$('feedback').textContent=race.hold?'Hold…':'';
     }
     if(held&&releaseBeat>-approach)b=releaseBeat;
   }
@@ -334,17 +413,31 @@ $('sound').onclick=()=>{
   $('sound').blur();
 };
 $('pause').onclick=()=>{togglePause();$('pause').blur()};
-$('resume').onclick=()=>{if(state==='done')lineUp();else togglePause();$('resume').blur()};
-start.onclick=()=>{if(state==='idle')begin();else lineUp();start.blur()};
+$('resume').onclick=()=>{togglePause();$('resume').blur()};
+function pressStart(){
+  if(!isOn()||!lobby.hidden)return;
+  const launch=state==='idle'||state==='done';
+  if(state!=='idle')lineUp();
+  if(launch)begin();
+  start.blur();
+}
+start.onclick=pressStart;
 $('startPrompt').onclick=begin;
 for(const el of [go,lane,$('beat'),$('snap')]){
-  const hit=()=>press(el.id==='snap'?'snap':'beat');
+  const hit=source=>press(el.id==='snap'?'snap':'beat',source);
   el.addEventListener('pointerdown',e=>{
     // A second thumb can land while the other is still down.
     if(e.button!==0||(el===lane&&race?.dual))return;
-    e.preventDefault();hit();
+    e.preventDefault();
+    el.setPointerCapture?.(e.pointerId);
+    hit(e.pointerId);
   });
-  el.addEventListener('click',e=>{if(e.detail===0&&el!==lane)hit()});
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    el.addEventListener(type,e=>releaseInput(e.pointerId));
+  }
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  // A screen-reader activation is a single action, with no matching up event.
+  el.addEventListener('click',e=>{if(e.detail===0&&el!==lane)hit('activate')});
 }
 const keys={Space:'beat',KeyD:'beat',KeyF:'beat',KeyJ:'snap',KeyK:'snap'};
 window.addEventListener('keydown',e=>{
@@ -354,12 +447,14 @@ window.addEventListener('keydown',e=>{
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressReady()}
     return;
   }
-  if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat&&state==='idle'){
-    e.preventDefault();begin();return;
+  if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&!e.repeat&&(state==='idle'||state==='done')){
+    e.preventDefault();pressStart();return;
   }
-  if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code])}
+  if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code],e.code)}
   if(!e.repeat&&(e.code==='KeyP'||e.code==='Escape')){e.preventDefault();togglePause()}
 });
+window.addEventListener('keyup',e=>{if(keys[e.code])releaseInput(e.code)});
+window.addEventListener('blur',()=>{if(state==='run'&&race.hold)togglePause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')togglePause()});
 window.addEventListener('resize',size);
 async function load(){

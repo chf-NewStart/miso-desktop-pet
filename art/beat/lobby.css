@@ -91,12 +91,13 @@
 .locked svg{background:#303c55;display:block;width:100%;border-radius:6px 6px 0 0}
 .locked strong{position:absolute;top:39%;left:50%;transform:translate(-50%,-50%);font-weight:1000;color:#8390a9;font-size:clamp(22px,3.7vw,38px)}
 .locked b{color:#768299}.locked{border-color:#435068}
-.tile.pending{container-type:size;border-color:#987641;background:repeating-linear-gradient(135deg,#28263b,#28263b 6px,#302c40 6px,#302c40 12px)}
-.pending span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffda88;font-weight:800;font-size:clamp(8px,15cqw,13px);line-height:1.08;letter-spacing:-.03em}
-.pending strong{color:#fff6d9;font-weight:950;font-size:1.12em;margin:0 0 .12em}
-.pending svg{width:32%;height:28%;margin-bottom:4%}
-@container (max-height:61px){.pending svg{display:none}}
-@container (max-width:50px){.pending span{font-size:7px}}
+.tile.pending{container-type:size;border-color:#ac8753;overflow:hidden;background:linear-gradient(145deg,#94745f,#454262 72%)}
+.pending svg{position:absolute;inset:2% 0 auto;width:100%;height:calc(95% - 25px)}
+.pending>span{position:absolute;inset:auto 0 0;background:#15152c;color:#ffda88;font-weight:800;
+  font-size:clamp(8px,10cqw,11px);line-height:1.2;padding:2% 0;letter-spacing:-.025em}
+.pending strong{display:block;color:#fff6d9;font-size:clamp(10px,15cqw,15px)}
+@container (max-width:89px) or (max-height:78px){.pending .permission{display:none}}
+@container (max-height:61px){.pending svg{height:calc(100% - 22px)}.pending>span{padding:0}}
 #roster .tile em{font-size:clamp(24px,5dvh,50px);line-height:1}
 .arena{height:clamp(205px,min(35dvh,32vw),350px)}
 @media(max-width:575px) and (orientation:portrait){
@@ -276,3 +277,8 @@ body[data-console="on"] #powerScreen{display:none}
   #lobby .actions button,#lobby .actions #play{padding-inline:7px;letter-spacing:0;font-size:13px}
   #songBox{font-size:14px}
 }
+
+#go,.pad,#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#controls .holding{outline:3px solid #86ffd5;outline-offset:2px}
+
+#startPrompt:disabled{opacity:1;cursor:default;pointer-events:none}
